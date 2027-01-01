@@ -6,7 +6,7 @@ Source: Engelbert's design, posted in the project chat on January 1, 2027, with 
 
 In 2040 a secret society of global elites released Mad Cause Disease to build a New World Order. They tested it on the Free Thinkers, proud independent minds who always arrive at the approved opinion. Every bite makes another one, and the horde obeys whatever cause it is told to. The elites cannot agree on one, so the cause changes every minute.
 
-It is 2045. You are Gus, a 150 IQ giga chad who drives a forklift by choice. Sheer will and Stoicism make him immune: the disease starts an argument in his head and loses. Drive a stolen camper van across the city, mow down the mob, collect absurd loot and cancel the apocalypse. Full story: `docs/LORE.md`.
+It is 2045. You are Chad: 150 IQ, jaw like a loading dock, and he drives a forklift by choice. Sheer will and Stoicism make him immune: the disease starts an argument in his head and loses. Drive a stolen camper van across the city, mow down the mob, collect absurd loot and cancel the apocalypse. Full story: `docs/LORE.md`.
 
 - Single-player, top-down 3D horde looter shooter
 - Look: a bootleg action-figure set from a late-night toy commercial
@@ -44,12 +44,12 @@ Every 60 seconds a siren plays, a banner drops and the whole horde adopts a new 
 
 One mission, 11 to 14 minutes:
 
-1. The van drops Gus off. Follow the marker to the first objective.
-2. Kill, pick up Brain Cells (XP), level up, choose one of three Bad Ideas.
+1. The van drops Chad off. Follow the marker to the first objective.
+2. Kill, pick up Brain Cells (XP), level up, choose one of three cards: Bad Ideas (attacks) or Gains (stat boosts).
 3. Finish objectives while the mob grows and the Current Thing keeps changing.
 4. Beat a mini-boss halfway and the main boss at the end.
 5. Call the van and hold the ground for 90 seconds, the largest wave of the mission.
-6. Keep the loot. Lose the Bad Ideas.
+6. Keep the loot. Lose the Bad Ideas and Gains.
 
 Between missions, about 1 minute in the van: open toy packs, equip three items, pet the dog, pick the next stop.
 
@@ -63,7 +63,8 @@ Death restarts from the last checkpoint (mission start, objective done, or boss 
 | Shoot | Left click | Right trigger |
 | Heavy swing | Right click | Right bumper |
 | Dodge | Space | A |
-| Call-in | Hold Q, enter the code on WASD (Gus stands still) | Hold left bumper + D-pad |
+| Hero skill | R | Left trigger |
+| Call-in | Hold Q, enter the code on WASD (Chad stands still) | Hold left bumper + D-pad |
 | Interact | E | X |
 
 Do not bind Ctrl: Ctrl+W closes the browser tab.
@@ -72,6 +73,23 @@ Do not bind Ctrl: Ctrl+W closes the browser tab.
 - Dodge: 4 m in 0.25 s, cannot be hit for 0.2 s, ready again after 1.2 s
 - Heavy swing: 0.35 s wind-up that cannot be cancelled, 60 damage in a wide arc, big knockback
 - XP for the next level: 10 + 6 x current level. Aim for 12 to 15 levels per mission
+
+### Heroes
+
+Choose one before the run. Numbers live in `data/characters.json`. The numbers above are Chad's.
+
+| Hero | Build | Always on | Skill (R) | Cooldown | Trade-off |
+| --- | --- | --- | --- | --- | --- |
+| Chad, 32, construction worker | Strength | Heavy swing does 40% more | **Brute Strength:** ground punch, 90 damage within 5 m, huge knockback | 12 s | None |
+| Dot, 24, ex-private, courier and student | Dexterity | Marksman: 15% crit chance, half the spread, +25% range. +10% move speed | **Rush Order:** 5 s of +20% speed, +30% fire rate, +20% crit chance | 16 s | -20% health |
+| John, 28, night-shift tech support | Intelligence | A help desk bot that shoots by itself, +25% pickup radius | **Have You Tried Turning It Off:** zombies within 8 m stop for 3 s | 16 s | -10% health |
+| Roxy, 27, karate champion | Strength and dexterity | Dodge is a flying kick, 25 damage. 15% shorter dodge wait | **Roundhouse:** four spins of 30 damage within 3 m | 10 s | None |
+| Aleika, 30, sous chef | Strength and intelligence | Every 20th kill heals 8, +10% health | **Order Up:** heals 30, then 8 s of +30% damage and -20% damage taken | 18 s | -5% move speed |
+| Kevin, 34, ex-captain and intern | Dexterity and intelligence | Marksman: 8% crit chance, 30% less spread, +10% range. Starts with a free Gain | **Fall In:** two temps fight beside him for 10 s. Leadership: +20% fire rate and +15% damage for him and the temps meanwhile | 20 s | None |
+
+**No hero is locked to a weapon.** As in Path of Exile 2, anyone can use anything they find, and the skill is what sets a hero apart. A skill uses the same caps as Gains, so a boost never goes past them.
+
+Each hero is offered the Gains that suit them twice as often. A hero's own bonuses count toward the caps. Six heroes is the limit; models share one skeleton.
 
 | Weapon | Role | Damage | Fire rate |
 | --- | --- | --- | --- |
@@ -111,7 +129,7 @@ Sealed toy packs that burst open. Three slots: weapon, jacket, trinket.
 
 ## 6. Bad Ideas
 
-Twelve upgrades for one mission, four levels each. Choose one of three at each level-up; the game pauses. Five pairs fuse when both reach level 4.
+Twelve upgrades for one mission, four levels each. Choose one of three at each level-up; the game pauses. Five pairs fuse when both reach level 4. Three of them (Magnet Hat, Second Breakfast, Loud Opinions) are stat boosts, so they follow the rules for Gains below.
 
 | Pair | Effects | Fusion |
 | --- | --- | --- |
@@ -122,6 +140,30 @@ Twelve upgrades for one mission, four levels each. Choose one of three at each l
 | Angry Goose + Free Bread | A goose hunts one target; slow healing | **Goose Union:** nine geese |
 | Second Breakfast | More max health | none |
 | Loud Opinions | Bigger area for everything | none |
+
+### Gains
+
+Stat boosts in the style of Vampire Survivors and Megabonk, offered on the same three cards as Bad Ideas. Numbers live in `data/boosts.json`.
+
+| Gain | Each level, at Mid | Cap with gear |
+| --- | --- | --- |
+| Firm Handshake | +10% damage | +60% |
+| Sharp Remark | +5% chance of double damage | 35% |
+| Gas Station Coffee | +6% fire rate | +50% |
+| Loud Opinions | +10% area | +75% |
+| Cool Head | +10% heat capacity | +75% |
+| Second Breakfast | +10% max health | +100% |
+| Thick Skin | -5% damage taken | -50% |
+| Leg Day | +4% move speed | +35% |
+| Selective Hearing | -5% dodge wait | -40% |
+| Magnet Hat | +25% pickup radius | +200% |
+| Lucky Penny | +12% luck | +100% |
+
+- Four Gains at most, four levels each. Attacks get their own four places
+- Every card rolls a rarity: Mid (70%), Solid (25%, 1.5 times the boost), Goated (5%, double). Luck raises the last two
+- Two rerolls per mission. With nothing left to learn, the card heals 30
+- Gains and the random stats on gear add together and share one cap. The named effects of special items sit on top of it
+- A checkpoint remembers the Gains held when it was reached
 
 ## 7. Call-ins
 
@@ -146,7 +188,7 @@ Hold the button, enter a direction code, throw a beacon.
 | Hall Monitor | 120 | Riot shield from the front, writes tickets that mark floor zones | Flank |
 | The Protester | 1,800 | The tank, below | Run, then flank |
 
-**The Screecher:** a common zombie from Mission 1 on. A big, round, plus-sized woman with huge glasses and a tote bag, built like the sturdiest toy in the box. The joke is what she screeches about, never her size: "THIS OAT MILK IS ROOM TEMPERATURE!" She stops and breathes in for 1.2 s while a red ring fills around her. Then every zombie within 8 m sprints at Gus for 3 s. Any heavy swing or Boomstick blast during the breath makes her swallow it and sit down, stunned for 2 s. At most three at a time. She does not push Gus back, which keeps her different from SILENCE IS VIOLENCE and The Protester. While that cause is active she joins the crowd's scream instead of using her own. Followers come as men and women in several body shapes, so she is never the only woman or the only big body in the horde.
+**The Screecher:** a common zombie from Mission 1 on. A big, round, plus-sized woman with huge glasses and a tote bag, built like the sturdiest toy in the box. The joke is what she screeches about, never her size: "THIS OAT MILK IS ROOM TEMPERATURE!" She stops and breathes in for 1.2 s while a red ring fills around her. Then every zombie within 8 m sprints at Chad for 3 s. Any heavy swing or Boomstick blast during the breath makes her swallow it and sit down, stunned for 2 s. At most three at a time. She does not push Chad back, which keeps her different from SILENCE IS VIOLENCE and The Protester. While that cause is active she joins the crowd's scream instead of using her own. Followers come as men and women in several body shapes, so she is never the only woman or the only big body in the horde.
 
 **The Protester:** a towering slab of mutated muscle with glowing neon hair that shows above the crowd. The music changes and the ground shakes. Megaphone blast (knocks back, speeds up nearby zombies), sign slam (1 s wind-up, large area, the slogan changes every swing and contradicts the last), barricade throw (cover both sides can use), sit-in (immune from the front for 5 s, weak from behind). Once in mission 2, then in missions 3 and 4. Three hair colours on one body.
 
@@ -157,7 +199,7 @@ Hold the button, enter a direction code, throw a beacon.
 | The Supervisor | Mini | Prologue | Rides a floor scrubber. Bait it into a shelf to stun it | Forklift Certification |
 | Lawnmower Larry | Mini | Mission 1 | Mows in straight lines, cutting paths through hedges. Bait him into the planters | Dad's Cargo Vest |
 | The Board | Major | Mission 1 | Votes on each attack. Break seats to force ties | Passive Aggressive Nail Gun |
-| Professor Tenure | Mini | Mission 2 | Mind-controls students through three chalkboards. Smash all three and he tries it on Gus, which stuns him for 10 s | Expired Coupon |
+| Professor Tenure | Mini | Mission 2 | Mind-controls students through three chalkboards. Smash all three and he tries it on Chad, which stuns him for 10 s | Expired Coupon |
 | The Occupation | Major | Mission 2 | Twin Protesters. Lure them into fighting each other | Cursed Participation Medal |
 | The Apology Tour | Mini | Mission 3 | Fakes dying twice, apologises, then attacks | Apology Cannon |
 | Industry Plant Streamer | Major, 3 phases | Mission 3 | Replays your last attack. Starve him of content and he wilts | Cursed Gamer Chair |
@@ -169,12 +211,12 @@ Each boss has its own arena, clear warnings, a name card and a health bar with p
 - **Prologue, The Warehouse (4 min):** learn to move, shoot, swing and dodge. Ends with driving a forklift through the wall. The first Current Thing plays as a joke before it matters.
 - **Mission 1, Pleasant Acres (11 min, dusk):** a gated suburb. Ring road around a pond, six back gardens. Destroy three inflatable lawn mascots that broadcast the cause. Teaches loot, Bad Ideas, Petitioners, Screechers, Hall Monitors. The Board is three zombies fused into one committee table; raised hands show the coming attack, and ties stun them.
 - **Mission 2, Unlearning University (12 min, night):** a long quad with a library, canteen and lecture hall, and shortcuts that open. Carry a stolen brain scanner to three buildings: no shooting while carrying, but it can be thrown. Teaches Fact Checkers and Lantern Bearers. The Occupation's two Protesters buff each other when close and fight when lured into one barricade.
-  - **Professor Tenure:** controls up to 12 students at once, shown by violet spiral eyes. _Pop Quiz:_ they line up on a red line for 1 s, then charge along it. _Group Project:_ they form a wall around a chalkboard for 4 s, and only one of them does any work. Each smashed board frees a third of them. With none left he stares into Gus's mind, meets 150 IQ and total calm, loses the debate and is stunned for 10 s. Then the boards return. He never takes control away from the player.
+  - **Professor Tenure:** controls up to 12 students at once, shown by violet spiral eyes. _Pop Quiz:_ they line up on a red line for 1 s, then charge along it. _Group Project:_ they form a wall around a chalkboard for 4 s, and only one of them does any work. Each smashed board frees a third of them. With none left he stares into Chad's mind, meets 150 IQ and total calm, loses the debate and is stunned for 10 s. Then the boards return. He never takes control away from the player.
 - **Mission 3, Influencer Hills (12 min, neon):** terraces up to a mansion, then a live studio with a moving stage. Smash four ring-light towers while an audience meter votes on hazards. Teaches Doomposters. The Industry Plant Streamer is a huge bearded man with a tiny head who grows out of a corporate flowerpot. First come his four vampire-like fan club leaders, then his cyborg dog, then him. Full design: `docs/bosses/industry-plant-streamer.md`.
 - **Mission 4, Premium Plaza (14 min, dawn):** a flooded financial district. Three rooftops linked by cranes, ending at a golden superyacht wedged in a skyscraper. Cut three anchor chains while the Current Thing changes every 40 seconds.
   - **Chip Premium III:** a 97-year-old tycoon in a captain's hat who sponsored the outbreak, bought its naming rights and sells the cure as a subscription. There is no cure. _Free Trial:_ he fires invoices from a hovering deck chair. Losing, he takes his own Premium dose without reading the side effects, and over 6 s mutates into a huge lizard zombie, still in the hat. _Your Trial Has Expired:_ he fights with his tail; signs lock dodge, then heavy swing. Pay with floor coins or break the sign.
   - **The New World Odor:** the Steering Committee, the secret society behind it all, fused into one colossal eldritch horror in torn ceremonial robes, with an eye in a pyramid on its chest. Its heads are The Chair, The Vice Chair and The Other Chair. It wants to rule the world and has never finished a meeting. Its stink carries whatever the heads argue about, and that argument is the Current Thing. _Opening Remarks:_ the loudest head's cause takes effect. _Any Other Business:_ two causes at once; lure two heads into the same spot to stun the body for 5 s. _Motion to Devour:_ the deck tilts; ring three bells to open its mouth, then fire everything.
-- **Ending:** sunrise. The signal dies, and the horde goes quiet and asks where its shoes are. The van drives off. The radio announces a new Current Thing. Gus turns it off.
+- **Ending:** sunrise. The signal dies, and the horde goes quiet and asks where its shoes are. The van drives off. The radio announces a new Current Thing. Chad turns it off.
 
 | Part | First run (min) | Fastest run (min) |
 | --- | --- | --- |
@@ -196,6 +238,9 @@ After the credits, if time allows, unlock Overtime: same missions, more zombies,
 | --- | --- | --- |
 | 2027-01-01 | Causes were "invented nonsense, never a real cause". They may now closely parody real slogans and movements: "close to life but still satire" | Engelbert |
 | 2027-01-01 | KingReact is replaced by the Industry Plant Streamer, a three-phase boss with an all-invented cast: four mini-bosses, a cyborg dog, and a buff bearded man with a tiny head. The shock collar, goblin mask and bathrobe are gone. Mission 3 is one minute longer | Engelbert asked for the boss and title; details proposed by Claude |
+| 2027-01-01 | Six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin, each with a skill on R and no weapon lock. Crit chance is a new stat, and the damage cap drops from 85% to 60% to make room for it | Engelbert chose the names, backgrounds, jobs and the ages of Chad and Dot; the other ages and the numbers are proposed by Claude |
+| 2027-01-01 | Gus is renamed Chad. Same character, look and numbers | Engelbert |
+| 2027-01-01 | Gains: stat boosts on the level-up cards, which last one mission. Gear and Gains share a cap per stat | Engelbert asked for boosts like Vampire Survivors and Megabonk; names and numbers proposed by Claude |
 | 2027-01-01 | New story: global elites released the disease in 2040, it spreads by bite, and Gus is immune through will and Stoicism. New common enemy, the Screecher. Professor Tenure mind-controls students. Chip Premium III starts human and mutates into a lizard zombie. The New World Odor is now the elites, not a crashed alien | Engelbert asked for these; details proposed by Claude |
 | 2027-01-01 | Gus is a 150 IQ giga chad, not a man with one braincell. He keeps the forklift, the Stoicism and the immunity. His numbers do not change | Engelbert |
 | 2027-01-01 | The story no longer says the elites targeted liberals. The first victims, and the horde, are called Free Thinkers. "Liberal" stays in the title only | Engelbert asked for innuendo instead; the name is proposed by Claude |

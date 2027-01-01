@@ -5,12 +5,12 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | Path | Holds |
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
-| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `speed_meter` |
+| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `brain_cells` (pickups), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
 | `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement) |
-| `scripts/player/` | `gus` (movement, dodge, swing, aim), `weapon` (fire timing and heat) |
+| `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (John's bot, Kevin's temps), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
-| `scripts/ui/` | `hud` |
+| `scripts/ui/` | `hud`, `choice` (level-up cards), `roster` (character select) |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/` |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
@@ -26,6 +26,14 @@ Only the public functions touch the arrays: `spawn`, `step`, `clear`, `damage_ra
 A cause is a row in `data/causes.json` that changes shared movement numbers. Three are built: BAN RUNNING, END PERSONAL SPACE and ABOLISH LEFT TURNS. The rest have `"built": false` and are never picked.
 
 Elites and bosses will be normal scenes, at most 12 alive.
+
+## Stat bonuses
+
+Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that uses a stat reads it through `boosts.raised()` or `boosts.lowered()`, which apply the cap from `data/boosts.json`. Never multiply a stat anywhere else.
+
+## Heroes
+
+One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`, `marksman`) and a `skill`. A skill is one of four kinds: `blast`, `freeze`, `buff`, `summon`. A new hero is a new row plus a figure in `shapes.gd`.
 
 ## Rules
 

@@ -1,0 +1,82 @@
+{
+  "chad": {
+    "name": "Chad",
+    "age": 32,
+    "title": "The Foreman",
+    "build": "STRENGTH",
+    "colour": "ff7a14",
+    "about": "Construction worker. Dropped out of college because he had finished it.",
+    "bonuses": {},
+    "swing": 1.4,
+    "passive": "Heavy swing hits 40% harder",
+    "favours": ["max_health", "damage", "armour", "area"],
+    "skill": {"kind": "blast", "name": "Brute Strength", "text": "Punches the ground. Everyone nearby flies.", "wait": 12, "damage": 90, "radius": 5.0, "knockback": 22.0, "pulses": 1}
+  },
+  "dot": {
+    "name": "Dot",
+    "age": 24,
+    "title": "The Courier",
+    "build": "DEXTERITY",
+    "colour": "19c9b0",
+    "about": "Former army private. Delivers packages by day, college by night. No time for a cause.",
+    "bonuses": {"move_speed": 0.1, "crit": 0.15, "max_health": -0.2},
+    "passive": "Marksman: 15% crits, longer range",
+    "marksman": {"spread": 0.5, "range": 1.25},
+    "favours": ["crit", "fire_rate", "move_speed", "dodge_recovery"],
+    "skill": {"kind": "buff", "name": "Rush Order", "text": "5 seconds of speed, fire rate and crits.", "wait": 16, "seconds": 5, "bonuses": {"move_speed": 0.2, "fire_rate": 0.3, "crit": 0.2}}
+  },
+  "john": {
+    "name": "John",
+    "age": 28,
+    "title": "The Night Shift",
+    "build": "INTELLIGENCE",
+    "colour": "8f7bff",
+    "about": "Night-shift tech support. Slept through the whole outbreak.",
+    "bonuses": {"pickup_radius": 0.25, "max_health": -0.1},
+    "passive": "A help desk bot that shoots for you",
+    "companions": {"figure": "bot", "count": 1, "always": true, "height": 1.9, "damage": 10, "every": 0.5, "range": 9},
+    "favours": ["pickup_radius", "luck", "heat_capacity", "fire_rate"],
+    "skill": {"kind": "freeze", "name": "Have You Tried Turning It Off", "text": "Switches nearby zombies off for 3 seconds.", "wait": 16, "seconds": 3, "radius": 8.0}
+  },
+  "roxy": {
+    "name": "Roxy",
+    "age": 27,
+    "title": "The Champion",
+    "build": "STRENGTH + DEXTERITY",
+    "colour": "ff4fa3",
+    "about": "Karate champion. Undefeated in tournaments and in arguments.",
+    "bonuses": {"dodge_recovery": 0.15},
+    "dodge_hit": {"damage": 25, "radius": 1.4, "knockback": 9.0, "pulses": 3},
+    "passive": "Dodge is a flying kick",
+    "favours": ["dodge_recovery", "move_speed", "damage", "armour"],
+    "skill": {"kind": "blast", "name": "Roundhouse", "text": "Four spinning kicks in a row.", "wait": 10, "damage": 30, "radius": 3.0, "knockback": 4.0, "pulses": 4, "every": 0.22}
+  },
+  "aleika": {
+    "name": "Aleika",
+    "age": 30,
+    "title": "The Sous Chef",
+    "build": "STRENGTH + INTELLIGENCE",
+    "colour": "e5383b",
+    "about": "Escaped a regime that told everyone what to think. Not doing that twice.",
+    "bonuses": {"max_health": 0.1, "move_speed": -0.05},
+    "meal": {"kills": 20, "heal": 8},
+    "passive": "Every 20 kills heals 8",
+    "favours": ["area", "max_health", "heat_capacity", "damage"],
+    "skill": {"kind": "buff", "name": "Order Up", "text": "Cooks a meal: heals 30, then 8 seconds of power.", "wait": 18, "seconds": 8, "heal": 30, "bonuses": {"damage": 0.3, "armour": 0.2}}
+  },
+  "kevin": {
+    "name": "Kevin",
+    "age": 34,
+    "title": "The Intern",
+    "build": "DEXTERITY + INTELLIGENCE",
+    "colour": "5fa8ff",
+    "about": "Former army captain with a degree. Now fetches coffee for people he outranks.",
+    "bonuses": {"crit": 0.08},
+    "prepared": {"gains": 1},
+    "passive": "Marksman: 8% crits. Starts with a Gain",
+    "companions": {"figure": "temp", "count": 2, "always": false, "height": 0.0, "damage": 10, "every": 0.4, "range": 10},
+    "marksman": {"spread": 0.7, "range": 1.1},
+    "favours": ["fire_rate", "crit", "luck", "heat_capacity"],
+    "skill": {"kind": "summon", "name": "Fall In", "text": "Leads two temps for 10 seconds. All hit harder.", "wait": 20, "seconds": 10, "bonuses": {"fire_rate": 0.2, "damage": 0.15}}
+  }
+}

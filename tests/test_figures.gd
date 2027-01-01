@@ -50,3 +50,16 @@ func test_chad_keeps_both_hands_on_the_gun(t: Node) -> void:
 	t.check(worst[0] < 0.03, "a hand left the gun by %.3f m" % worst[0])
 	t.check(worst[1] < 0.06, "a foot missed its step by %.3f m" % worst[1])
 	body.queue_free()
+
+
+func test_switching_hero_switches_the_model(t: Node) -> void:
+	var player := Player.new()
+	t.add_child(player)
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	for id: String in Db.table("characters").keys() + ["chad"]:
+		player.become(id)
+		await t.get_tree().process_frame
+		t.check((player.body != null) == (id in Player.SCULPTED), "%s has the wrong kind of body" % id)
+		var bodies := player.find_children("*", "HeroBody", true, false).size()
+		t.check(bodies == (1 if player.body else 0), "%s left %d sculpted bodies behind" % [id, bodies])
+	player.queue_free()

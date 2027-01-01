@@ -88,7 +88,7 @@ func test_swarm_damage(t: Node) -> void:
 	t.check(swarm.count == 0, "a piercing shot should reach the rest")
 	swarm.spawn("follower", Vector2(0, 2))
 	swarm.spawn("follower", Vector2(0, -2))
-	t.check(swarm.damage_arc(Vector2.ZERO, Vector2(0, 1), 120, 3, 60, 0) == 1, "the swing should miss behind Gus")
+	t.check(swarm.damage_arc(Vector2.ZERO, Vector2(0, 1), 120, 3, 60, 0) == 1, "the swing should miss behind Chad")
 	swarm.free()
 
 
@@ -122,7 +122,7 @@ func test_crowd_moves(t: Node) -> void:
 	t.check(swarm._clip[0] == CrowdLook.Clip.WALK, "BAN RUNNING should make it walk")
 	for i in 900:
 		swarm.step(TICK, Vector2.ZERO)
-	t.check(swarm._clip[0] == CrowdLook.Clip.ATTACK, "a zombie next to Gus should attack")
+	t.check(swarm._clip[0] == CrowdLook.Clip.ATTACK, "a zombie next to Chad should attack")
 	swarm.free()
 
 

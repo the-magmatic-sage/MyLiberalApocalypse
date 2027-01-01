@@ -23,6 +23,8 @@ const TURN_RATE := 9.0
 var count := 0
 var half_size := 30.0
 var cause: Dictionary = {}
+## How many zombies the latest damage_ray reached.
+var last_hits := 0
 
 var _pos := PackedVector2Array()
 var _vel := PackedVector2Array()
@@ -36,6 +38,7 @@ var _flash := PackedFloat32Array()
 var _phase := PackedFloat32Array()
 var _clip := PackedInt32Array()
 var _seed := PackedFloat32Array()
+var _stun := PackedFloat32Array()  # Seconds left switched off: no walking, no harm
 var _next := PackedInt32Array()
 var _heads := PackedInt32Array()
 var _side := 0
@@ -59,6 +62,7 @@ func _init(arena_half_size := 30.0) -> void:
 	_phase.resize(MAX)
 	_clip.resize(MAX)
 	_seed.resize(MAX)
+	_stun.resize(MAX)
 	_next.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
@@ -85,6 +89,7 @@ func spawn(id: String, at: Vector2) -> bool:
 	_phase[count] = _rng.randf()
 	_clip[count] = CrowdLook.Clip.IDLE
 	_seed[count] = _rng.randf()
+	_stun[count] = 0.0
 	count += 1
 	_grid_dirty = true
 	return true
@@ -118,7 +123,11 @@ func step(delta: float, target: Vector2) -> void:
 		if distance > arm:
 			var blocked := maxf(0.0, -_push[i].dot(ahead)) * PATIENCE
 			wanted += ahead * _speed[i] * speed_mult * maxf(0.0, 1.0 - blocked)
-		if right_only:
+		var off := _stun[i] > 0.0
+		if off:
+			_stun[i] -= delta
+			wanted = Vector2.ZERO
+		elif right_only:
 			wanted = _turn_right(_facing[i], wanted, delta)
 		_vel[i] = _vel[i].lerp(wanted, minf(1.0, 8.0 * delta))
 		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
@@ -129,6 +138,8 @@ func step(delta: float, target: Vector2) -> void:
 			_pos[i] = target + (gap.normalized() if gap.length() > 0.01 else Vector2.from_angle(_seed[i] * TAU)) * arm
 		_pos[i] = _clamped(_pos[i])
 		_flash[i] = maxf(0.0, _flash[i] - delta * 8.0)
+		if off:
+			continue  # Switched off: frozen in place, and harmless.
 		var pace := _vel[i].length()
 		_clip[i] = CrowdLook.next_clip(_clip[i], pace, distance)
 		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) * delta, 1.0)
@@ -158,6 +169,7 @@ func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float,
 			found.append(Vector2(along, i))
 	found.sort()
 	var hits := mini(pierce, found.size())
+	last_hits = hits
 	for h in hits:
 		_hit(int(found[h].y), amount, direction * kick)
 	_remove_dead()
@@ -175,6 +187,11 @@ func damage_arc(center: Vector2, direction: Vector2, arc_degrees: float, radius:
 			hits += 1
 	_remove_dead()
 	return hits
+
+
+func stun(center: Vector2, radius: float, seconds: float) -> void:
+	for i in query_circle(center, radius):
+		_stun[i] = maxf(_stun[i], seconds)
 
 
 ## Rows within `radius` of a point, found through the grid.
@@ -224,6 +241,7 @@ func _copy_row(from: int, to: int) -> void:
 	_phase[to] = _phase[from]
 	_clip[to] = _clip[from]
 	_seed[to] = _seed[from]
+	_stun[to] = _stun[from]
 
 
 func _separation(i: int, strength: float) -> Vector2:

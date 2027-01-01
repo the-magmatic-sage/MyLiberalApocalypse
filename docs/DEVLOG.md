@@ -14,7 +14,11 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert asked for innuendo instead of naming liberals as the target. The horde is now called Free Thinkers.
 - The box zombie is replaced by the first sculpted model, the Follower, made in code with Claude. It walks in a shader, without a skeleton.
 - Engelbert sent base zombie models from Sketchfab and asked for full-body IK on all models, with every outside model changed to fit our game and credited. The crowd is now a re-edited version of pxltiger's "Zombie", with its real walk, run and attack.
-- Engelbert renamed Gus to Chad and made him a 32-year-old construction worker. His model now has a skeleton, and full-body IK moves him in the game. Code outside the model still says Gus until the rename lands.
+- Engelbert renamed Gus to Chad and made him a 32-year-old construction worker. His model now has a skeleton, and full-body IK moves him in the game.
 - Half the crowd are now women, made from the same model. An orange ring under Chad shows faintly through the crowd, because he got lost in it. Signs near him are lowered.
 - Engelbert sent a citizen pack for people who are not infected yet. Its origin looked unsafe, so Claude made citizens from our own crowd model instead: 4 skin tones, pale clean clothes, and stand, walk, panic and cower moves. They are not placed in the game yet.
 - Zombies now stop at arm's length and queue behind each other instead of standing on Chad. His body shoves them aside when he walks or dodges.
+- Engelbert asked for stat boosts like Vampire Survivors, Megabonk and zombie survivors games. Built with Claude: Brain Cells, levels, and ten Gains on level-up cards with rarities, rerolls and caps.
+- Engelbert renamed Gus to Chad. Entries above keep the old name.
+- Engelbert chose six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin. Built with Claude: character select, their skills, critical hits, and box figures. Engelbert asked that no hero is locked to a weapon, and for active skills: brute strength for Chad, a summon for Kevin, cooking for Aleika. Dot became a former private and marksman, and Kevin a former officer with leadership and marksman bonuses.
+- Engelbert approved merging the heroes, the models and the ten bosses into one game. Chad uses his sculpted model; the other five keep their box figures for now. Every hero has a ring in their own colour.
