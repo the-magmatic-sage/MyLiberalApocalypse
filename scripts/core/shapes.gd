@@ -20,9 +20,9 @@ static func hero(id: String) -> MeshInstance3D:
 				[Vector3(0.18, 0.5, 0.18), Vector3(0, 1.5, -0.32), hair],
 				[Vector3(0.5, 0.5, 0.3), Vector3(0, 1.05, -0.4), Color(0.72, 0.52, 0.32)],
 			])
-		"john":
+		"mark":
 			var hair := Color(0.07, 0.07, 0.09)
-			return _hero(colour, Color(0.82, 0.62, 0.44), 0.68, [
+			return _hero(colour, Color(0.6, 0.41, 0.28), 0.68, [
 				[Vector3(0.5, 0.18, 0.5), Vector3(0, 1.86, -0.02), hair],
 				[Vector3(0.62, 0.1, 0.14), Vector3(0, 1.96, 0), Color(0.9, 0.9, 0.95)],
 				[Vector3(0.12, 0.24, 0.24), Vector3(-0.3, 1.64, 0), Color(0.9, 0.9, 0.95)],
@@ -45,10 +45,10 @@ static func hero(id: String) -> MeshInstance3D:
 				[Vector3(0.52, 0.12, 0.3), Vector3(0, 1.36, 0.14), colour],
 				[Vector3(0.6, 0.5, 0.06), Vector3(0, 0.7, 0.27), colour],
 			])
-		"kevin":
-			return _hero(colour, Color(0.8, 0.6, 0.45), 0.76, [
-				[Vector3(0.48, 0.1, 0.48), Vector3(0, 1.84, 0), Color(0.3, 0.22, 0.16)],
-				[Vector3(0.12, 0.6, 0.06), Vector3(0, 1.05, 0.27), Color(0.75, 0.15, 0.2)],
+		"red":
+			return _hero(colour, Color(0.87, 0.68, 0.5), 0.76, [
+				[Vector3(0.48, 0.1, 0.48), Vector3(0, 1.84, 0), Color(0.07, 0.07, 0.08)],
+				[Vector3(0.12, 0.6, 0.06), Vector3(0, 1.05, 0.27), Color(0.12, 0.12, 0.16)],
 				[Vector3(0.5, 0.55, 0.28), Vector3(0, 1.05, -0.38), Color(0.36, 0.4, 0.24)],
 			])
 	return _hero(colour, Color(0.95, 0.74, 0.58), 0.84, [

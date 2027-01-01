@@ -82,10 +82,10 @@ Choose one before the run. Numbers live in `data/characters.json`. The numbers a
 | --- | --- | --- | --- | --- | --- |
 | Chad, 32, construction worker | Strength | Heavy swing does 40% more | **Brute Strength:** ground punch, 90 damage within 5 m, huge knockback | 12 s | None |
 | Dot, 24, ex-private, courier and student | Dexterity | Marksman: 15% crit chance, half the spread, +25% range. +10% move speed | **Rush Order:** 5 s of +20% speed, +30% fire rate, +20% crit chance | 16 s | -20% health |
-| John, 28, night-shift tech support | Intelligence | A help desk bot that shoots by itself, +25% pickup radius | **Have You Tried Turning It Off:** zombies within 8 m stop for 3 s | 16 s | -10% health |
+| Mark, 28, night-shift robotics engineer | Intelligence | A robot he built that shoots by itself, +25% pickup radius | **Lights Out:** zombies within 8 m stop for 3 s | 16 s | -10% health |
 | Roxy, 27, karate champion | Strength and dexterity | Dodge is a flying kick, 25 damage. 15% shorter dodge wait | **Roundhouse:** four spins of 30 damage within 3 m | 10 s | None |
 | Aleika, 30, sous chef | Strength and intelligence | Every 20th kill heals 8, +10% health | **Order Up:** heals 30, then 8 s of +30% damage and -20% damage taken | 18 s | -5% move speed |
-| Kevin, 34, ex-captain and intern | Dexterity and intelligence | Marksman: 8% crit chance, 30% less spread, +10% range. Starts with a free Gain | **Fall In:** two temps fight beside him for 10 s. Leadership: +20% fire rate and +15% damage for him and the temps meanwhile | 20 s | None |
+| Red, 34, ex-captain and intern | Dexterity and intelligence | Marksman: 8% crit chance, 30% less spread, +10% range. Starts with a free Gain | **Fall In:** two temps fight beside him for 10 s. Leadership: +20% fire rate and +15% damage for him and the temps meanwhile | 20 s | None |
 
 **No hero is locked to a weapon.** As in Path of Exile 2, anyone can use anything they find, and the skill is what sets a hero apart. A skill uses the same caps as Gains, so a boost never goes past them.
 
@@ -248,6 +248,7 @@ Each drops one Goated or Cursed item. Neither is needed to finish the game, so b
 | --- | --- | --- |
 | 2027-01-01 | Causes were "invented nonsense, never a real cause". They may now closely parody real slogans and movements: "close to life but still satire" | Engelbert |
 | 2027-01-01 | KingReact is replaced by the Industry Plant Streamer, a three-phase boss with an all-invented cast: four mini-bosses, a cyborg dog, and a buff bearded man with a tiny head. The shock collar, goblin mask and bathrobe are gone. Mission 3 is one minute longer | Engelbert asked for the boss and title; details proposed by Claude |
+| 2027-01-01 | Kevin is renamed Red, and John is renamed Mark. Mark is a robotics engineer instead of tech support | Engelbert chose the names and backgrounds; Mark's job is proposed by Claude |
 | 2027-01-01 | Six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin, each with a skill on R and no weapon lock. Crit chance is a new stat, and the damage cap drops from 85% to 60% to make room for it | Engelbert chose the names, backgrounds, jobs and the ages of Chad and Dot; the other ages and the numbers are proposed by Claude |
 | 2027-01-01 | Gus is renamed Chad. Same character, look and numbers | Engelbert |
 | 2027-01-01 | Gains: stat boosts on the level-up cards, which last one mission. Gear and Gains share a cap per stat | Engelbert asked for boosts like Vampire Survivors and Megabonk; names and numbers proposed by Claude |
