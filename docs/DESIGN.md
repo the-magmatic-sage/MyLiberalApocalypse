@@ -77,14 +77,16 @@ Do not bind Ctrl: Ctrl+W closes the browser tab.
 
 Choose one before the run. Numbers live in `data/characters.json`. The numbers above are Chad's.
 
-| Hero | Build | Starts with | Strength | Trade-off |
-| --- | --- | --- | --- | --- |
-| Chad, 32, construction worker | Strength | Boomstick | Heavy swing does 40% more | None |
-| Dot, 24, courier and student | Dexterity | Nail Gun | +10% move speed, 10% crit chance | -20% health |
-| John, 28, night-shift tech support | Intelligence | Nail Gun | A help desk bot that shoots by itself, +25% pickup radius | -10% health |
-| Roxy, 27, karate champion | Strength and dexterity | Boomstick | Dodge is a flying kick: 25 damage to everyone in its path. 15% shorter dodge wait | None |
-| Aleika, 30, sous chef | Strength and intelligence | Boomstick, later the Leaf Blower Flamer | Every 20th kill is a hot meal that heals 8, +10% health | -5% move speed |
-| Kevin, 34, ex-sergeant and intern | Dexterity and intelligence | Nail Gun | Starts with a free Gain and two extra rerolls | None |
+| Hero | Build | Skill | Trade-off |
+| --- | --- | --- | --- |
+| Chad, 32, construction worker | Strength | Heavy swing does 40% more | None |
+| Dot, 24, courier and student | Dexterity | +10% move speed, 10% crit chance | -20% health |
+| John, 28, night-shift tech support | Intelligence | A help desk bot that shoots by itself, +25% pickup radius | -10% health |
+| Roxy, 27, karate champion | Strength and dexterity | Dodge is a flying kick: 25 damage to everyone in its path. 15% shorter dodge wait | None |
+| Aleika, 30, sous chef | Strength and intelligence | Every 20th kill is a hot meal that heals 8, +10% health | -5% move speed |
+| Kevin, 34, ex-sergeant and intern | Dexterity and intelligence | Starts with a free Gain and two extra rerolls | None |
+
+**No hero is locked to a weapon.** As in Path of Exile 2, anyone can use anything they find, and the skill is what sets a hero apart.
 
 Each hero is offered the Gains that suit them twice as often. A hero's own bonuses count toward the caps. Six heroes is the limit; models share one skeleton.
 

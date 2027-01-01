@@ -55,7 +55,7 @@ func become(id: String) -> void:
 		boosts.add(stat, float(character["bonuses"][stat]))
 	weapons.clear()
 	weapon_index = 0
-	for weapon_id: String in character["weapons"]:
+	for weapon_id: String in _stats["weapons"]:
 		weapons.append(Weapon.new(weapon_id, boosts))
 	health = max_health()
 	for old: Node in [_figure, bot]:

@@ -8,11 +8,10 @@ func test_every_character_is_complete(t: Node) -> void:
 		var row := Db.row("characters", id)
 		for stat: String in (row["bonuses"] as Dictionary).keys() + row["favours"]:
 			t.check(caps.has(stat), "%s uses an unknown stat, %s" % [id, stat])
-		for weapon: String in row["weapons"]:
-			t.check(Db.table("weapons").has(weapon), "%s has no weapon %s" % [id, weapon])
 		var player := Player.new()
 		player.become(id)
 		t.check(player.health == player.max_health(), "%s should start with full health" % id)
+		t.check(player.weapons.size() == Db.table("weapons").size(), "%s should be able to use every weapon" % id)
 		player.free()
 
 
@@ -77,7 +76,6 @@ func test_select_screen_starts_the_picked_hero(t: Node) -> void:
 	await _frames(t, 30)
 	game._roster.pick(1)
 	t.check(game.state == Main.State.PLAY and game.hero == "dot", "the second card should be Dot")
-	t.check(game.player.weapon().stats["name"] == "Nail Gun", "Dot should start with the Nail Gun")
 	t.check(is_equal_approx(game.player.max_health(), 80.0), "Dot should have less health")
 	game.player.take_damage(1000.0)
 	game.start()

@@ -64,7 +64,7 @@ func test_gains_change_the_player_and_stop_at_the_cap(t: Node) -> void:
 	t.check(is_equal_approx(player.health, 96.0), "armour should halve a hit at most")
 	player.start_dodge(Vector2.RIGHT)
 	t.check(is_equal_approx(player.dodge_wait, 0.72), "dodge wait should stop at -40%")
-	player.weapon_index = 1
+	player.weapons[0] = Weapon.new("nail_gun", player.boosts)
 	var shots := 0
 	player.weapon().locked_for = 0.0
 	for i in 60:

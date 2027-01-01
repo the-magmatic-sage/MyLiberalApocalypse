@@ -36,8 +36,7 @@ func _ready() -> void:
 		Choice.line(card, CARD.x, 74, 25, "%s, %d" % [row["title"], int(row["age"])], Color(0.8, 0.8, 0.9))
 		Choice.line(card, CARD.x, 110, 25, row["build"], colour)
 		Choice.line(card, CARD.x, 154, 24, row["about"], Color(0.8, 0.8, 0.9))
-		Choice.line(card, CARD.x, 234, 26, row["perk"], Color(0.6, 1.0, 0.65))
-		Choice.line(card, CARD.x, 276, 22, "Starts with %s" % Db.row("weapons", row["weapons"][0])["name"], Color.WHITE)
+		Choice.line(card, CARD.x, 246, 26, row["skill"], Color(0.6, 1.0, 0.65))
 		Choice.line(card, CARD.x, 314, 32, str(i + 1), Color.WHITE)
 		var column := i % COLUMNS - (COLUMNS - 1) * 0.5
 		var at := Vector2(column * (CARD.x + GAP) - CARD.x * 0.5, -370 + floori(i / float(COLUMNS)) * (CARD.y + GAP))

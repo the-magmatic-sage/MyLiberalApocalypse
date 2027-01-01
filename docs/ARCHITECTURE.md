@@ -30,7 +30,7 @@ Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that use
 
 ## Heroes
 
-One `Player` script for all. `become(id)` reads a row of `data/characters.json`: weapons, bonuses, and optional specials (`swing`, `bot`, `dodge_hit`, `meal`, `prepared`). A new hero is a new row plus a figure in `shapes.gd`.
+One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses and one optional skill (`swing`, `bot`, `dodge_hit`, `meal`, `prepared`). A new hero is a new row plus a figure in `shapes.gd`.
 
 ## Rules
 
