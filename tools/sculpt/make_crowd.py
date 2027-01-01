@@ -21,7 +21,7 @@ from sdf import V, box, cone, ell, fbm, noise, tor
 OUT = HERE.parents[1] / "assets/models"
 TMP = HERE.parents[1] / "builds/crowd"
 TEXTURE = 1024
-SKIN, SHIRT, TROUSERS, SHOES, HAIR, BEANIE, BUN, HAT, SIGN, STICK, EYES = range(11)
+SKIN, SHIRT, TROUSERS, SHOES, HAIR, BEANIE, BUN, HAT, SIGN, STICK, EYES, LONG = range(12)
 # name, clip length used (fraction), frames
 CLIPS = [("Idle", 1.0, 12), ("Walk_InPlace", 1.0, 24), ("Run_InPlace", 0.5, 20), ("Attack", 1.0, 20)]
 rng = np.random.default_rng(7)
@@ -172,6 +172,10 @@ def skin_colour(faces):
         cavity = np.clip(texel(relief, uv_here)[:, 2], 0, 1) ** 2
         tone = np.clip(0.46 + light * 1.8, 0, 1.15) * (0.55 + 0.45 * cavity)
         green = tone[:, None] * np.array([0.63, 0.68, 0.52])
+        # The original has a dark upper lip that reads as a moustache from above.
+        lip = np.clip(1 - np.hypot(p[:, 0] / 0.06, (p[:, 1] - 1.815) / 0.024), 0, 1) * (p[:, 2] > 0.03)
+        lip = np.clip(lip * 3, 0, 1)[:, None]
+        green = green * (1 - lip) + np.array([0.56, 0.61, 0.46]) * lip
         return green * (1 - red) + np.array([0.42, 0.13, 0.13]) * red * (0.5 + light[:, None] * 3)
     return of
 
@@ -262,8 +266,10 @@ add_hair(HAIR, solid([shell] + tufts, 0.02, LO, HI, cut=[face_cut, low_cut], dis
 add_hair(BEANIE, solid([ell(q(0, 0.03, -0.01), tuple(size + V(0.026, 0.02, 0.026))), ell(q(0, 0.19, -0.02), (0.045, 0.045, 0.045)),
     tor(q(0, 0.035, -0.01), float(size[0]) + 0.014, 0.026, (-8, 0, 0), (1, float(size[2] / size[0])))], 0.015, LO, HI, cut=[box(q(0, -0.1, 0), (0.6, 0.24, 0.6), (-8, 0, 0), 0.01)]), 110,
     lambda p: grey(0.78 + 0.2 * np.sin(p[:, 1] * 170 + np.sin(np.arctan2(p[:, 0], p[:, 2]) * 22))))
-add_hair(BUN, solid([shell, ell(q(0, 0.16, -0.07), (0.07, 0.062, 0.07)), cone(q(0.1, -0.02, -0.06), q(0.13, -0.24, -0.02), 0.05, 0.02), cone(q(-0.1, -0.02, -0.06), q(-0.13, -0.24, -0.02), 0.05, 0.02),
+add_hair(BUN, solid([ell(tuple(mid), tuple(size + 0.026)), ell(q(0, 0.16, -0.07), (0.07, 0.062, 0.07)), cone(q(0.1, -0.02, -0.06), q(0.13, -0.24, -0.02), 0.05, 0.02), cone(q(-0.1, -0.02, -0.06), q(-0.13, -0.24, -0.02), 0.05, 0.02),
     cone(q(0, 0, -0.11), q(0, -0.26, -0.13), 0.075, 0.05)], 0.03, LO, HI, cut=[face_cut], disp=strand), 140, fuzz)
+add_hair(LONG, solid([ell(tuple(mid), tuple(size + 0.032)), ell(q(0, -0.05, -0.07), (0.125, 0.15, 0.09)), cone(q(0.085, 0.02, -0.02), q(0.125, -0.3, 0.0), 0.05, 0.045), cone(q(-0.085, 0.02, -0.02), q(-0.125, -0.3, 0.0), 0.05, 0.045),
+    cone(q(0.0, -0.05, -0.1), q(0.0, -0.36, -0.14), 0.1, 0.07), cone(q(0.04, 0.1, 0.07), q(-0.08, 0.05, 0.1), 0.035, 0.03)], 0.03, LO, HI, cut=[face_cut], disp=strand), 170, fuzz)
 add_hair(HAT, solid([ell(q(0, 0.06, -0.01), tuple(size + V(0.03, 0.0, 0.03))), tor(q(0, 0.03, -0.01), float(size[0]) + 0.05, 0.02, (-6, 0, 0), (1, float(size[2] / size[0])))], 0.04, LO, HI,
     cut=[box(q(0, -0.1, 0), (0.7, 0.23, 0.7), (-6, 0, 0), 0.01)]), 110, lambda p: grey(0.9 - 0.45 * np.exp(-((p[:, 1] - mid[1] - 0.06) / 0.012) ** 2) + 0.06 * noise(p.astype(np.float32), 50)))
 
@@ -354,25 +360,74 @@ for i, text in enumerate(slogans):
     pen.rectangle((x, y, x + 255, y + 255), outline="#8d8570", width=5)
 boards.save(OUT / "slogans.png", optimize=True)
 
-# ---- bake the clips
+# ---- a second body on the same points: women, slimmer, in a long flared top
+def welded_normals(at_v):
+    _, back = np.unique(np.column_stack([v.round(4), kinds]), axis=0, return_inverse=True)
+    back = back.reshape(-1)
+    c = np.cross(at_v[f[:, 1]] - at_v[f[:, 0]], at_v[f[:, 2]] - at_v[f[:, 0]])
+    total = np.zeros((back.max() + 1, 3))
+    for k in range(3):
+        np.add.at(total, back[f[:, k]], c)
+    out = total[back]
+    return out / (np.linalg.norm(out, axis=1, keepdims=True) + 1e-9)
+
+
+def woman():
+    out = v.copy()
+    share_of = lambda *keys: w[:, joints(*keys)].sum(1)
+    heads, arms, hands = share_of("Head", "Eye"), share_of("ArmUpperarm", "ArmForearm"), share_of("ArmPalm", "ArmDigit")
+    trunk = np.clip(1 - heads - arms - hands, 0, 1) * (v[:, 1] > 0.75)
+    slim = np.interp(v[:, 1], [0.8, 0.95, 1.13, 1.3, 1.5, 1.7], [1.0, 1.1, 0.76, 0.84, 0.82, 0.85])
+    out[:, 0] *= 1 + (slim - 1) * trunk
+    out[:, 2] += (np.interp(v[:, 1], [0.95, 1.13, 1.5], [1.0, 0.84, 0.9]) - 1) * trunk * (v[:, 2] + 0.03)
+    for side, s in ((1, "L"), (-1, "R")):
+        points = [next(p for name, p in at.items() if f"{s}Arm{bone}" in name) for bone in ("Upperarm", "Forearm", "Palm")]
+        side = np.sign(points[2][0])
+        mine = (v[:, 0] * side > 0)
+        best, near_axis = np.full(len(v), 9.0), np.zeros_like(v)
+        for a, b in zip(points, points[1:]):
+            u = np.clip((v - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)[:, None]
+            spot = a + u * (b - a)
+            gap = np.linalg.norm(v - spot, axis=1)
+            near_axis[gap < best], best = spot[gap < best], np.minimum(gap, best)
+        out += (near_axis - v) * (0.28 * arms * mine)[:, None]
+        out += (points[2] - v) * (0.2 * hands * mine)[:, None]
+        out[:, 0] -= side * 0.03 * (arms + hands) * mine
+    for side in (1, -1):
+        bump = np.exp(-(((v[:, 0] - side * 0.075) / 0.06) ** 2 + ((v[:, 1] - 1.37) / 0.065) ** 2))
+        out[:, 2] += 0.055 * bump * (v[:, 2] > 0) * (kinds == SHIRT)
+    hem = np.clip((1.08 - v[:, 1]) / 0.18, 0, 1) * (kinds == SHIRT)
+    out[:, 1] -= 0.2 * hem
+    out[:, [0, 2]] *= (1 + 0.24 * hem)[:, None]
+    jaw = np.clip((1.84 - v[:, 1]) / 0.12, 0, 1) * np.isin(kinds, [SKIN]) * heads
+    out[:, 0] *= 1 - 0.2 * jaw
+    out += (out - V(0, 1.77, -0.03)) * (-0.07 * heads)[:, None]
+    fixed = np.isin(kinds, [SIGN, STICK])
+    out[fixed] = v[fixed]
+    return out
+
+
+# ---- bake the clips, first for men, then for women
 undo = np.linalg.inv(rig.blend(w, skin_rest))
-raw = rig.apply(undo, v)
-raw_n = np.einsum("vab,vb->va", undo[:, :3, :3], n)
 rows, rows_n, clips = [], [], []
-for name, part, frames in CLIPS:
-    clips.append([len(rows), frames])
-    for k in range(frames):
-        m = rig.blend(w, base.skin(base.pose(name, base.length(name) * part * k / frames)))
-        rows.append(rig.apply(m, raw))
-        turned = np.einsum("vab,vb->va", m[:, :3, :3], raw_n)
-        rows_n.append(turned / (np.linalg.norm(turned, axis=1, keepdims=True) + 1e-9))
+for shape, height in ((v, 1.0), (woman(), 0.95)):
+    raw = rig.apply(undo, shape)
+    raw_n = np.einsum("vab,vb->va", undo[:, :3, :3], n if height == 1 else welded_normals(shape))
+    for name, part, frames in CLIPS:
+        if height == 1:
+            clips.append([len(rows), frames])
+        for k in range(frames):
+            m = rig.blend(w, base.skin(base.pose(name, base.length(name) * part * k / frames)))
+            rows.append(rig.apply(m, raw) * height)
+            turned = np.einsum("vab,vb->va", m[:, :3, :3], raw_n)
+            rows_n.append(turned / (np.linalg.norm(turned, axis=1, keepdims=True) + 1e-9))
 rows, rows_n = np.array(rows), np.array(rows_n)
 (TMP / "positions.bin").write_bytes(np.concatenate([rows, np.ones(rows.shape[:2] + (1,))], 2).astype(np.float16).tobytes())
 (TMP / "normals.bin").write_bytes(((rows_n * 0.5 + 0.5) * 255).round().astype(np.uint8).tobytes())
 json.dump({"points": len(v), "rows": len(rows), "clips": clips, "v": rows[0].ravel().round(5).tolist(), "n": rows_n[0].ravel().round(4).tolist(),
            "uv": uv.ravel().round(6).tolist(), "kind": kinds.tolist(), "height": v[:, 1].round(4).tolist(), "f": f[:, ::-1].ravel().tolist()}, open(TMP / "crowd.json", "w"))
 np.savez(TMP / "crowd.npz", v=v, n=n, uv=uv, f=f, w=w, kinds=kinds)
-print(f"{len(f)} triangles, {len(v)} points, {len(rows)} frames", {k: int((kinds[f[:, 0]] == k).sum()) for k in range(11)}, clips)
+print(f"{len(f)} triangles, {len(v)} points, {len(rows)} frames", {k: int((kinds[f[:, 0]] == k).sum()) for k in range(12)}, clips)
 
 # ---- the same zombie with its skeleton, for posing with IK and for new clips
 import glb  # noqa: E402
@@ -393,7 +448,7 @@ def humanoid(name):
 names = [humanoid(x) for x in base.names]
 order = {node: i for i, node in enumerate(base.joints)}
 parents = [order.get(base.parent.get(node), -1) for node in base.joints]
-show = ~np.isin(kinds, [BEANIE, BUN, HAT, SIGN, STICK])
+show = ~np.isin(kinds, [BEANIE, BUN, LONG, HAT, SIGN, STICK])
 keep = show[f].all(1)
 used, packed = np.unique(f[keep], return_inverse=True)
 dyes = {SHIRT: (0.18, 0.65, 0.61), TROUSERS: (0.24, 0.33, 0.5), HAIR: (0.42, 0.28, 0.69)}

@@ -130,7 +130,9 @@ func test_crowd_art_fits_together(t: Node) -> void:
 	var mesh := CrowdLook.mesh()
 	var material := mesh.surface_get_material(0) as ShaderMaterial
 	var points: int = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
-	var frames := CrowdLook.CLIPS[-1].x + CrowdLook.CLIPS[-1].y
+	var body := CrowdLook.CLIPS[-1].x + CrowdLook.CLIPS[-1].y
+	t.check(body == CrowdLook.BODY_FRAMES, "the women's frames should start after the men's")
+	var frames := body * 2
 	for map: String in ["positions", "normals"]:
 		var picture: Texture2D = material.get_shader_parameter(map)
 		t.check(picture.get_size() == Vector2(points, frames), "%s should hold every point of every frame" % map)

@@ -26,6 +26,10 @@ func _init(most: int, half_size: float) -> void:
 	custom_aabb = AABB(Vector3(-half_size, 0, -half_size), Vector3(half_size * 2, 3, half_size * 2))
 
 
+func keep_clear(at: Vector2) -> void:
+	(multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("hero", Vector3(at.x, 0, at.y))
+
+
 func show_rows(count: int, at: PackedVector2Array, facing: PackedVector2Array, flash: PackedFloat32Array,
 		phase: PackedFloat32Array, clip: PackedInt32Array, seeds: PackedFloat32Array) -> void:
 	for i in count:

@@ -28,7 +28,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 
 > Zombie crowd based on "Zombie" by pxltiger (Sketchfab), licensed under CC BY 4.0. Changed by us.
 
-What we changed: bigger head, hands and chest; fewer triangles; new shirts, trousers, shoes, four kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed.
+What we changed: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed.
 
 No music or sound yet.
 

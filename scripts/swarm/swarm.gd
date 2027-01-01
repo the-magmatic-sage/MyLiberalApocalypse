@@ -127,6 +127,8 @@ func step(delta: float, target: Vector2) -> void:
 		if distance < TOUCH:
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
+	if _view:
+		_view.keep_clear(target)
 	_draw()
 	if worst_touch > 0.0:
 		touched_player.emit(worst_touch)

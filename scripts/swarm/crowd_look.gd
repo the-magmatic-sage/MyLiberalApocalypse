@@ -6,6 +6,8 @@ enum Clip { IDLE, WALK, RUN, ATTACK }
 const MODELS := "res://assets/models/"
 ## First frame and frame count, in the order of Clip. Printed by make_crowd.py.
 const CLIPS: Array[Vector2] = [Vector2(0, 12), Vector2(12, 24), Vector2(36, 20), Vector2(56, 20)]
+## Both pictures hold all the men's frames, then the same frames for women.
+const BODY_FRAMES := 76
 ## Orange, gold and red stay out: they mean Chad, loot and danger.
 const SHIRTS: Array[Color] = [
 	Color("2fa79d"), Color("8a4f9e"), Color("4f78b0"), Color("e6dcc0"),
@@ -24,6 +26,7 @@ static func mesh() -> Mesh:
 	material.set_shader_parameter("colour_map", load(MODELS + "crowd_colour.png"))
 	material.set_shader_parameter("slogans", load(MODELS + "slogans.png"))
 	material.set_shader_parameter("clips", PackedVector2Array(CLIPS))
+	material.set_shader_parameter("body_frames", BODY_FRAMES)
 	material.set_shader_parameter("shirts", PackedColorArray(SHIRTS))
 	material.set_shader_parameter("trousers", PackedColorArray(TROUSERS))
 	material.set_shader_parameter("hairs", PackedColorArray(HAIRS))

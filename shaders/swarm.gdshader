@@ -14,6 +14,12 @@ uniform vec3 trousers[4] : source_color;
 uniform vec3 hairs[6] : source_color;
 uniform vec3 eye_glow : source_color = vec3(0.4, 1.0, 1.0);
 uniform float sign_share = 0.12;
+uniform float women_share = 0.5;
+// Where the hero stands. Signs closer than sign_gap metres are lowered, so they never cover the fight.
+uniform vec3 hero;
+uniform float sign_gap = 4.5;
+// The women's frames follow the men's in both pictures.
+uniform int body_frames = 76;
 
 const int SHIRT = 1;
 const int TROUSERS = 2;
@@ -21,6 +27,9 @@ const int FIRST_HEAD = 4;
 const int SIGN = 8;
 const int STICK = 9;
 const int EYES = 10;
+const int LONG_HAIR = 11;
+const int MENS_HEADS[4] = { 4, 5, 7, 4 };
+const int WOMENS_HEADS[4] = { 6, 11, 11, 5 };
 const vec2 BOARD = vec2(0.62, 0.5);
 
 varying float flash;
@@ -37,7 +46,9 @@ float pick(float seed, float salt) {
 void vertex() {
 	float seed = INSTANCE_CUSTOM.w;
 	int kind = int(UV2.x + 0.5);
+	bool woman = pick(seed, 10.0) < women_share;
 	vec2 clip = clips[int(INSTANCE_CUSTOM.z + 0.5)];
+	clip.x += woman ? float(body_frames) : 0.0;
 	float frame = fract(INSTANCE_CUSTOM.y) * clip.y;
 	float now = floor(frame);
 	float next = mod(now + 1.0, clip.y);
@@ -52,7 +63,8 @@ void vertex() {
 	glow = kind == EYES ? 1.0 : 0.0;
 	dye = vec3(1.0);
 	stripe = vec3(0.0);
-	int head = FIRST_HEAD + int(pick(seed, 1.0) * 4.0);
+	int choice = int(pick(seed, 1.0) * 4.0);
+	int head = woman ? WOMENS_HEADS[choice] : MENS_HEADS[choice];
 	if (kind == SHIRT) {
 		dye = shirts[int(pick(seed, 2.0) * 8.0)];
 		if (pick(seed, 3.0) > 0.6) {
@@ -60,14 +72,14 @@ void vertex() {
 		}
 	} else if (kind == TROUSERS) {
 		dye = trousers[int(pick(seed, 5.0) * 4.0)];
-	} else if (kind == 4 || kind == 6) {
+	} else if (kind == 4 || kind == 6 || kind == LONG_HAIR) {
 		dye = hairs[int(pick(seed, 6.0) * 6.0)];
 	} else if (kind == 5 || kind == 7) {
 		dye = shirts[int(pick(seed, 7.0) * 8.0)];
 	}
-	bool hidden = kind >= FIRST_HEAD && kind < SIGN && kind != head;
+	bool hidden = ((kind >= FIRST_HEAD && kind < SIGN) || kind == LONG_HAIR) && kind != head;
 	if (kind == SIGN || kind == STICK) {
-		hidden = pick(seed, 8.0) > sign_share;
+		hidden = pick(seed, 8.0) > sign_share || distance(MODEL_MATRIX[3].xz, hero.xz) < sign_gap;
 		dye = vec3(0.55, 0.38, 0.22);
 	}
 	if (kind == SIGN && !hidden) {

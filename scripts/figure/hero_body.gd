@@ -12,6 +12,7 @@ const FULL_SPEED := 4.0
 const LIFT := 0.24
 const MOST_HIP_TURN := 0.9
 const SWING_TIME := 0.35
+const RING := Color(1.0, 0.5, 0.08)
 ## Where each wrist holds the gun, from the gun's own middle: place, then the way the
 ## knuckles point, then the way the back of the hand faces.
 const GRIPS: Dictionary[String, Array] = {
@@ -55,8 +56,32 @@ func _ready() -> void:
 		var fingers := _rest[hand].origin - _rest[hand.replace("Hand", "LowerArm")].origin
 		var turn := Basis.looking_at(GRIPS[hand][1], GRIPS[hand][2]) * Basis.looking_at(fingers, Vector3.UP).inverse()
 		_grips[hand] = Transform3D(turn, GRIPS[hand][0])
+	add_child(_ring(1.0, false))
+	# A fainter copy shows through the crowd, so the hero is never lost in it.
+	add_child(_ring(0.45, true))
 	ik = FullBodyIK.attach(skeleton)
 	ik.posing.connect(_pose)
+
+
+func _ring(strength: float, through: bool) -> MeshInstance3D:
+	var shape := TorusMesh.new()
+	shape.inner_radius = 0.66
+	shape.outer_radius = 0.78
+	shape.rings = 32
+	shape.ring_segments = 4
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = Color(RING, strength)
+	paint.no_depth_test = through
+	if through:
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shape.material = paint
+	var ring := MeshInstance3D.new()
+	ring.mesh = shape
+	ring.scale.y = 0.1
+	ring.position.y = 0.03
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return ring
 
 
 func kick() -> void:
