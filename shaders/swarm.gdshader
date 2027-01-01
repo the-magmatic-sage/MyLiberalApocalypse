@@ -7,6 +7,7 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // shows, w = length of a step. A fallen body has z = -1 - its row in `falls`, and y = its frame.
 // Its COLOR says which parts are missing (x) and which were torn off (y), as bits.
 // CUSTOM0: the two parts of the body a point belongs to, and the share of the second.
+#include "res://shaders/air.gdshaderinc"
 uniform sampler2D positions : filter_nearest, repeat_disable;
 uniform sampler2D normals : filter_nearest, repeat_disable;
 uniform sampler2D colour_map : source_color, filter_linear_mipmap, repeat_disable;
@@ -219,6 +220,10 @@ void fragment() {
 	if (torn > 0.5 && board < 0.5) {
 		paint = mix(paint, flesh, FRONT_FACING ? smoothstep(0.15, 0.5, raw) : step(0.5, open));
 	}
-	ALBEDO = mix(paint, vec3(1.0), flash);
+	// Darker in the shade of a house or a tree.
+	float shade = read_ground((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz).r;
+	ALBEDO = mix(paint * (1.0 - 0.45 * shade), vec3(1.0), flash);
+	// Subsurface scattering, the cheap way: low sun comes through thin limbs, redder than it went in.
+	BACKLIGHT = paint * vec3(0.5, 0.2, 0.14) * (1.0 - shade);
 	EMISSION = vec3(flash * 0.6) + (board > 0.5 ? paint * 0.25 : vec3(0.0)) + eye_glow * glow * 1.5;
 }

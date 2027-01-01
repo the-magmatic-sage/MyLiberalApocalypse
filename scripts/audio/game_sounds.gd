@@ -64,7 +64,7 @@ func _watch_run() -> void:
 		_causes.started.connect(func(_cause: Dictionary) -> void: Sfx.play("cause_start"))
 	if _mission != _game.mission:
 		_mission = _game.mission
-		_objective = 0
+		_objective = _mission.index  # A checkpoint starts further in
 	if _skill != _player.skill:
 		_skill = _player.skill
 		_weapon = _player.weapon_index

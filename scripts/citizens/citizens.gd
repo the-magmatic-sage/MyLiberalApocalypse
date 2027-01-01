@@ -118,12 +118,12 @@ func _step_free(citizen: Citizen, delta: float, hero: Vector2) -> void:
 	if distance < float(_stats["save_radius"]) * 0.7:
 		wanted = Vector2.ZERO
 	elif distance < float(_stats["trust_radius"]):
-		wanted = wanted * 0.5 + to_hero / distance
+		wanted = wanted * 0.5 + _swarm.nav.way(citizen.at, hero)
 	elif wanted.length() < 0.2:
-		wanted = to_hero / distance
+		wanted = _swarm.nav.way(citizen.at, hero)
 	citizen.moving = citizen.moving.lerp(wanted.limit_length() * float(_stats["speed"]), minf(1.0, 8.0 * delta))
 
-	var near := distance <= float(_stats["save_radius"])
+	var near := distance <= float(_stats["save_radius"]) and _swarm.nav.is_clear(citizen.at, hero)
 	citizen.saving = clampf(citizen.saving + (delta if near else -delta * 0.5) / float(_stats["save_time"]), 0.0, 1.0)
 	citizen.infection = clampf(citizen.infection + (delta if _swarm.is_held(citizen.at) else -delta * 0.25) / float(_stats["bite_time"]), 0.0, 1.0)
 	if citizen.saving >= 1.0:
@@ -143,7 +143,7 @@ func _step_free(citizen: Citizen, delta: float, hero: Vector2) -> void:
 func _move(citizen: Citizen, delta: float) -> void:
 	var limit := Vector2.ONE * _swarm.half_size
 	var before := citizen.at
-	citizen.at = (citizen.at + citizen.moving * delta).clamp(-limit, limit)
+	citizen.at = _swarm.nav.slide(before, before + citizen.moving * delta).clamp(-limit, limit)
 	# Measured, not wanted: someone pressed against a wall cowers instead of running on the spot.
 	var pace := before.distance_to(citizen.at) / delta
 	if pace > 0.5:
@@ -164,13 +164,13 @@ func _arrive(hero: Vector2) -> void:
 	for n in 8:
 		var at := (hero + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(17, 20)).clamp(-limit, limit)
 		var crowd := _swarm.query_circle(at, 6.0).size()
-		if at.distance_to(hero) > 15.0 and crowd < fewest:
+		if at.distance_to(hero) > 15.0 and crowd < fewest and _swarm.nav.is_open(at) and _swarm.nav.is_reachable(at):
 			best = at
 			fewest = crowd
 	if best == Vector2.INF:
 		return
 	for n in int(_stats["group"]):
-		add((best + Vector2.from_angle(_rng.randf() * TAU) * 1.2).clamp(-limit, limit))
+		add(_swarm.nav.slide(best, best + Vector2.from_angle(_rng.randf() * TAU) * 1.2).clamp(-limit, limit))
 
 
 ## The slot of the closest spot within `reach`, or -1.

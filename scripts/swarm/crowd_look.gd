@@ -36,8 +36,7 @@ const CITIZEN_TROUSERS: Array[Color] = [Color("5f86b8"), Color("d9cfb8"), Color(
 static func citizen_mesh() -> Mesh:
 	var figure := mesh()
 	var material: ShaderMaterial = figure.surface_get_material(0)
-	material.set_shader_parameter("positions", load(MODELS + "citizen_positions.res"))
-	material.set_shader_parameter("normals", load(MODELS + "citizen_normals.res"))
+	_set_frames(material, "citizen_frames.res")
 	material.set_shader_parameter("colour_map", load(MODELS + "citizen_colour.png"))
 	material.set_shader_parameter("skins", PackedColorArray(CITIZEN_SKINS))
 	material.set_shader_parameter("hairs", PackedColorArray(CITIZEN_HAIRS))
@@ -54,8 +53,7 @@ static func mesh() -> ArrayMesh:
 	var figure: ArrayMesh = load(MODELS + "crowd.res").duplicate()
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/swarm.gdshader")
-	material.set_shader_parameter("positions", load(MODELS + "crowd_positions.res"))
-	material.set_shader_parameter("normals", load(MODELS + "crowd_normals.res"))
+	_set_frames(material, "crowd_frames.res")
 	material.set_shader_parameter("colour_map", load(MODELS + "crowd_colour.png"))
 	material.set_shader_parameter("slogans", load(MODELS + "slogans.png"))
 	material.set_shader_parameter("clips", PackedVector2Array(CLIPS))
@@ -66,6 +64,12 @@ static func mesh() -> ArrayMesh:
 	material.set_shader_parameter("hairs", PackedColorArray(HAIRS))
 	figure.surface_set_material(0, material)
 	return figure
+
+
+static func _set_frames(material: ShaderMaterial, file: String) -> void:
+	var pictures := CrowdFrames.textures(MODELS + file)
+	material.set_shader_parameter("positions", pictures[0])
+	material.set_shader_parameter("normals", pictures[1])
 
 
 ## Picks the move from speed and distance to the hero. The gaps between limits stop flickering.

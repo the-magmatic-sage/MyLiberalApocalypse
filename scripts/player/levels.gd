@@ -17,6 +17,8 @@ var rerolls := 0
 ## Gain id to level, in the order they were picked.
 var owned: Dictionary[String, int] = {}
 
+## Every boost taken, as [stat, amount], so a checkpoint can give them back.
+var _taken: Array = []
 var _boosts: Boosts
 ## Stats this character is offered twice as often.
 var _favours: Array
@@ -77,7 +79,24 @@ func take(offer: Offer) -> void:
 	if offer.id == "":
 		return
 	owned[offer.id] = offer.next_level
+	_taken.append([_rows[offer.id]["stat"], offer.amount])
 	_boosts.add(_rows[offer.id]["stat"], offer.amount)
+
+
+func save() -> Dictionary:
+	return {"level": level, "cells": cells, "waiting": waiting, "rerolls": rerolls, "owned": owned.duplicate(), "taken": _taken.duplicate()}
+
+
+## Goes back to a save. Call it on a new Levels, after the hero's boosts were cleared.
+func restore(from: Dictionary) -> void:
+	level = from["level"]
+	cells = from["cells"]
+	waiting = from["waiting"]
+	rerolls = from["rerolls"]
+	owned = (from["owned"] as Dictionary[String, int]).duplicate()
+	_taken = (from["taken"] as Array).duplicate()
+	for row: Array in _taken:
+		_boosts.add(row[0], row[1])
 
 
 func _pick(ids: Array[String]) -> int:

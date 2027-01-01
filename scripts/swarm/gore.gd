@@ -177,6 +177,7 @@ func _pool(mesh: Mesh, size: int) -> MultiMesh:
 		_hide(pool, i)
 	var view := MultiMeshInstance3D.new()
 	view.multimesh = pool
+	view.layers = Pond.GROUND_LAYER
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 60, 400))
 	add_child(view)

@@ -1,6 +1,7 @@
 class_name Mission
 extends RefCounted
 ## Walks through a mission's objectives and says when it is finished.
+## Kinds: kill a number, hold a circle, reach a spot, pop a mascot's layers, beat a boss.
 
 signal objective_changed(text: String)
 signal finished
@@ -10,10 +11,17 @@ var index := 0
 var progress := 0.0
 var elapsed := 0.0
 var done := false
+## Words that replace the objective for now, such as a mascot's shield timer. The stage writes it.
+var note := ""
+## True from a boss's door until it is beaten.
+var fighting := false
+
+var _since_change := 0.0
 
 
-func _init(id: String) -> void:
+func _init(id: String, start_index := 0) -> void:
 	row = Db.row("missions", id)
+	index = start_index
 
 
 func objective() -> Dictionary:
@@ -21,6 +29,8 @@ func objective() -> Dictionary:
 
 
 func goal() -> float:
+	if objective()["kind"] == "mascot":
+		return float(row["mascots"]["layers"])
 	return float(objective().get("count", objective().get("seconds", 1)))
 
 
@@ -29,8 +39,29 @@ func target() -> Vector2:
 	return Vector2(at[0], at[1])
 
 
+func arena() -> Rect2:
+	var sides: Array = objective()["arena"]
+	return Rect2(sides[0], sides[1], sides[2] - sides[0], sides[3] - sides[1])
+
+
+## One line for the screen, ready to show.
+func status() -> String:
+	var line: String = objective()["fight"] if fighting else objective()["text"]
+	if note != "":
+		line = note
+	if goal() > 1.0:
+		line += "  %d / %d" % [int(progress), int(goal())]
+	return line
+
+
 func add_kill() -> void:
 	if not done and objective()["kind"] == "kill":
+		_advance(1.0)
+
+
+## A mascot lost a layer, or the boss is beaten.
+func add_part() -> void:
+	if not done and objective()["kind"] in ["mascot", "boss"]:
 		_advance(1.0)
 
 
@@ -38,12 +69,16 @@ func tick(delta: float, player_at: Vector2) -> void:
 	if done:
 		return
 	elapsed += delta
-	if objective()["kind"] == "hold" and player_at.distance_to(target()) <= float(objective()["radius"]):
-		_advance(delta)
+	_since_change += delta
+	if objective()["kind"] in ["hold", "reach"] and player_at.distance_to(target()) <= float(objective()["radius"]):
+		_advance(delta if objective()["kind"] == "hold" else 1.0)
 
 
-## How many zombies should be alive now, read from the mission's curve.
+## How many zombies should be alive now: from the objectives, or from the mission's curve over time.
 func wanted_alive() -> int:
+	if not row.has("alive_curve"):
+		var before := float(row["start_alive"] if index == 0 else row["objectives"][index - 1]["alive"])
+		return int(lerpf(before, float(objective()["alive"]), minf(1.0, _since_change / float(row["ramp_seconds"]))))
 	var curve: Array = row["alive_curve"]
 	for i in range(1, curve.size()):
 		if elapsed < float(curve[i][0]):
@@ -61,4 +96,5 @@ func _advance(amount: float) -> void:
 		finished.emit()
 	else:
 		index += 1
+		_since_change = 0.0
 		objective_changed.emit(objective()["text"])

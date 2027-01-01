@@ -123,6 +123,14 @@ func drop(place: Vector2) -> void:
 
 func _begin() -> void:
 	_mission = _game.mission
+	# Back at a checkpoint, the run goes on: the crates already opened stay opened.
+	if _game.has_checkpoint():
+		if stage in [Stage.FALLING, Stage.CLOSED]:
+			dropped -= 1
+			_due += 1
+		_objective = _mission.index
+		_card.clear()
+		return _show(Stage.WAITING)
 	finds.clear()
 	_forget()
 	_objective = 0
@@ -172,9 +180,15 @@ func _landing_place() -> Vector2:
 	var place := hero
 	for i in 12:
 		place = hero + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(NEAR, FAR)
-		if absf(place.x) < most and absf(place.y) < most:
-			break
-	return place.clamp(Vector2.ONE * -most, Vector2.ONE * most)
+		if absf(place.x) < most and absf(place.y) < most and _can_stand(place):
+			return place
+	return hero
+
+
+## Not in a house or behind a fence, and inside the tape during a boss fight.
+func _can_stand(place: Vector2) -> bool:
+	var nav := _game.swarm.nav
+	return nav.is_open(place) and nav.is_reachable(place) and (not _mission.fighting or _mission.arena().grow(-1.5).has_point(place))
 
 
 func _fall() -> void:

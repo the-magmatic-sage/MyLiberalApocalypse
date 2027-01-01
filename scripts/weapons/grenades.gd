@@ -1,6 +1,6 @@
 class_name Grenades
 extends Node3D
-## Grenades in the air. Each flies in a low arc and goes off at the first zombie, a wall, or the end of its range.
+## Grenades in the air. Each flies in a low arc and goes off at the first zombie or boss, a wall, or the end of its range.
 
 signal burst(at: Vector2, stats: Dictionary)
 ## Called many times on the way, for the smoke trail.
@@ -53,7 +53,7 @@ func lob(from: Vector2, along: Vector2, stats: Dictionary) -> void:
 	shot.from = from
 	shot.along = along
 	shot.gone = 0.0
-	shot.reach = float(stats["range"])
+	shot.reach = maxf(0.1, _swarm.nav.shot_length(from, along, float(stats["range"])))
 	shot.stats = stats
 	shot.view.visible = true
 
@@ -78,6 +78,6 @@ func _physics_process(delta: float) -> void:
 		shot.view.rotation = Vector3(shot.gone * 1.4, atan2(shot.along.x, shot.along.y), 0)
 		passed.emit(shot.view.position)
 		var wall := maxf(absf(at.x), absf(at.y)) >= _swarm.half_size
-		if share >= 1.0 or wall or not _swarm.query_circle(at, TOUCH).is_empty():
+		if share >= 1.0 or wall or not _swarm.query_circle(at, TOUCH).is_empty() or not Foe.in_arc(_swarm.foes, at, shot.along, PI, TOUCH).is_empty():
 			shot.view.visible = false
 			burst.emit(at, shot.stats)

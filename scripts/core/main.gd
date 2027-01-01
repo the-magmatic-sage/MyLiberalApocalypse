@@ -8,12 +8,15 @@ const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const FALL_TIME := 1.1  # Seconds to see the fall before the card covers it
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
 
+## Set before the scene starts. Tests use the small grey "test_arena".
+var mission_id := "pleasant_acres"
 var state := State.TITLE
 var player: Player
 var hero := "chad"
 var swarm: Swarm
 var citizens: Citizens
 var mission: Mission
+var stage: Stage
 var causes: CauseDirector
 var levels: Levels
 var cells := BrainCells.new()
@@ -31,29 +34,44 @@ var _choice := Choice.new()
 var _roster := Roster.new()
 var _menus := Menus.new()
 var _camera := Camera3D.new()
-var _sun := DirectionalLight3D.new()
-var _world := Environment.new()
 var _mall_set: MallSet
 ## Where leaving the mall leads.
 var _mall_from := State.TITLE
 var _banked := 0
+var _air: Atmosphere
+var _shadows: SoftShadows
 var _marker := MeshInstance3D.new()
 var _meter := SpeedMeter.new()
 var _shake := 0.0
 var _speed_wait := 0.0
+var _boss_bar := BossBar.new()
+var _pointer := ObjectivePointer.new()
+## Where a death restarts: the objective, time, kills and everything learned. Empty before the first one.
+var _checkpoint: Dictionary = {}
 
 
 func _ready() -> void:
-	var half := float(Db.row("missions", "test_arena")["arena_half_size"])
-	_build_world(half)
+	var place: Dictionary = Db.row("missions", mission_id)
+	var half := float(Db.row("maps", place["map"])["half"] if place.has("map") else place["arena_half_size"])
 	swarm = Swarm.new(half)
+	stage = Stage.new(swarm)
+	if place.has("map"):
+		stage.level = Level.new(place["map"], swarm.nav)
+		add_child(stage.level)
+	else:
+		add_child(Arena.new(half))
+	_build_world(half)
 	citizens = Citizens.new(swarm)
 	player = Player.new()
 	player.swarm = swarm
 	_gun_fx = GunFx.new(player, swarm, _fx)
-	for node: Node in [swarm, citizens, cells, coins, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
+	for node: Node in [swarm, stage, citizens, cells, coins, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
 			GameSounds.new(self), GunSounds.new(player, _gun_fx)]:
 		add_child(node)
+	_hud.add_child(_boss_bar)
+	_hud.add_child(_pointer)
+	_hud.move_child(_boss_bar, 0)
+	_hud.move_child(_pointer, 0)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
 	swarm.popped.connect(_fx.pop)
@@ -61,6 +79,15 @@ func _ready() -> void:
 	citizens.saved.connect(_on_citizen_saved)
 	citizens.bitten.connect(func(at: Vector2) -> void: _fx.number(at, "ACTUALLY...", CitizenMarkers.VIOLET))
 	citizens.turned.connect(func(at: Vector2, look: float) -> void: swarm.spawn("follower", at, look))
+	stage.hero_struck.connect(player.take_damage)
+	stage.shook.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
+	stage.said.connect(func(at: Vector2, text: String) -> void: _fx.number(at, text, Color.WHITE))
+	stage.burst.connect(func(at: Vector2, radius: float) -> void:
+		_fx.ring(at, radius, Color(1.0, 0.9, 0.7))
+		_fx.pop(at))
+	stage.boss_met.connect(func(row: Dictionary) -> void: _boss_bar.open(row["name"], row["line"], int(row["phases"])))
+	stage.boss_hurt.connect(_boss_bar.set_share)
+	stage.boss_left.connect(_boss_bar.close)
 	player.died.connect(_end.bind(false))
 	player.hurt.connect(_hud.show_hurt)
 	player.hurt.connect(func() -> void: _shake = 0.35)
@@ -97,10 +124,18 @@ func _ready() -> void:
 	_open_title()
 
 
-func start(id := hero) -> void:
-	hero = id
+## With a hero it starts the mission over. Without one, after a death, it goes back to the checkpoint.
+func start(id := "") -> void:
+	if id != "" or state != State.DEAD:
+		_checkpoint = {}
+	if id != "":
+		hero = id
 	_reset()
 	_enter(State.PLAY)
+
+
+func has_checkpoint() -> bool:
+	return not _checkpoint.is_empty()
 
 
 func set_stress(level: int) -> void:
@@ -118,6 +153,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pause()
 	elif state == State.PLAY and event.is_action_pressed("speed_test"):
 		set_stress((stress + 1) % STRESS_COUNTS.size())
+	if event.is_action_pressed("effects"):
+		_air.toggle()
+		_meter.reset()
 
 
 ## Looking away from the game takes a break instead of losing the run.
@@ -135,6 +173,14 @@ func _physics_process(delta: float) -> void:
 	_spawn()
 	causes.tick(delta)
 	if stress == 0:
+		stage.step(delta, player.flat())
+		if mission.fighting:
+			# Whatever shoves the hero, the tape holds.
+			var inside := player.flat().clamp(mission.arena().position, mission.arena().end)
+			player.position = Vector3(inside.x, player.position.y, inside.y)
+		# A boss or a warning may just have ended the run.
+		if state != State.PLAY:
+			return
 		mission.tick(delta, player.flat())
 		cells.step(delta, player.flat(), player.pickup_radius())
 		coins.step(delta, player.flat(), player.pickup_radius())
@@ -158,23 +204,30 @@ func _process(delta: float) -> void:
 	_hud.show_coins(purse, delta)
 	_hud.refresh(player, mission, levels, causes, kills, delta)
 	_hud.show_citizens(citizens, mission, player.flat(), state == State.PLAY)
+	_lay_shadows()
 	_place_marker()
+	_pointer.refresh(mission.target() if state == State.PLAY and mission.row.has("map") and not mission.fighting else Vector2.INF, player.flat())
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
 		_speed_wait = 0.5
-		_hud.show_speed(_meter.describe(swarm.count, STRESS_COUNTS[stress]), stress > 0)
+		if state == State.PLAY and _air.watch(_meter.average(), 0.5):
+			_meter.reset()
+		_hud.show_speed(_meter.describe(swarm.count, STRESS_COUNTS[stress]) + _air.describe(), stress > 0)
 
 
 func _reset() -> void:
-	mission = Mission.new("test_arena")
+	mission = Mission.new(mission_id, _checkpoint.get("index", 0))
+	mission.elapsed = _checkpoint.get("elapsed", 0.0)
 	mission.finished.connect(_end.bind(true))
+	mission.objective_changed.connect(func(_text: String) -> void: _reach_checkpoint())
 	causes = CauseDirector.new()
 	causes.announced.connect(_hud.show_banner)
 	causes.started.connect(func(cause: Dictionary) -> void: swarm.cause = cause)
-	kills = 0
+	kills = _checkpoint.get("kills", 0)
 	_bank()
-	purse = 0
-	_banked = 0
+	if not has_checkpoint():
+		purse = 0
+		_banked = 0
 	swarm.cause = {}
 	_hud.clear_banner()
 	set_stress(0)
@@ -183,25 +236,41 @@ func _reset() -> void:
 	var prepared: Dictionary = player.character.get("prepared", {})
 	levels.rerolls += int(prepared.get("rerolls", 0))
 	levels.waiting = int(prepared.get("gains", 0))
-	player.position = Vector3.ZERO
-	Showcase.light(_sun, _world, Color(1.0, 0.95, 0.88), Color(0.16, 0.14, 0.26))
+	if has_checkpoint():
+		levels.restore(_checkpoint["levels"])
+		player.health = player.max_health()
+		citizens.saved_count = _checkpoint["saved"]
+		citizens.lost_count = _checkpoint["lost"]
+	var from: Vector2 = _checkpoint.get("at", Vector2(mission.row["start"][0], mission.row["start"][1]) if mission.row.has("start") else Vector2.ZERO)
+	player.position = Vector3(from.x, 0, from.y)
+	swarm.foes.clear()
+	stage.enter(mission)
+	_air.daylight()
+
+
+## Every finished objective is a checkpoint, with a breather.
+func _reach_checkpoint() -> void:
+	player.heal(float(mission.row.get("checkpoint_heal", 0)))
+	_checkpoint = {"index": mission.index, "elapsed": mission.elapsed, "kills": kills, "levels": levels.save(),
+		"at": player.flat(), "saved": citizens.saved_count, "lost": citizens.lost_count}
 
 
 func _spawn() -> void:
-	var wanted := STRESS_COUNTS[stress] if stress > 0 else mission.wanted_alive()
+	var wanted := STRESS_COUNTS[stress] if stress > 0 else stage.wanted_alive()
 	var missing := wanted - swarm.count
 	for n in mini(missing, 6):
 		var at := player.flat() + Vector2.from_angle(randf() * TAU) * randf_range(17, 22)
 		at = at.clamp(Vector2.ONE * -swarm.half_size, Vector2.ONE * swarm.half_size)
 		# Near a wall the point can be pushed on screen. Skip it and try next tick.
-		if at.distance_to(player.flat()) > 14.0:
+		if at.distance_to(player.flat()) > 14.0 and swarm.nav.is_open(at) and swarm.nav.is_reachable(at):
 			swarm.spawn("follower", at)
 
 
 func _on_killed(at: Vector2) -> void:
 	kills += 1
 	if stress == 0 and state == State.PLAY:
-		cells.drop(at)
+		if randf() < float(mission.row.get("cell_chance", 1.0)):
+			cells.drop(at)
 		if randf() < float(Db.table("mall")["pay"]["drop_chance"]):
 			coins.drop(at, int(Db.table("mall")["pay"]["coin"]))
 		mission.add_kill()
@@ -239,6 +308,10 @@ func _enter(new_state: State) -> void:
 	_hud.calm(state == State.CHOICE)
 	_gun_fx.set_deferred("process_mode", PROCESS_MODE_DISABLED if state in [State.PAUSED, State.CHOICE] else PROCESS_MODE_INHERIT)
 	_marker.visible = false
+	# The mall stands where the middle of the map is.
+	stage.visible = state != State.MALL
+	if stage.level:
+		stage.level.visible = state != State.MALL
 	if _mall_set:
 		_mall_set.visible = state == State.MALL
 	Input.set_custom_mouse_cursor(Look.crosshair() if state == State.PLAY else null, Input.CURSOR_ARROW, Vector2(24, 24))
@@ -274,11 +347,13 @@ func _open_mall() -> void:
 
 
 func _open_showcase(new_state: State) -> void:
+	_checkpoint = {}
 	_reset()
+	player.position = Vector3.ZERO
 	_enter(new_state)
 	if new_state == State.MALL:
-		return Showcase.fill_mall(swarm, _sun, _world)
-	Showcase.fill(swarm, _sun, _world)
+		return Showcase.fill_mall(swarm, _air)
+	Showcase.fill(swarm, _air)
 
 
 func _show_hero(id: String) -> void:
@@ -331,23 +406,37 @@ func _end(won: bool) -> void:
 	_enter(State.ENDED if won else State.DEAD)
 	_menus.results.tell(won, self)
 	if won:
-		Showcase.light(_sun, _world, Color(1.0, 0.72, 0.42), Color(0.98, 0.62, 0.4))
+		_air.ending()
 		swarm.clear()
 		citizens.clear()
 
 
 func _place_marker() -> void:
 	var row := mission.objective()
-	_marker.visible = row["kind"] == "hold" and stress == 0
+	_marker.visible = row["kind"] in ["hold", "reach"] and stress == 0
 	if _marker.visible:
 		_marker.position = Vector3(mission.target().x, 0.03, mission.target().y)
 		_marker.scale = Vector3(float(row["radius"]), 1, float(row["radius"]))
 
 
 func _build_world(half: float) -> void:
-	add_child(Arena.new(half))
 	_marker.mesh = Arena.disc(Color(1.0, 0.8, 0.2, 0.35))
 	add_child(_marker)
-	_sun.rotation_degrees = Vector3(-55, 35, 0)
-	add_child(_sun)
-	add_child(Showcase.prepare(_world))
+	if stage.level == null:
+		Terrain.clear_air()
+	_air = Atmosphere.new(stage.level != null)
+	add_child(_air)
+	_shadows = SoftShadows.new(half)
+	add_child(_shadows)
+
+
+func _lay_shadows() -> void:
+	_shadows.begin()
+	_shadows.add(player.flat())
+	stage.lay_shadows(_shadows)
+	for citizen in citizens.slots:
+		if citizen:
+			_shadows.add(citizen.at)
+	for i in swarm.count:
+		_shadows.add(swarm.position_of(i))
+	_shadows.finish()

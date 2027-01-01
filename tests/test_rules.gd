@@ -165,6 +165,16 @@ func test_crowd_art_fits_together(t: Node) -> void:
 		_check_art(t, mesh)
 
 
+func test_crowd_frames_hold_no_copies(t: Node) -> void:
+	for file: String in ["crowd_frames.res", "citizen_frames.res"]:
+		var frames: CrowdFrames = load(CrowdLook.MODELS + file)
+		var places := frames.positions.get_height()
+		t.check(places < frames.line.size() * 0.5, "%s should store each place once" % file)
+		var shown: Image = CrowdFrames.textures(CrowdLook.MODELS + file)[0].get_image()
+		for point: int in [0, 700, 2511]:
+			t.check(shown.get_pixel(point, 90).is_equal_approx(frames.positions.get_pixel(90, frames.line[point])), "point %d of %s is in the wrong place" % [point, file])
+
+
 func _check_art(t: Node, mesh: Mesh) -> void:
 	var material := mesh.surface_get_material(0) as ShaderMaterial
 	var points: int = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()

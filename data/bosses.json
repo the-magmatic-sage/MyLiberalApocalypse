@@ -1,0 +1,16 @@
+{
+  "larry": {
+    "name": "LAWNMOWER LARRY", "line": "He only wanted it even.", "phases": 2, "health": 1700,
+    "armour": 0.75, "aim_seconds": 1.1, "fast_aim_seconds": 0.8, "turn_seconds": 0.7,
+    "speed": 17, "reach": 34, "width": 2.6, "damage": 25, "stun_seconds": 5
+  },
+  "board": {
+    "name": "THE BOARD", "line": "Three people. One table. No quorum.", "phases": 3, "health": 2900,
+    "seat_health": 260, "seat_share": 0.35, "tie_power": 1.5,
+    "vote_seconds": 1.2, "pause_seconds": 1.0, "tie_seconds": 4.0, "quorum_seconds": 5.5, "seat_out_seconds": 16,
+    "recess_seconds": 12,
+    "fine": {"count": 4, "per_phase": 2, "radius": 1.9, "delay": 1.0, "every": 0.3, "damage": 15},
+    "slam": {"radius": 6.5, "delay": 1.25, "damage": 30},
+    "stampede": {"length": 18, "width": 4.5, "delay": 1.15, "speed": 20, "damage": 30}
+  }
+}

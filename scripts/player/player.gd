@@ -48,6 +48,7 @@ var _stick_aim := false
 var _dodge_left := 0.0
 var _dodge_dir := Vector2.ZERO
 var _safe_for := 0.0
+var _since_hurt := 0.0
 var _dodge_pulse := 0.0
 var figure: Figure
 var dresser: Dresser
@@ -156,8 +157,8 @@ func protect(seconds: float) -> void:
 	_safe_for = maxf(_safe_for, seconds)
 
 
-func heal(amount: float) -> void:
-	if amount > 0.0 and health < max_health():
+func heal(amount: float, quietly := false) -> void:
+	if amount > 0.0 and health < max_health() and not quietly:
 		healed.emit()
 	health = minf(max_health(), health + amount)
 
@@ -178,6 +179,9 @@ func _physics_process(delta: float) -> void:
 	dodge_wait = maxf(0.0, dodge_wait - delta)
 	_safe_for = maxf(0.0, _safe_for - delta)
 	_swing_wait = maxf(0.0, _swing_wait - delta)
+	_since_hurt += delta
+	if _since_hurt > float(_stats["regen"]["delay"]):
+		heal(float(_stats["regen"]["per_second"]) * delta, true)
 	_stick_aim = Gunplay.aim(self, _stick_aim)
 	_update_move(delta)
 	_update_swing(delta)
@@ -223,6 +227,7 @@ func take_damage(amount: float) -> void:
 	health = maxf(0.0, health - boosts.lowered(amount, "armour"))
 	_safe_for = float(_stats["hurt_invulnerable"])
 	figure.flinch(-aim * 2.4)
+	_since_hurt = 0.0
 	hurt.emit()
 	if health <= 0.0:
 		figure.fall(-aim * 5.0)

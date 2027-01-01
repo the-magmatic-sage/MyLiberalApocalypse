@@ -8,10 +8,8 @@ func _initialize() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FROM + "crowd.json"))
 	var points := int(data["points"])
 	var rows := int(data["rows"])
-	_save_picture("positions.bin", points, rows, Image.FORMAT_RGBAH, "crowd_positions.res")
-	_save_picture("normals.bin", points, rows, Image.FORMAT_RGB8, "crowd_normals.res")
-	_save_picture("citizen_positions.bin", points, rows, Image.FORMAT_RGBAH, "citizen_positions.res")
-	_save_picture("citizen_normals.bin", points, rows, Image.FORMAT_RGB8, "citizen_normals.res")
+	_save_frames("", points, rows, "crowd_frames.res")
+	_save_frames("citizen_", points, rows, "citizen_frames.res")
 	var place := PackedVector3Array()
 	var normal := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -35,6 +33,7 @@ func _initialize() -> void:
 	quit()
 
 
-func _save_picture(file: String, width: int, height: int, format: Image.Format, target: String) -> void:
-	var image := Image.create_from_data(width, height, false, format, FileAccess.get_file_as_bytes(FROM + file))
-	ResourceSaver.save(ImageTexture.create_from_image(image), TO + target, ResourceSaver.FLAG_COMPRESS)
+func _save_frames(who: String, width: int, height: int, target: String) -> void:
+	var positions := Image.create_from_data(width, height, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes(FROM + who + "positions.bin"))
+	var normals := Image.create_from_data(width, height, false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes(FROM + who + "normals.bin"))
+	ResourceSaver.save(CrowdFrames.pack(positions, normals), TO + target, ResourceSaver.FLAG_COMPRESS)

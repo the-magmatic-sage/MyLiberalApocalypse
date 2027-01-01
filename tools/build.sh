@@ -10,3 +10,4 @@ godot --headless --path . --export-release "Web" builds/web/index.html >builds/e
 cp CREDITS_AND_DISCLOSURES.md builds/web/CREDITS.md
 cp assets/fonts/*_OFL.txt builds/web/
 python3 tools/check_zip.py builds/web builds/my-liberal-apocalypse-web.zip
+python3 tools/size_report.py builds/web/index.pck
