@@ -8,7 +8,7 @@ extends Node3D
 signal opened(find: Finds.Find, went: String)
 signal shaken(amount: float)
 
-enum Stage { WAITING, FALLING, CLOSED, OPEN }
+enum Step { WAITING, FALLING, CLOSED, OPEN }
 
 ## Crates in one run, and the kills that bring one. An objective done brings one too.
 const AMOUNT := 4
@@ -26,7 +26,7 @@ const LEFT_OPEN := 2.5
 const GLOW := Color(1.0, 0.78, 0.25)
 const MODEL := preload("res://assets/weapons/crate.glb")
 
-var stage := Stage.WAITING
+var stage := Step.WAITING
 ## On the ground.
 var at := Vector2.ZERO
 var finds: Array[Finds.Find] = []
@@ -72,7 +72,7 @@ func _ready() -> void:
 	for node: Node in [_crate, _beam, _pool, _smoke, _card]:
 		add_child(node)
 	opened.connect(_card.tell)
-	_show(Stage.WAITING)
+	_show(Step.WAITING)
 
 
 func _exit_tree() -> void:
@@ -90,22 +90,24 @@ func _physics_process(delta: float) -> void:
 	_watch_for_drops()
 	_age += delta
 	match stage:
-		Stage.WAITING:
+		Step.WAITING:
 			if _due > 0 and dropped < finds.size():
-				_due -= 1
-				drop(_landing_place())
-		Stage.FALLING:
+				var place := _landing_place()
+				if place != Vector2.INF:
+					_due -= 1
+					drop(place)
+		Step.FALLING:
 			_fall()
-		Stage.CLOSED:
+		Step.CLOSED:
 			_beam.transparency = 0.25 + 0.12 * sin(_age * 3.0)
 			if _game.player.flat().distance_to(at) < TOUCH:
 				_open()
-		Stage.OPEN:
+		Step.OPEN:
 			_lid.rotation.x = -LID_OPEN * ease(minf(1.0, _age / 0.3), 0.35)
 			_beam.transparency = minf(1.0, _age / 0.6)
 			_crate.position.y = Ground.height(at) - maxf(0.0, _age - LEFT_OPEN) * 1.6
 			if _age > LEFT_OPEN + 0.7:
-				_show(Stage.WAITING)
+				_show(Step.WAITING)
 
 
 ## Starts a crate falling towards a place.
@@ -117,7 +119,7 @@ func drop(place: Vector2) -> void:
 	_pool.position = Vector3(at.x, Ground.height(at) + 0.06, at.y)
 	_beam.position = _pool.position
 	_lid.rotation.x = 0.0
-	_show(Stage.FALLING)
+	_show(Step.FALLING)
 	Sfx.play("beacon_beep", at)
 
 
@@ -125,12 +127,12 @@ func _begin() -> void:
 	_mission = _game.mission
 	# Back at a checkpoint, the run goes on: the crates already opened stay opened.
 	if _game.has_checkpoint():
-		if stage in [Stage.FALLING, Stage.CLOSED]:
+		if stage in [Step.FALLING, Step.CLOSED]:
 			dropped -= 1
 			_due += 1
 		_objective = _mission.index
 		_card.clear()
-		return _show(Stage.WAITING)
+		return _show(Step.WAITING)
 	finds.clear()
 	_forget()
 	_objective = 0
@@ -138,7 +140,7 @@ func _begin() -> void:
 	dropped = 0
 	_next_kills = FIRST_KILLS
 	_card.clear()
-	_show(Stage.WAITING)
+	_show(Step.WAITING)
 
 
 func _prepare() -> void:
@@ -174,15 +176,15 @@ func _watch_for_drops() -> void:
 		_due += 1
 
 
+## Vector2.INF if nothing suits right now.
 func _landing_place() -> Vector2:
 	var hero := _game.player.flat()
 	var most := _game.swarm.half_size - 2.0
-	var place := hero
 	for i in 12:
-		place = hero + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(NEAR, FAR)
+		var place := hero + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(NEAR, FAR)
 		if absf(place.x) < most and absf(place.y) < most and _can_stand(place):
 			return place
-	return hero
+	return Vector2.INF
 
 
 ## Not in a house or behind a fence, and inside the tape during a boss fight.
@@ -198,7 +200,7 @@ func _fall() -> void:
 	_beam.transparency = 1.0 - share * 0.75
 	if share < 1.0:
 		return
-	_show(Stage.CLOSED)
+	_show(Step.CLOSED)
 	Sfx.play("crate_land", at)
 	shaken.emit(0.28)
 	for i in 10:
@@ -207,7 +209,7 @@ func _fall() -> void:
 
 
 func _open() -> void:
-	_show(Stage.OPEN)
+	_show(Step.OPEN)
 	var index := dropped - 1
 	var find := finds[index]
 	Sfx.play("crate_open", at)
@@ -251,12 +253,12 @@ func _give(find: Finds.Find, index: int) -> String:
 	return went
 
 
-func _show(now: Stage) -> void:
+func _show(now: Step) -> void:
 	stage = now
 	_age = 0.0
-	_crate.visible = now != Stage.WAITING
-	_beam.visible = now != Stage.WAITING
-	_pool.visible = now in [Stage.FALLING, Stage.CLOSED]
+	_crate.visible = now != Step.WAITING
+	_beam.visible = now != Step.WAITING
+	_pool.visible = now in [Step.FALLING, Step.CLOSED]
 
 
 func _forget() -> void:

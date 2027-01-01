@@ -47,6 +47,7 @@ func test_crossfade_heat_and_duck(t: Node) -> void:
 
 func test_game_picks_tracks(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	await _frames(t, 2)
 	t.check(game.music.track == "title", "the title should have its theme")

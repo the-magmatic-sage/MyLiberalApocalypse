@@ -23,8 +23,10 @@ func _init(skeleton: Skeleton3D, surface: Texture2D) -> void:
 	eye.set_shader_parameter("inner_iris", Color("a8844a"))
 	eye.set_shader_parameter("white", Color("e4ddd2"))
 	for body: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		if body.skin == null:
+			continue  # Not part of the body: the trail of the melee weapon
 		var old := body.mesh.surface_get_material(0) as BaseMaterial3D
-		if body.skin == null or old == null:
+		if old == null:
 			continue
 		skin.set_shader_parameter("colour_map", old.albedo_texture)
 		skin.set_shader_parameter("normal_map", old.normal_texture)

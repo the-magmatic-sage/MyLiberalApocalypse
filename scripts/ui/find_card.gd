@@ -54,7 +54,7 @@ func follow(game: Main, chests: Chests) -> void:
 	_card.modulate.a = shown
 	_card.offset_top = -430 + 60.0 * (1.0 - shown)
 	_card.offset_bottom = _card.offset_top + SIZE.y
-	var waiting := chests.stage in [Chests.Stage.FALLING, Chests.Stage.CLOSED]
+	var waiting := chests.stage in [Chests.Step.FALLING, Chests.Step.CLOSED]
 	var now := Vector2.INF
 	var camera := get_viewport().get_camera_3d()
 	if waiting and camera:

@@ -178,7 +178,8 @@ func _count_votes(hero: Vector2) -> void:
 	move = Move.ACT
 	var rules: Dictionary = row[motion]
 	_left = float(rules["delay"]) + 0.5
-	said.emit(at, "MOTION TO %s!" % motion.to_upper())
+	# In front of the table, clear of the boss bar.
+	said.emit(at + Vector2(0, 3.5), "MOTION TO %s!" % motion.to_upper())
 	match motion:
 		"fine":
 			for i in int(rules["count"]) + (phase - 1) * int(rules["per_phase"]):

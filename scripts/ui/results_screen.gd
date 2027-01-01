@@ -30,6 +30,7 @@ func tell(won: bool, game: Main) -> void:
 	var hero: String = game.player.character["name"]
 	_head.text = game.mission.row.get("ending", "SUNRISE") if won else "%s HAS BEEN" % hero.to_upper()
 	_head.add_theme_font_size_override("font_size", Look.fit(_head.text, Look.LOUD, 130, 1000))
+	_head.size = Vector2.ZERO
 	_line.text = (game.mission.row.get("ending_line", "%s turns the radio off.") as String) % hero if won else "reasoned with."
 	_line.add_theme_font_size_override("font_size", 54 if won else 84)
 	(first as Button).text = "WORK AGAIN" if won else "TRY AGAIN"

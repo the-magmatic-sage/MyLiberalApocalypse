@@ -85,7 +85,7 @@ func _ready() -> void:
 	stage.said.connect(func(at: Vector2, text: String) -> void: _fx.number(at, text, Color.WHITE))
 	stage.burst.connect(func(at: Vector2, radius: float) -> void:
 		_fx.ring(at, radius, Color(1.0, 0.9, 0.7))
-		_fx.pop(at))
+		_fx.pop(Vector3(at.x, 1.0, at.y)))
 	stage.boss_met.connect(func(row: Dictionary) -> void: _boss_bar.open(row["name"], row["line"], int(row["phases"])))
 	stage.boss_hurt.connect(_boss_bar.set_share)
 	stage.boss_left.connect(_boss_bar.close)
@@ -350,7 +350,7 @@ func _open_mall() -> void:
 func _open_showcase(new_state: State) -> void:
 	_checkpoint = {}
 	_reset()
-	player.position = Vector3.ZERO
+	player.position = Vector3.ZERO if new_state == State.MALL else Showcase.SPOT
 	_enter(new_state)
 	if new_state == State.MALL:
 		return Showcase.fill_mall(swarm, _air)

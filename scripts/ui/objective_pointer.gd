@@ -5,7 +5,7 @@ extends Control
 const GOLD := Color(1.0, 0.82, 0.25)
 const EDGE := 90.0
 ## Room for the panels in the corners.
-const TOP := 260.0
+const TOP := 320.0
 const BOTTOM := 260.0
 
 var _goal := Vector2.INF

@@ -47,12 +47,13 @@ func test_only_finds_leave_the_bench(t: Node) -> void:
 func test_crates_in_a_run(t: Node) -> void:
 	_fresh()
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game.start("dot")
 	game.player.invincible = true
 	await _frames(t, 2)
 	var chests := game.chests
-	t.check(chests.finds.size() == Chests.AMOUNT and chests.stage == Chests.Stage.WAITING, "a run should start without a crate")
+	t.check(chests.finds.size() == Chests.AMOUNT and chests.stage == Chests.Step.WAITING, "a run should start without a crate")
 	chests.finds.assign([Finds.Find.new("gun", "smg"), Finds.Find.new("attachment", "silencer", "smg"),
 		Finds.Find.new("melee", "axe"), Finds.Find.new("coins")])
 	chests._forget()
@@ -63,26 +64,54 @@ func test_crates_in_a_run(t: Node) -> void:
 	for i in Chests.AMOUNT:
 		game.kills = chests._next_kills
 		await _frames(t, 3)
-		t.check(chests.stage == Chests.Stage.FALLING and chests.dropped == i + 1, "crate %d should fall" % i)
+		t.check(chests.stage == Chests.Step.FALLING and chests.dropped == i + 1, "crate %d should fall" % i)
 		t.check(chests.at.distance_to(game.player.flat()) > Chests.TOUCH, "not on the hero's head")
 		await _frames(t, 60)
-		t.check(chests.stage == Chests.Stage.CLOSED, "it should wait for the hero")
+		t.check(chests.stage == Chests.Step.CLOSED, "it should wait for the hero")
 		game.player.global_position = Vector3(chests.at.x, 0, chests.at.y)
 		await _frames(t, 3)
-		t.check(chests.stage == Chests.Stage.OPEN and chests._card.is_up(), "standing next to it should open it")
+		t.check(chests.stage == Chests.Step.OPEN and chests._card.is_up(), "standing next to it should open it")
 		game.player.global_position = Vector3.ZERO
 		if i == 0:
 			t.check(game.player.weapon().id == "smg" and game.player.rig().is_inside_tree(), "the new gun should be in hand")
 		if i == 1:
 			t.check(game.player.rig().silenced and Armoury.parts("smg") == (["silencer"] as Array[String]), "the silencer should be on it")
 		await _frames(t, 210)
-		t.check(chests.stage == Chests.Stage.WAITING, "the empty crate should go away")
+		t.check(chests.stage == Chests.Step.WAITING, "the empty crate should go away")
 	t.check(game.player.figure.melee.id == "axe", "the axe should be the new swing")
 	t.check(Progress.wealth() == coins + Finds.COINS, "coins should be paid")
 	t.check(Finds.owns("gun", "smg") and Finds.owns("attachment", "silencer") and Finds.owns("melee", "axe"), "finds should be kept")
 	game.start("dot")
 	await _frames(t, 2)
 	t.check(game.player.weapons[0].id == "smg" and chests.dropped == 0, "the next run should start with them, and with new crates")
+	game.queue_free()
+	_fresh()
+	await _frames(t, 2)
+
+
+func test_crates_land_where_the_hero_can_go_and_outlive_a_death(t: Node) -> void:
+	_fresh()
+	var game: Main = load("res://scenes/main.tscn").instantiate()
+	t.add_child(game)
+	game.start("chad")
+	game.player.invincible = true
+	await _frames(t, 30)
+	var chests := game.chests
+	for i in 200:
+		var place := chests._landing_place()
+		if place != Vector2.INF and not (game.swarm.nav.is_open(place) and game.swarm.nav.is_reachable(place)):
+			t.check(false, "a crate would land out of reach at %s" % place)
+			break
+	game.kills = Chests.FIRST_KILLS
+	await _frames(t, 5)
+	t.check(chests.dropped == 1, "the first crate should drop on the real map")
+	for i in 3:
+		game.mission.add_part()
+	game.state = Main.State.DEAD
+	game.start()
+	t.check(game.has_checkpoint(), "there should be a checkpoint by now")
+	await _frames(t, 30)
+	t.check(chests.dropped == 1, "the crate that was not opened should come again, and no other, got %d" % chests.dropped)
 	game.queue_free()
 	_fresh()
 	await _frames(t, 2)
