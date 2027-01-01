@@ -17,24 +17,16 @@ const CHAIN := 0.09
 const MOST_DROP := 0.3
 ## Every hero is right-handed: the gun sits this far to the right of its sculpted place.
 const RIGHT_SIDE := Vector3(-0.2, 0, 0)
-## Where each wrist holds the gun, from the gun's own middle: place, then the way the
-## knuckles point, then the way the back of the hand faces.
-const GRIPS: Dictionary[String, Array] = {
-	"RightHand": [Vector3(-0.03, -0.1, -0.19), Vector3(0.3, 0.05, 1), Vector3(-1, 0.3, 0)],
-	"LeftHand": [Vector3(0.07, -0.13, 0.09), Vector3(-0.45, 0.1, 1), Vector3(0.9, -0.5, 0)],
-}
-
 ## Ragdoll parts that place bones, and those whose far end a hand or foot follows.
 const FALL_BONES: Dictionary[int, String] = {0: "Hips", 1: "UpperChest", 2: "Head"}
 const FALL_ENDS: Dictionary[int, String] = {4: "LeftHand", 6: "RightHand", 8: "LeftFoot", 10: "RightFoot"}
 
-## Any figure with humanoid bone names and a Weapon bone. Set both before adding to the scene.
+## Any figure with humanoid bone names and a Weapon bone. Set it before adding to the scene.
 var model := "res://assets/models/chad.glb"
-var gun := "res://assets/models/nail_gun.glb"
 var ik: FullBodyIK
 var feet := Footwork.new()
 var _grip: BoneAttachment3D
-var _tip := Vector3.ZERO
+var _rig: GunRig
 var _pace := 0.0
 var _hip_turn := 0.0
 var _heading := Vector2(0, 1)
@@ -51,7 +43,8 @@ var _last_velocity := Vector2.ZERO
 var _ragdoll: Ragdoll
 var _fall_from: Dictionary[String, Transform3D] = {}
 var _push := Vector3.ZERO
-var _grips: Dictionary[String, Transform3D] = {}
+## Turns a hand from its rest pose to pointing forward, so a gun can say where the knuckles go.
+var _hands: Dictionary[String, Basis] = {}
 var _rest: Dictionary[String, Transform3D] = {}
 
 
@@ -65,14 +58,12 @@ func _ready() -> void:
 	_grip = BoneAttachment3D.new()
 	_grip.bone_name = "Weapon"
 	skeleton.add_child(_grip)
-	var held: Node3D = load(gun).instantiate()
-	_grip.add_child(held)
-	for part: MeshInstance3D in held.find_children("*", "MeshInstance3D", true, false):
-		_tip.z = maxf(_tip.z, part.get_aabb().end.z)
-	for hand in GRIPS:
+	if _rig == null:
+		_rig = GunRig.new("nail_gun")
+	_grip.add_child(_rig)
+	for hand in FullBodyIK.HANDS:
 		var fingers := _rest[hand].origin - _rest[hand.replace("Hand", "LowerArm")].origin
-		var turn := Basis.looking_at(GRIPS[hand][1], GRIPS[hand][2]) * Basis.looking_at(fingers, Vector3.UP).inverse()
-		_grips[hand] = Transform3D(turn, GRIPS[hand][0])
+		_hands[hand] = Basis.looking_at(fingers, Vector3.UP).inverse()
 	for side in 2:
 		var foot := _rest[FullBodyIK.FEET[side]].origin
 		feet.feet[side].home = foot
@@ -87,7 +78,15 @@ func _ready() -> void:
 
 ## Where shots leave the gun, in world space.
 func muzzle() -> Vector3:
-	return _grip.global_transform * _tip
+	return _rig.muzzle()
+
+
+func hold(rig: GunRig) -> void:
+	if _rig and _grip:
+		_grip.remove_child(_rig)
+	_rig = rig
+	if _grip:
+		_grip.add_child(rig)
 
 
 func kick() -> void:
@@ -136,27 +135,39 @@ func _pose(skeleton: Skeleton3D, delta: float) -> void:
 	_place(skeleton, "Hips", at, lean * hips)
 	# The spine gives back the hips' turn, so the chest keeps facing the aim.
 	var back := (-_hip_turn - hip_swing * (1.0 + CHEST_SWING / HIP_SWING) - _chain(0) * 0.35) / 3.0
+	var gun_turn := _rig.spine().get_rotation_quaternion()
+	var third := Basis(Quaternion.IDENTITY.slerp(gun_turn, 1.0 / 3.0))
 	var stage := 0
 	for bone: String in ["Spine", "Chest", "UpperChest"]:
 		stage += 1
-		_turn(skeleton, bone, Basis(Vector3.UP, back + _chain(stage) * 0.36) * Basis(Vector3.RIGHT, sin(_time * 2.0) * 0.01 - 0.03 * _kick + 0.3 * weight.crouch.value.y))
+		_turn(skeleton, bone, Basis(Vector3.UP, back + _chain(stage) * 0.36) * Basis(Vector3.RIGHT, sin(_time * 2.0) * 0.01 - 0.03 * _kick + 0.3 * weight.crouch.value.y) * third)
 	var nod := _head_lag.value
-	_turn(skeleton, "Head", Basis(Vector3.UP, -_chain(2) * 0.7 + nod.y) * Basis(Vector3.RIGHT, nod.z - 0.8 * weight.crouch.value.y) * Basis(Vector3.BACK, nod.x))
+	_turn(skeleton, "Head", Basis(gun_turn.inverse()) * Basis(Vector3.RIGHT, _rig.nod()) * Basis(Vector3.UP, -_chain(2) * 0.7 + nod.y) * Basis(Vector3.RIGHT, nod.z - 0.8 * weight.crouch.value.y) * Basis(Vector3.BACK, nod.x))
 	_hold_gun(skeleton)
 
 
 func _hold_gun(skeleton: Skeleton3D) -> void:
 	var lag := _gun_lag.value
-	var tilt := Basis(Vector3.UP, lag.y + _chain(4) * 0.2) * Basis(Vector3.RIGHT, -0.13 * _kick + lag.z)
+	var tilt := Basis(Vector3.UP, lag.y + _chain(4) * 0.2) * Basis(Vector3.RIGHT, lag.z)
+	# The spine's turn is given back here, so the gun still points at the aim.
+	_rig.hands_off = weight.airborne() or _windup > 0.0 or _swing > 0.0
+	var offset := _rig.gun_offset()
+	var back := Basis(_rig.spine().get_rotation_quaternion().inverse())
+	tilt = back * tilt * offset.basis
 	skeleton.set_bone_pose_rotation(skeleton.find_bone("Weapon"), tilt.get_rotation_quaternion())
-	var held := _rest["Weapon"].origin - _rest["UpperChest"].origin + RIGHT_SIDE + Vector3(0, 0.01, -0.09) * _kick
-	skeleton.set_bone_pose_position(skeleton.find_bone("Weapon"), held + Vector3(lag.x, lag.z, 0) * 0.15)
+	var held := _rest["Weapon"].origin - _rest["UpperChest"].origin + RIGHT_SIDE + offset.origin
+	skeleton.set_bone_pose_position(skeleton.find_bone("Weapon"), back * (held + Vector3(lag.x, lag.z, 0) * 0.15))
 	var weapon := skeleton.get_bone_global_pose(skeleton.find_bone("Weapon"))
 	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))
 	for hand in FullBodyIK.HANDS:
-		ik.targets[hand].transform = weapon * _grips[hand]
+		ik.targets[hand].transform = weapon * _wrist(hand)
 		var elbow := Vector3(0.75 if hand == "LeftHand" else -0.75, -0.45, -0.15)
 		ik.poles[hand].position = chest * elbow
+
+
+func _wrist(hand: String) -> Transform3D:
+	var place := _rig.grip(hand)
+	return Transform3D(place.basis * _hands[hand], place.origin)
 
 
 func _move_on(delta: float) -> void:
@@ -251,7 +262,7 @@ func _pose_fallen(skeleton: Skeleton3D, delta: float) -> void:
 		var line := (_ragdoll.at[Ragdoll.PART_FROM[part - 1]] + _ragdoll.at[joint]) * 0.5
 		ik.poles[end].global_position = bent + (bent - line).normalized() * 0.5
 	var hand := ik.targets["RightHand"].transform
-	var weapon := Transform3D(hand.basis.orthonormalized(), hand.origin) * _grips["RightHand"].affine_inverse()
+	var weapon := Transform3D(hand.basis.orthonormalized(), hand.origin) * _wrist("RightHand").affine_inverse()
 	skeleton.set_bone_global_pose(skeleton.find_bone("Weapon"), weapon)
 
 

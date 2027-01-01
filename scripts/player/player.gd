@@ -5,6 +5,13 @@ extends CharacterBody3D
 signal died
 signal hurt
 signal shot(ends: PackedVector2Array)
+## A grenade left the gun: from, direction, and the gun's numbers.
+signal lobbed(from: Vector2, direction: Vector2, stats: Dictionary)
+## The gun in hand made a sound of its own, such as a magazine going in.
+signal gun_sounded(what: String)
+signal dry_fired
+## The rigs are new, so whoever listens to them must do it again.
+signal guns_changed
 signal winding_up
 signal swung(hits: int)
 signal dodged
@@ -27,6 +34,8 @@ var aim := Vector2(0, 1)
 var invincible := false
 var weapon_index := 0
 var weapons: Array[Weapon] = []
+## What each weapon looks like in the hands, in the same order.
+var rigs: Array[GunRig] = []
 var dodge_wait := 0.0
 
 ## The sculpted hero, or null while this hero is still a box figure.
@@ -47,6 +56,14 @@ func _init() -> void:
 	become("chad")
 
 
+## The gun on the hero's back is in no tree, so nobody else would free it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for stowed in rigs:
+			if is_instance_valid(stowed) and stowed.get_parent() == null:
+				stowed.free()
+
+
 func _ready() -> void:
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -63,10 +80,6 @@ func become(id: String) -> void:
 	boosts.clear()
 	for stat: String in character["bonuses"]:
 		boosts.add(stat, float(character["bonuses"][stat]))
-	weapons.clear()
-	weapon_index = 0
-	for weapon_id: String in _stats["weapons"]:
-		weapons.append(Weapon.new(weapon_id, boosts))
 	health = max_health()
 	if _figure != null:
 		_figure.queue_free()
@@ -76,6 +89,7 @@ func become(id: String) -> void:
 	_figure = body if body else BoxBody.new(id)
 	_figure.add_child(Shapes.ring(Color(character["colour"] as String)))
 	add_child(_figure)
+	take_guns()
 	companions.clear()
 	var row: Dictionary = character.get("companions", {})
 	for i in int(row.get("count", 0)):
@@ -86,6 +100,34 @@ func become(id: String) -> void:
 		companions.append(companion)
 		add_child(companion)
 	skill = Skill.new(self)
+
+
+## Fetches the guns chosen at the weapon bench, full and ready.
+func take_guns(index := 0) -> void:
+	if Armoury.carried.is_empty():
+		Armoury.load_saved()
+	for old in rigs:
+		old.queue_free()
+	rigs.clear()
+	weapons.clear()
+	for id in Armoury.carried:
+		weapons.append(Weapon.new(id, boosts))
+		var rig := GunRig.new(id)
+		rig.sounded.connect(gun_sounded.emit)
+		rigs.append(rig)
+	draw_gun(index)
+	guns_changed.emit()
+
+
+## Brings this gun up. A half-finished reload starts again when its gun comes back.
+func draw_gun(index: int) -> void:
+	weapon().cancel_reload()
+	weapon_index = index
+	_figure.hold(rig())
+
+
+func rig() -> GunRig:
+	return rigs[weapon_index]
 
 
 func weapon() -> Weapon:
@@ -122,7 +164,7 @@ func muzzle() -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	for item in weapons:
-		item.tick(delta)
+		item.tick(delta, item == weapon())
 	dodge_wait = maxf(0.0, dodge_wait - delta)
 	_safe_for = maxf(0.0, _safe_for - delta)
 	_swing_wait = maxf(0.0, _swing_wait - delta)
@@ -135,10 +177,34 @@ func _physics_process(delta: float) -> void:
 	for companion in companions:
 		companion.step(delta, flat())
 	if Input.is_action_just_pressed("swap_weapon"):
-		weapon_index = (weapon_index + 1) % weapons.size()
+		draw_gun((weapon_index + 1) % weapons.size())
+	if Input.is_action_just_pressed("reload"):
+		weapon().reload()
 	if Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and _dodge_left <= 0.0:
 		if weapon().try_fire():
 			_fire()
+		elif Input.is_action_just_pressed("shoot") and weapon().has_magazine() and weapon().rounds == 0:
+			dry_fired.emit()
+
+
+## Stops with the player on menus. The weapon bench moves the gun itself.
+func _process(delta: float) -> void:
+	rig().step(delta, weapon())
+
+
+## For the weapon bench, where the player itself stands still.
+func practise(delta: float, firing: bool) -> void:
+	aim = Vector2(sin(rotation.y), cos(rotation.y))
+	weapon().tick(delta)
+	if firing and weapon().try_fire():
+		_fire()
+	rig().step(delta, weapon())
+
+
+## A grenade lands: everyone near it is hit once.
+func blast(at: Vector2, stats: Dictionary) -> int:
+	return swarm.damage_arc(at, aim, 360.0, boosts.raised(float(stats["blast"]), "area"),
+		_rolled(float(stats["damage"]), float(stats["crit"])), float(stats["knockback"]))
 
 
 func take_damage(amount: float) -> void:
@@ -171,7 +237,8 @@ func _update_move(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if Input.is_action_just_pressed("dodge"):
 		start_dodge(input if input.length() > 0.1 else aim)
-	var flat_velocity := input * boosts.raised(float(_stats["move_speed"]), "move_speed")
+	var carry := float(weapon().stats.get("carry", 1.0))
+	var flat_velocity := input * boosts.raised(float(_stats["move_speed"]), "move_speed") * carry
 	if _dodge_left > 0.0:
 		var dodge: Dictionary = _stats["dodge"]
 		# The last step is shortened so the distance never depends on frame rate.
@@ -201,9 +268,9 @@ func _hit_while_dodging(delta: float) -> void:
 
 
 ## Damage after boosts, doubled on a critical hit.
-func _rolled(base: float) -> float:
+func _rolled(base: float, extra_crit := 0.0) -> float:
 	var amount := boosts.raised(base, "damage")
-	return amount * CRIT_DAMAGE if _rng.randf() < boosts.bonus("crit") else amount
+	return amount * CRIT_DAMAGE if _rng.randf() < boosts.bonus("crit", extra_crit) else amount
 
 
 func _update_aim() -> void:
@@ -246,13 +313,18 @@ func _fire() -> void:
 	var half := deg_to_rad(float(stats["spread_degrees"])) * 0.5 * float(marksman.get("spread", 1.0))
 	var reach := float(stats["range"]) * float(marksman.get("range", 1.0))
 	var ends := PackedVector2Array()
+	rig().fire()
+	_figure.kick()
+	if stats.has("blast"):
+		lobbed.emit(muzzle(), aim.rotated(_rng.randf_range(-half, half)), stats.merged({"range": reach}, true))
+		shot.emit(ends)
+		return
 	for i in int(stats["pellets"]):
 		var direction := aim.rotated(_rng.randf_range(-half, half))
-		var amount := _rolled(float(stats["damage"]))
+		var amount := _rolled(float(stats["damage"]), float(stats["crit"]))
 		var end := swarm.damage_ray(flat(), direction, reach,
 			amount, float(stats["knockback"]), int(stats["pierce"]))
 		ends.append(end)
 		if swarm.last_hits > 0 and amount > boosts.raised(float(stats["damage"]), "damage"):
 			crit.emit(end, amount)
-	_figure.kick()
 	shot.emit(ends)

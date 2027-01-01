@@ -17,6 +17,8 @@ import shapes
 from shapes import Part, box, lathe, pitch
 
 OUT = Path(__file__).resolve().parents[2] / "assets/weapons"
+# Bigger than life, like the heroes, so a gun reads from the game's high camera.
+HERO_SIZE = 1.2
 ABOUT = {"author": "OBUR Games (Sketchfab)", "license": "CC-BY-4.0", "changes": "Split into moving parts, recoloured, "
          "resized, simplified, parts added or removed, for My Liberal Apocalypse"}
 STEEL, DARK, BRASS, RED = (0.1, 0.1, 0.11), (0.03, 0.03, 0.035), (0.55, 0.33, 0.08), (0.5, 0.04, 0.03)
@@ -73,7 +75,7 @@ GUNS = {
                   "cover": ([19, 28, 33, 52, *range(55, 91)], (-1.05, 0, 2.05)), "bolt": ([23], (-4.0, -2.0, 0.4)),
                   "trigger": ([36], (-7.5, 0, -2.6))},
         "main": [24, 25, 26, 19, 29], "accent": [4, 6, 27, 34, 43], "drop": [39, 40, 44, 45, 48, 49, 50, 51],
-        "most": 9000, "closed": ("cover", 73),
+        "most": 9000, "closed": ("cover", -73),
         "at": {"right": (-11.4, 0, -5.2), "left": (4.8, 0, -3.2), "sight": (-8.6, 0, 3.0), "under": (9.6, 0, -3.0),
                "eject": (-3.0, -1.7, 0.3), "bolt": (-4.6, -2.8, 0.4), "mag": (-3.3, 1.4, -10.0), "cover": (-10.5, 0, 3.0)},
     },
@@ -85,10 +87,10 @@ GUNS = {
                "eject": (-3.0, -0.9, 0.0), "bolt": (-1.3, -2.1, -0.3), "mag": (-3.6, 0, -6.0)},
     },
     "launcher": {
-        "from": "Mikor_MGL", "scale": 0.0235,
+        "from": "Mikor_MGL", "scale": 0.0205, "move": {6: (-4.4, 0, 0)},
         "parts": {"cylinder": ([2], (-3.8, 0, 0)), "trigger": ([15], (-8.6, 0, 0.6))},
         "main": [24, 16, 18, 13], "accent": [2, 9, 12, 8, 17, 21], "most": 6500,
-        "at": {"right": (-13.0, 0, -2.2), "left": (7.6, 0, -2.8), "sight": (-4.5, 0, 6.1), "eject": (-4.0, 2.0, 0.0),
+        "at": {"right": (-13.0, 0, -2.2), "left": (3.2, 0, -2.6), "sight": (-4.5, 0, 6.1), "eject": (-4.0, 2.0, 0.0),
                "load": (-6.8, 2.6, 0.5), "bolt": (-4.0, 4.0, 0.5), "mag": (-6.8, 2.6, 0.5)},
     },
 }
@@ -103,7 +105,8 @@ def pick(gun, pieces, spec):
     chosen = np.isin(gun.piece, pieces)
     faces, piece, colour = gun.faces[chosen], gun.piece[chosen], gun.colour[chosen]
     zone = np.where(np.isin(piece, spec.get("main", [])), 1, np.where(np.isin(piece, spec.get("accent", [])), 2, 0))
-    out = linear(colour)
+    # The pack's pure black would be a hole in the picture, so steel never goes darker than this.
+    out = np.maximum(linear(colour), 0.022)
     for number, fixed in spec.get("fixed", {}).items():
         out[piece == number] = fixed
     bright, strength = colour.max(1), np.ptp(colour, 1)
@@ -184,7 +187,9 @@ def build(folder, name):
     if spec.get("flip"):
         gun.points, gun.normals = gun.points * (-1, -1, 1), gun.normals * (-1, -1, 1)
     gun.points = gun.points + np.array(spec.get("shift", (0, 0, 0)))
-    scale = spec["scale"]
+    for number, by in spec.get("move", {}).items():
+        gun.points[np.unique(gun.faces[gun.piece == number])] += by
+    scale = spec["scale"] * HERO_SIZE
     every = set(range(gun.piece.max() + 1)) - set(spec.get("drop", []))
     moving = {part: pieces for part, (pieces, _) in spec["parts"].items()}
     groups = {"body": sorted(every - {n for pieces in moving.values() for n in pieces})} | moving
@@ -205,7 +210,7 @@ def build(folder, name):
             made = made.turned(pitch(-spec["closed"][1]), pivot)
         parts[part] = (made.moved(-origin).scaled(scale), (pivot - origin) * scale)
     if name == "pistol":
-        parts["mag"] = (pistol_mag().moved(-origin).scaled(scale), (np.array((-4.4, 0, -6.5)) - origin) * scale)
+        parts["mag"] = (pistol_mag().moved(-origin).scaled(scale), (np.array((-2.1, 0, -0.5)) - origin) * scale)
     points = {key: (np.array(place) - origin) * scale for key, place in at.items()}
     glb.write(OUT / f"{name}.glb", parts, points, ABOUT)
     print(f"{name:10} {sum(len(p.corners) for p, _ in parts.values()):6} triangles (pack: {total}), parts: {', '.join(parts)}")
@@ -218,5 +223,5 @@ if __name__ == "__main__":
         build(source, gun_name)
     if len(sys.argv) < 3:
         # One scale for all: about the middle of the guns' own.
-        pieces = {key: (part.scaled(0.0245), np.zeros(3)) for key, part in attachments(source).items()}
+        pieces = {key: (part.scaled(0.0245 * HERO_SIZE), np.zeros(3)) for key, part in attachments(source).items()}
         glb.write(OUT / "parts.glb", pieces, {}, ABOUT)

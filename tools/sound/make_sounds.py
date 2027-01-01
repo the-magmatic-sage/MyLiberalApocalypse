@@ -9,15 +9,16 @@ from pathlib import Path
 import numpy as np
 
 import fight
+import guns
 import later
 import synth
 
 OUT = Path(__file__).resolve().parents[2] / "assets/audio/sfx"
-SOUNDS = fight.SOUNDS | later.SOUNDS
+SOUNDS = fight.SOUNDS | later.SOUNDS | guns.SOUNDS
 
 for name in sys.argv[1:] or SOUNDS:
     recipe, versions = SOUNDS[name]
-    loop = name in later.LOOPS
+    loop = name in (*later.LOOPS, *guns.LOOPS)
     for number in range(1, versions + 1):
         file = name if versions == 1 else f"{name}_{number}"
         synth.seed(file)

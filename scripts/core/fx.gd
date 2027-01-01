@@ -7,6 +7,7 @@ const LINES := 48
 const NUMBERS := 12
 const RINGS := 4
 const RING_TIME := 0.35
+const TRACER := Color(1.0, 0.95, 0.6)
 const COLOURS: Array[Color] = [Color(0.45, 0.72, 0.42), Color(0.36, 0.33, 0.55), Color(0.9, 0.9, 0.95)]
 
 var _bits: MultiMesh
@@ -37,8 +38,6 @@ func _ready() -> void:
 	_bit_speed.resize(BITS)
 	_bit_life.resize(BITS)
 	_line_life.resize(LINES)
-	for i in LINES:
-		_lines.set_instance_color(i, Color(1.0, 0.95, 0.6))
 
 	_number_life.resize(NUMBERS)
 	for i in NUMBERS:
@@ -102,16 +101,17 @@ func pop(at: Vector3) -> void:
 		_bits.set_instance_color(i, COLOURS[n % COLOURS.size()])
 
 
-func line(from: Vector2, to: Vector2) -> void:
+func line(from: Vector2, to: Vector2, colour := TRACER, wide := 1.0) -> void:
 	var i := _next_line
 	_next_line = (_next_line + 1) % LINES
 	var along := to - from
 	if along.length() < 0.5:
 		return
-	var turned := Basis(Vector3.UP, atan2(along.x, along.y)).scaled_local(Vector3(1, 1, along.length()))
+	var turned := Basis(Vector3.UP, atan2(along.x, along.y)).scaled_local(Vector3(wide, wide, along.length()))
 	var middle := (from + to) * 0.5
 	_lines.set_instance_transform(i, Transform3D(turned, Vector3(middle.x, 1.05, middle.y)))
-	_line_life[i] = 0.05
+	_lines.set_instance_color(i, colour)
+	_line_life[i] = 0.035 + 0.02 * wide
 
 
 func _process(delta: float) -> void:

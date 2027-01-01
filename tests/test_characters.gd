@@ -11,7 +11,11 @@ func test_every_character_is_complete(t: Node) -> void:
 		var player := Player.new()
 		player.become(id)
 		t.check(player.health == player.max_health(), "%s should start with full health" % id)
-		t.check(player.weapons.size() == Db.table("weapons").size(), "%s should be able to use every weapon" % id)
+		for gun: String in Armoury.ids():
+			Armoury.carry(0, gun)
+			player.take_guns()
+			t.check(player.weapon().id == gun, "%s should be able to use every weapon" % id)
+		Armoury.reset()
 		player.free()
 
 

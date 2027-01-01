@@ -4,7 +4,6 @@ extends Node
 
 const LOW_HEALTH := 0.3
 const STREAK_TIME := 0.7
-const PUMP_DELAY := 0.34
 
 var _game: Main
 var _player: Player
@@ -19,7 +18,6 @@ var _skill_waiting := false
 var _groan_in := 1.0
 var _help_in := 2.0
 var _beat_in := 0.0
-var _pump_in := -1.0
 var _streak := 0
 var _streak_left := 0.0
 
@@ -50,7 +48,6 @@ func _process(delta: float) -> void:
 	_watch_run()
 	_watch_state()
 	if _state != Main.State.PLAY:
-		_pump_in = -1.0
 		return
 	_watch_mission()
 	_watch_hero()
@@ -116,10 +113,6 @@ func _watch_hero() -> void:
 
 func _tick_hero(delta: float) -> void:
 	_streak_left -= delta
-	if _pump_in > 0.0:
-		_pump_in -= delta
-		if _pump_in <= 0.0:
-			Sfx.play("boom_pump")
 	_beat_in -= delta
 	if _beat_in <= 0.0 and _player.health < _player.max_health() * LOW_HEALTH:
 		_beat_in = 0.9
@@ -144,12 +137,7 @@ func _tick_crowd(delta: float) -> void:
 
 
 func _on_shot(ends: PackedVector2Array) -> void:
-	if ends.size() > 1:
-		Sfx.play("boom_shot")
-		_pump_in = PUMP_DELAY
-	else:
-		Sfx.play("nail_shot")
-	if _game.swarm.last_hits > 0:
+	if _game.swarm.last_hits > 0 and not ends.is_empty():
 		Sfx.play("hit", ends[-1])
 
 

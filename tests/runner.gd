@@ -7,6 +7,7 @@ var _name := ""
 
 
 func _ready() -> void:
+	Armoury.reset()  # Never the guns someone saved on this computer
 	var only := OS.get_cmdline_user_args()
 	var count := 0
 	for file in DirAccess.get_files_at("res://tests"):

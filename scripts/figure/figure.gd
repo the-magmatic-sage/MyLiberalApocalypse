@@ -14,6 +14,11 @@ func muzzle() -> Vector3:
 	return global_position
 
 
+## Puts this gun in the hero's hands, in place of the last one.
+func hold(_rig: GunRig) -> void:
+	pass
+
+
 func kick() -> void:
 	pass
 

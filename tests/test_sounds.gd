@@ -57,11 +57,11 @@ func test_the_game_plays_them(t: Node) -> void:
 	game.causes.tick(1.5)
 	game.mission.index = 1
 	game.cells.drop(game.player.flat())
-	game.player.weapon_index = 1
+	game.player.draw_gun(1)
 	await _frames(t, 40)
 	game.player._fire()
 	await _frames(t, 40)
-	for id: String in ["hero_pick", "nail_shot", "boom_shot", "boom_pump", "pop", "dodge", "skill_blast", "heartbeat",
+	for id: String in ["hero_pick", "nail_shot", "boom_shot", "tail_heavy", "pop", "dodge", "skill_blast", "heartbeat",
 			"cause_siren", "cause_start", "objective_done", "cell_pickup", "weapon_swap"]:
 		t.check(Sfx.started.get(id, 0) > 0, "%s should have played" % id)
 	game.player.invincible = false

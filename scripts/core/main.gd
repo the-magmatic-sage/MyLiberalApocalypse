@@ -20,6 +20,7 @@ var kills := 0
 var stress := 0
 
 var _fx := Fx.new()
+var _gun_fx: GunFx
 var _hud := Hud.new()
 var _choice := Choice.new()
 var _roster := Roster.new()
@@ -40,7 +41,9 @@ func _ready() -> void:
 	citizens = Citizens.new(swarm)
 	player = Player.new()
 	player.swarm = swarm
-	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, _menus, player, _camera, GameSounds.new(self)]:
+	_gun_fx = GunFx.new(player, swarm, _fx)
+	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, _camera,
+			GameSounds.new(self), GunSounds.new(player, _gun_fx)]:
 		add_child(node)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
@@ -53,10 +56,10 @@ func _ready() -> void:
 	player.hurt.connect(func() -> void:
 		_shake = 0.35
 		_hud.show_hurt())
-	player.shot.connect(_on_shot)
+	_gun_fx.shaken.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
 	player.swung.connect(_on_swung)
 	player.crit.connect(func(at: Vector2, amount: float) -> void: _fx.number(at, "%d!" % roundi(amount)))
-	player.companion_fired.connect(_fx.line)
+	player.companion_fired.connect(func(from: Vector2, to: Vector2) -> void: _fx.line(from, to))
 	player.skill_shown.connect(_on_skill_shown)
 	_roster.picked.connect(start)
 	_roster.shown.connect(_show_hero)
@@ -196,6 +199,7 @@ func _enter(new_state: State) -> void:
 	_choice.close()
 	_hud.visible = state in [State.PLAY, State.CHOICE]
 	_hud.calm(state == State.CHOICE)
+	_gun_fx.set_deferred("process_mode", PROCESS_MODE_DISABLED if state in [State.PAUSED, State.CHOICE] else PROCESS_MODE_INHERIT)
 	_marker.visible = false
 	if state == State.PLAY:
 		Input.set_custom_mouse_cursor(Look.crosshair(), Input.CURSOR_ARROW, Vector2(24, 24))
@@ -247,12 +251,6 @@ func _on_picked(offer: Levels.Offer) -> void:
 	else:
 		player.protect(float(Db.table("boosts")["rules"]["safe_after_pick"]))
 		_enter(State.PLAY)
-
-
-func _on_shot(ends: PackedVector2Array) -> void:
-	_shake = maxf(_shake, 0.16 if ends.size() > 1 else 0.05)
-	for end in ends:
-		_fx.line(player.muzzle(), end)
 
 
 func _on_skill_shown(radius: float) -> void:
