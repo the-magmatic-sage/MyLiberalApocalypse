@@ -6,7 +6,7 @@ enum State { TITLE, ROSTER, PLAY, CHOICE, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
-const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge\nR skill   F swap weapon\nT speed test\n\nClick to choose your hero"
+const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge\nR skill   F swap weapon\nT speed test   G effects on or off\n\nClick to choose your hero"
 
 ## Set before the scene starts. Tests use the small grey "test_arena".
 var mission_id := "pleasant_acres"
@@ -28,8 +28,8 @@ var _hud := Hud.new()
 var _choice := Choice.new()
 var _roster := Roster.new()
 var _camera := Camera3D.new()
-var _sun := DirectionalLight3D.new()
-var _world := Environment.new()
+var _air: Atmosphere
+var _shadows: SoftShadows
 var _marker := MeshInstance3D.new()
 var _meter := SpeedMeter.new()
 var _shake := 0.0
@@ -51,7 +51,7 @@ func _ready() -> void:
 		add_child(stage.level)
 	else:
 		add_child(Arena.new(half))
-	_build_world()
+	_build_world(half)
 	citizens = Citizens.new(swarm)
 	player = Player.new()
 	player.swarm = swarm
@@ -126,6 +126,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_roster()
 	elif state == State.PLAY and event.is_action_pressed("speed_test"):
 		set_stress((stress + 1) % STRESS_COUNTS.size())
+	if event.is_action_pressed("effects"):
+		_air.set_pretty(not Atmosphere.pretty)
+		_meter.reset()
 
 
 func _physics_process(delta: float) -> void:
@@ -160,15 +163,18 @@ func _process(delta: float) -> void:
 	_meter.add(delta)
 	_hud.refresh(player, mission, levels, causes.next_in, delta)
 	_hud.show_citizens(citizens, player.flat(), state == State.PLAY)
+	_lay_shadows()
 	_place_marker()
 	_pointer.refresh(mission.target() if state == State.PLAY and mission.row.has("map") and not mission.fighting else Vector2.INF, player.flat())
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
 		_speed_wait = 0.5
+		if state == State.PLAY and _air.watch(_meter.average(), 0.5):
+			_meter.reset()
 		_hud.show_speed("%.0f fps   slowest 1%%: %.0f   zombies: %d   draw calls: %d%s" % [
 			_meter.average(), _meter.low(), swarm.count,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-			"\nSPEED TEST %d (T for next)" % STRESS_COUNTS[stress] if stress > 0 else ""])
+			("" if Atmosphere.pretty else "   effects off (G)") + ("\nSPEED TEST %d (T for next)" % STRESS_COUNTS[stress] if stress > 0 else "")])
 
 
 func _reset() -> void:
@@ -199,8 +205,7 @@ func _reset() -> void:
 	player.position = Vector3(from.x, 0, from.y)
 	swarm.foes.clear()
 	stage.enter(mission)
-	_sun.light_color = Color("ffc878") if stage.level else Color(1.0, 0.95, 0.88)
-	_world.background_color = Color("b0754a") if stage.level else Color(0.16, 0.14, 0.26)
+	_air.daylight()
 
 
 ## Every finished objective is a checkpoint, with a breather.
@@ -304,8 +309,7 @@ func _on_finished() -> void:
 	var lost := citizens.lost_count
 	swarm.clear()
 	citizens.clear()
-	_sun.light_color = Color(1.0, 0.72, 0.42)
-	_world.background_color = Color(0.98, 0.62, 0.4)
+	_air.ending()
 	var seconds := int(mission.elapsed)
 	_show_card(State.ENDED, "%s\n\n%s\n\nTime %d:%02d     Zombies popped %d     Level %d\nCitizens saved %d     Turned %d\n\nClick to choose your hero" % [
 		mission.row.get("ending", "SUNRISE"), (mission.row.get("ending_line", "%s turns the radio off.") as String) % player.character["name"], floori(seconds / 60.0), seconds % 60, kills, levels.level, saved, lost])
@@ -326,7 +330,7 @@ func _place_marker() -> void:
 		_marker.scale = Vector3(float(row["radius"]), 1, float(row["radius"]))
 
 
-func _build_world() -> void:
+func _build_world(half: float) -> void:
 	var ring := CylinderMesh.new()
 	ring.top_radius = 1.0
 	ring.bottom_radius = 1.0
@@ -334,13 +338,21 @@ func _build_world() -> void:
 	ring.material = Arena.paint(Color(1.0, 0.8, 0.2, 0.35))
 	_marker.mesh = ring
 	add_child(_marker)
-	# Low sun from the west at dusk, but never so low that the south sides go dark.
-	_sun.rotation_degrees = Vector3(-42, -60, 0) if stage.level else Vector3(-55, 35, 0)
-	add_child(_sun)
-	_world.background_mode = Environment.BG_COLOR
-	_world.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_world.ambient_light_color = Color("93a6c4") if stage.level else Color(0.7, 0.75, 1.0)
-	_world.ambient_light_energy = 0.75 if stage.level else 0.55
-	var holder := WorldEnvironment.new()
-	holder.environment = _world
-	add_child(holder)
+	if stage.level == null:
+		Terrain.clear_air()
+	_air = Atmosphere.new(stage.level != null)
+	add_child(_air)
+	_shadows = SoftShadows.new(half)
+	add_child(_shadows)
+
+
+func _lay_shadows() -> void:
+	_shadows.begin()
+	_shadows.add(player.flat())
+	stage.lay_shadows(_shadows)
+	for citizen in citizens.slots:
+		if citizen:
+			_shadows.add(citizen.at)
+	for i in swarm.count:
+		_shadows.add(swarm.position_of(i))
+	_shadows.finish()

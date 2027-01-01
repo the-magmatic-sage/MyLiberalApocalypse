@@ -9,6 +9,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Code, placeholder shapes, tests, build scripts, documents | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Ground pictures drawn with maths in Python (`tools/textures/`), and the ground, water, mist and shadow shaders | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets
@@ -17,9 +18,9 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | --- | --- | --- | --- | --- |
 | 2027-01-01 | Godot Engine 4.7.2 | godotengine.org | MIT. Show its licence text in the credits | Engine, web template, default font |
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
-| 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting tool only. Not in the ZIP |
+| 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting and ground texture tools only. Not in the ZIP |
 | 2027-01-01 | xatlas, fast-simplification, trimesh | PyPI | MIT | Sculpting tool only. Not in the ZIP |
-| 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting tool only. Not in the ZIP |
+| 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting and ground texture tools only. Not in the ZIP |
 
 | 2027-01-01 | "Zombie" by pxltiger | sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf | CC BY 4.0 (creativecommons.org/licenses/by/4.0). **Needs credit wherever the game is shown or shared** | Base for the crowd. **We changed it**, see below |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture |

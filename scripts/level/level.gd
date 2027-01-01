@@ -6,26 +6,30 @@ extends Node3D
 const WALL := Color("dcc89c")
 const LAWN: Array[Color] = [Color("8b8a4c"), Color("969555")]
 const PAINT := {
-	"road": Color("4b4a55"), "walk": Color("cdbf9f"), "drive": Color("9c9384"),
-	"terrace": Color("b98d6c"), "garden": Color("6f8f4b"),
+	"road": Color("3f4049"), "walk": Color("cdbf9f"), "drive": Color("9c9384"),
+	"terrace": Color("b98d6c"), "garden": Color("7d8c4b"),
 }
 const HOUSES := {"cream": Color("dcc89c"), "sand": Color("d3b88c"), "rose": Color("d8bfa0")}
 const ROOFS := {"cream": Color("8f5a48"), "sand": Color("5f8a8c"), "rose": Color("8f5a48")}
+## Height of the shadow of things that can break.
+const BREAKABLE := 1.1
 const CARS := {"teal": Color("3d8f92"), "cream": Color("e4dcc4"), "plum": Color("7a4a78")}
-const HEDGE := Color("47703a")
-const GLOW := Color("ffd78a")
-## Which way shadows fall, in metres per metre of height. They are painted on the ground: real ones
-## would cost a second pass over everything, and the sun never moves here.
-const SHADOW := Vector2(0.95, 0.5)
-const SHADE := Color(0.13, 0.08, 0.22, 0.34)
+const HEDGE := Color("47703a", 0.5)  # 0.5 is Mason.LEAF
+const GLOW := Color("ffc46a")
+## How far over white lamps and windows shine. Everything over white blooms.
+const LIT := 2.2
+const SURFACES := {
+	"road": Terrain.Kind.ASPHALT, "walk": Terrain.Kind.SLABS, "drive": Terrain.Kind.SLABS,
+	"terrace": Terrain.Kind.BRICKS, "garden": Terrain.Kind.LAWN,
+}
 
 var map: Dictionary
 var half := 30.0
+var terrain: Terrain
 
 var _nav: Nav
 var _stone := Mason.new()
 var _light := Mason.new()
-var _shade := Mason.new()
 var _rng := RandomNumberGenerator.new()
 ## Things Larry can break: area on the ground, its body and its look.
 var _hedges: Array[Dictionary] = []
@@ -35,6 +39,7 @@ var _planters: Array[Dictionary] = []
 func _init(id: String, nav: Nav) -> void:
 	map = Db.row("maps", id)
 	half = float(map["half"])
+	terrain = Terrain.new(half)
 	_nav = nav
 
 
@@ -74,18 +79,20 @@ func _ready() -> void:
 	for row: Array in map["signs"]:
 		_sign(Vector2(row[0], row[1]), row[2])
 	add_child(_stone.finish())
-	add_child(_light.finish(true))
-	var shade := _shade.finish(true)
-	(shade.mesh.surface_get_material(0) as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	add_child(shade)
+	add_child(_light.finish(true, LIT))
+	terrain.seal()
 	for row: Array in map["lawn_hedges"]:
 		var area := _area(row)
 		var mason := Mason.new()
 		_hedge(mason, area)
-		_hedges.append({"area": area, "body": _body(area, 1.2), "view": mason.finish()})
+		_hedges.append({"area": area, "standing": false, "body": _body(area, 1.2), "view": mason.finish()})
 	for row: Array in map["planters"]:
 		var area := Rect2(row[0] - 1.0, row[1] - 1.0, 2, 2)
-		_planters.append({"area": area, "body": _body(area, 1.1), "view": _planter(area)})
+		_planters.append({"area": area, "standing": false, "body": _body(area, 1.1), "view": _planter(area)})
+	for thing in _hedges + _planters:
+		terrain.shade_box(thing["area"], BREAKABLE)
+	terrain.finish()
+	add_child(terrain)
 	for thing in _hedges + _planters:
 		add_child(thing["body"])
 		add_child(thing["view"])
@@ -120,10 +127,13 @@ func break_planter(index: int) -> void:
 
 
 func _set_standing(thing: Dictionary, standing: bool) -> void:
+	if thing["standing"] == standing:
+		return
 	thing["standing"] = standing
 	(thing["view"] as Node3D).visible = standing
 	(thing["body"] as StaticBody3D).collision_layer = 1 if standing else 0
 	_nav.block(thing["area"], Nav.Kind.LOW if standing else Nav.Kind.OPEN)
+	terrain.set_shaded(thing["area"], BREAKABLE, standing)
 
 
 func _stand(area: Rect2, height: float, kind: Nav.Kind) -> void:
@@ -147,42 +157,25 @@ func _slab(area: Rect2, bottom: float, height: float, colour: Color) -> void:
 	_stone.box(Vector3(middle.x, bottom, middle.y), Vector3(area.size.x, height, area.size.y), colour)
 
 
-func _flat(area: Rect2, height: float, colour: Color) -> void:
-	var a := Vector3(area.position.x, height, area.position.y)
-	var b := Vector3(area.end.x, height, area.position.y)
-	var c := Vector3(area.end.x, height, area.end.y)
-	var d := Vector3(area.position.x, height, area.end.y)
-	_stone.quad(a, b, c, d, colour)
+func _flat(area: Rect2, height: float, colour: Color, kind := Terrain.Kind.LAWN) -> void:
+	terrain.flat(area, height, kind, colour)
 
 
 ## The shadow of a block standing on this area.
 func _shadow(area: Rect2, height: float) -> void:
-	var fall := SHADOW * height
-	var a := area.position
-	var b := Vector2(area.end.x, a.y)
-	var c := area.end
-	var d := Vector2(a.x, c.y)
-	# The sun is west and a little north, so the far sides are the east and south ones.
-	var points: Array[Vector3] = []
-	for spot: Vector2 in [a, b, b + fall, c + fall, d + fall, d]:
-		points.append(Vector3(spot.x, 0.055, spot.y))
-	for i in range(1, points.size() - 1):
-		_shade.tri(points[0], points[i], points[i + 1], SHADE)
+	terrain.shade_box(area, height)
 
 
-func _round_shadow(at: Vector2, radius: float, height: float) -> void:
-	var middle := at + SHADOW * height
-	_shade.column(Vector3(middle.x, 0.05, middle.y), radius, radius, 0.005, SHADE, 12)
-
-
-func _tuft(at: Vector2, colour: Color, size := 1.0) -> void:
+func _tuft(at: Vector2, tint: Color, size := 1.0) -> void:
+	var colour := Color(tint, Mason.LEAF)
+	var low := terrain.relief(at)
 	for i in 3:
 		var lean := Vector2.from_angle(_rng.randf() * TAU) * 0.16 * size
-		_stone.tri(Vector3(at.x - 0.09 * size, 0.02, at.y), Vector3(at.x + lean.x, 0.38 * size, at.y + lean.y), Vector3(at.x + 0.09 * size, 0.02, at.y), colour.lightened(0.1 * i))
+		_stone.tri(Vector3(at.x - 0.09 * size, low, at.y), Vector3(at.x + lean.x, low + 0.38 * size, at.y + lean.y), Vector3(at.x + 0.09 * size, low, at.y), colour.lightened(0.1 * i))
 
 
 func _lay_ground() -> void:
-	_flat(Rect2(-half - 30, -half - 30, half * 2 + 60, half * 2 + 60), -0.05, Color("b0754a"))
+	terrain.lay_hills(30.0, Color("b0754a"))
 	# Mown in stripes. The association insists.
 	for i in range(int(-half), int(half), 2):
 		_flat(Rect2(i, -half, 2, half * 2), 0.0, LAWN[posmod(i >> 1, 2)])
@@ -191,12 +184,14 @@ func _lay_ground() -> void:
 			continue
 		var area := _area(row)
 		var height: float = {"garden": 0.01, "walk": 0.03, "drive": 0.04, "road": 0.02, "terrace": 0.03}[row[4]]
-		_flat(area, height, PAINT[row[4]])
+		_flat(area, height, PAINT[row[4]], SURFACES[row[4]])
+		if row[4] != "garden":
+			terrain.wear(area)
 		if row[4] == "road" and maxf(area.size.x, area.size.y) > 20.0:
 			_dashes(area)
 	var green := _area(map["green"])
 	for i in int(green.size.y / 2.0):
-		_flat(Rect2(green.position.x, green.position.y + i * 2, green.size.x, 2), 0.015, Color("7c9e4e") if i % 2 == 0 else Color("88a957"))
+		_flat(Rect2(green.position.x, green.position.y + i * 2, green.size.x, 2), 0.015, Color("78964c") if i % 2 == 0 else Color("84a154"))
 
 
 	for i in 900:
@@ -208,7 +203,7 @@ func _lay_ground() -> void:
 		var at := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(half, half + 26)
 		if maxf(absf(at.x), absf(at.y)) > half + 1.0:
 			if i % 4 == 0:
-				_stone.ball(Vector3(at.x, 0.1, at.y), Vector3(0.6, 0.35, 0.5) * _rng.randf_range(0.5, 1.6), Color("9c6a48"), 6, 4)
+				_stone.ball(Vector3(at.x, 0.1 + terrain.relief(at), at.y), Vector3(0.6, 0.35, 0.5) * _rng.randf_range(0.5, 1.6), Color("9c6a48"), 6, 4)
 			else:
 				_tuft(at, Color("8d8a4c"), 1.8)
 
@@ -226,7 +221,7 @@ func _garden(row: Array) -> void:
 	var out := 1.0 if row[5] == "east" else -1.0
 	var x := house.end.x + 3.0 if house.position.x > 0.0 else house.position.x - 3.0
 	var z := house.get_center().y
-	_flat(Rect2(x - 2.0, z + 6.0, 4.0, 3.0), 0.03, Color("b98d6c"))
+	_flat(Rect2(x - 2.0, z + 6.0, 4.0, 3.0), 0.03, Color("b98d6c"), Terrain.Kind.BRICKS)
 	for i in 2:
 		var seat := Vector3(x - 1.0 + i * 2.0, 0.04, z + 7.5)
 		_stone.box(seat, Vector3(0.7, 0.35, 0.9), [Color("e8e2d2"), Color("5f8a8c")][i], 0.3 * out)
@@ -256,18 +251,13 @@ func _street() -> void:
 		var drop := 3.0 - 0.45 * absf(sin(i / 40.0 * PI * 4.0))
 		_stone.tri(Vector3(x - 0.3, drop, hall.end.y + 1.1), Vector3(x + 0.3, drop, hall.end.y + 1.1), Vector3(x, drop - 0.55, hall.end.y + 1.1),
 			[Color("8f5a48"), Color("efe3c6"), Color("5f8a8c")][i % 3])
-	for x in range(-16, 17, 2):
-		for z in range(-47, -32, 2):
-			# Paving: every other slab a shade darker.
-			if (x + z) % 4 == 1 or (x + z) % 4 == -3:
-				_flat(Rect2(x, z, 2, 2), 0.035, Color("ae8363"))
 
 
 func _lamp(at: Vector2) -> void:
 	_stone.column(Vector3(at.x, 0, at.y), 0.12, 0.08, 3.4, Color("3a3944"), 6)
 	_light.ball(Vector3(at.x, 3.55, at.y), Vector3.ONE * 0.3, GLOW, 7, 5)
-	_light.column(Vector3(at.x, 0.05, at.y), 2.2, 2.2, 0.005, Color("d9bd8a").lerp(PAINT["walk"], 0.8), 16)
-	_shadow(Rect2(at - Vector2.ONE * 0.08, Vector2.ONE * 0.16), 3.4)
+	terrain.light(at, 5.0, 1.0)
+	terrain.shade_round(at, 0.1, 3.4)
 
 
 func _dashes(area: Rect2) -> void:
@@ -276,7 +266,7 @@ func _dashes(area: Rect2) -> void:
 	for i in range(1, int(maxf(area.size.x, area.size.y) / 4.0)):
 		var along := i * 4.0 - 1.0
 		_flat(Rect2(area.position.x + along, middle.y - 0.1, 1.8, 0.2) if wide
-			else Rect2(middle.x - 0.1, area.position.y + along, 0.2, 1.8), 0.045, Color("d9c98a"))
+			else Rect2(middle.x - 0.1, area.position.y + along, 0.2, 1.8), 0.045, Color("d9c98a"), Terrain.Kind.ROAD_PAINT)
 
 
 func _house(row: Array) -> void:
@@ -286,17 +276,19 @@ func _house(row: Array) -> void:
 	_slab(area, 0, 0.5, wall.darkened(0.3))
 	_slab(area.grow(-0.05), 0.5, 2.3, wall)
 	_shadow(area, 3.3)
-	_stone.roof(area.grow(0.5), 2.7, 1.5, ROOFS[row[4]])
-	_seams(area.grow(0.5), 2.7, 1.5, ROOFS[row[4]])
-	_stone.box(Vector3(area.get_center().x + 1.5, 3.2, area.get_center().y - 2.0), Vector3(0.8, 1.4, 0.8), wall.darkened(0.35))
+	_stone.roof(area.grow(0.5), 2.7, 1.5, Color(ROOFS[row[4]], Mason.METAL))
+	_seams(area.grow(0.5), 2.7, 1.5, Color(ROOFS[row[4]], Mason.METAL))
+	_stone.box(Vector3(area.get_center().x + 1.5, 3.2, area.get_center().y - 2.0), Vector3(0.8, 1.4, 0.8), Color(wall.darkened(0.35), Mason.BRICK))
 	# The door and lit windows face the road; the south side faces the camera.
 	var side := -1.0 if row[5] == "west" else 1.0
 	var front := area.get_center().x + side * area.size.x * 0.5
 	_stone.box(Vector3(front, 0, area.get_center().y), Vector3(0.3, 2.1, 1.1), Color("3d5f63"))
 	for z: float in [-3.8, 3.8]:
 		_light.box(Vector3(front, 1.1, area.get_center().y + z), Vector3(0.16, 1.0, 1.5), GLOW)
+		terrain.light(Vector2(front + side * 0.8, area.get_center().y + z), 2.6, 0.7)
 	for x: float in [-2.2, 2.2]:
 		_light.box(Vector3(area.get_center().x + x, 1.1, area.end.y), Vector3(1.5, 1.0, 0.16), GLOW)
+		terrain.light(Vector2(area.get_center().x + x, area.end.y + 0.8), 2.6, 0.7)
 
 
 ## Standing seams of a metal roof, on its two long slopes.
@@ -325,28 +317,31 @@ func _clubhouse(area: Rect2) -> void:
 	_stand(area, 4.0, Nav.Kind.TALL)
 	_slab(area, 0, 3.2, Color("e9dfc8"))
 	_shadow(area, 3.6)
-	_stone.roof(area.grow(0.7), 3.2, 1.6, Color("5f8a8c"))
-	_seams(area.grow(0.7), 3.2, 1.6, Color("5f8a8c"))
+	_stone.roof(area.grow(0.7), 3.2, 1.6, Color(Color("5f8a8c"), Mason.METAL))
+	_seams(area.grow(0.7), 3.2, 1.6, Color(Color("5f8a8c"), Mason.METAL))
 	for i in 7:
 		var x := lerpf(area.position.x + 1.0, area.end.x - 1.0, i / 6.0)
 		_stone.column(Vector3(x, 0, area.end.y + 0.5), 0.28, 0.24, 3.2, Color("f3ecdb"), 8)
 		if i < 6:
 			_light.box(Vector3(x + 2.5, 0.7, area.end.y), Vector3(2.2, 1.8, 0.14), GLOW)
+			terrain.light(Vector2(x + 2.5, area.end.y + 1.2), 3.4, 0.8)
 
 
 func _gatehouse(area: Rect2) -> void:
 	_stand(area, 3.0, Nav.Kind.TALL)
-	_slab(area, 0, 2.6, Color("b07a5c"))
+	_slab(area, 0, 2.6, Color(Color("b07a5c"), Mason.BRICK))
 	_shadow(area, 3.0)
-	_stone.roof(area.grow(0.6), 2.6, 1.2, Color("8f5a48"))
-	_seams(area.grow(0.6), 2.6, 1.2, Color("8f5a48"))
+	_stone.roof(area.grow(0.6), 2.6, 1.2, Color(Color("8f5a48"), Mason.METAL))
+	_seams(area.grow(0.6), 2.6, 1.2, Color(Color("8f5a48"), Mason.METAL))
 	_light.box(Vector3(area.position.x, 1.1, area.get_center().y), Vector3(0.14, 1.0, 2.0), GLOW)
 
 
 func _gate(area: Rect2) -> void:
 	_stand(area, 1.2, Nav.Kind.LOW)
 	for x: float in [area.position.x - 0.6, area.end.x + 0.6]:
-		_stone.box(Vector3(x, 0, area.get_center().y), Vector3(1.4, 3.4, 1.4), Color("b07a5c"))
+		_stone.box(Vector3(x, 0, area.get_center().y), Vector3(1.4, 3.4, 1.4), Color(Color("b07a5c"), Mason.BRICK))
+		_shadow(Rect2(x - 0.7, area.get_center().y - 0.7, 1.4, 1.4), 3.4)
+		terrain.light(Vector2(x, area.get_center().y - 1.0), 4.5, 0.8)
 		_light.ball(Vector3(x, 3.8, area.get_center().y), Vector3.ONE * 0.45, GLOW)
 
 
@@ -372,18 +367,20 @@ func _tree(at: Vector2) -> void:
 	_stand(Rect2(at - Vector2.ONE * 0.5, Vector2.ONE), 3.0, Nav.Kind.LOW)
 	var base := Vector3(at.x, 0, at.y)
 	_stone.column(base, 0.4, 0.25, 2.4, Color("5b4536"), 7)
-	_round_shadow(at, 2.3, 2.4)
 	# Live oaks: wide, low and a little untidy.
-	var leaf := Color("5a7040")
+	var leaf := Color(Color("5a7040"), Mason.LEAF)
 	for blob: Array in [[0, 2.9, 0, 1.9], [1.2, 2.6, 0.5, 1.2], [-1.2, 2.7, -0.3, 1.3], [0.2, 2.7, -1.2, 1.1]]:
-		_stone.ball(base + Vector3(blob[0], blob[1], blob[2]), Vector3(blob[3], blob[3] * 0.6, blob[3]), leaf.lightened(0.05 * blob[3]), 8, 5)
+		_stone.ball(base + Vector3(blob[0], blob[1], blob[2]), Vector3(blob[3], blob[3] * 0.6, blob[3]), leaf.lightened(0.05 * blob[3]), 9, 6)
+		terrain.shade_round(at + Vector2(blob[0], blob[2]), blob[3] * 0.85, blob[1] + 0.3, blob[1] - 0.5)
+	terrain.shade_round(at, 0.35, 2.4)
 
 
 func _prickly_pear(at: Vector2) -> void:
 	_stand(Rect2(at - Vector2.ONE * 0.5, Vector2.ONE), 1.0, Nav.Kind.LOW)
 	var base := Vector3(at.x, 0, at.y)
 	for pad: Array in [[0, 0.5, 0, 0.55], [0.5, 1.05, 0.05, 0.42], [-0.45, 1.1, 0, 0.45], [0.05, 1.45, 0.05, 0.36]]:
-		_stone.ball(base + Vector3(pad[0], pad[1], pad[2]), Vector3(pad[3], pad[3] * 1.2, 0.18), Color("5f9160"), 8, 5)
+		_stone.ball(base + Vector3(pad[0], pad[1], pad[2]), Vector3(pad[3], pad[3] * 1.2, 0.18), Color(Color("5f9160"), Mason.LEAF), 8, 5)
+	terrain.shade_round(at, 0.5, 1.7)
 	for fruit: Array in [[0.55, 1.6], [-0.5, 1.68], [0.05, 1.92]]:
 		_stone.ball(base + Vector3(fruit[0], fruit[1], 0.05), Vector3.ONE * 0.13, Color("c2447a"), 6, 4)
 
@@ -406,11 +403,18 @@ func _pond(at: Vector2, radius: float) -> void:
 		var width := floorf(sqrt(radius * radius - (y + 0.5) ** 2))
 		var row := Rect2(at.x - width, at.y + y, width * 2.0, 1)
 		_stand(row, 1.0, Nav.Kind.LOW)
-	_stone.column(Vector3(at.x, 0, at.y), radius + 0.5, radius + 0.3, 0.12, Color("b3a894"), 28)
-	_light.column(Vector3(at.x, 0.1, at.y), radius - 0.1, radius - 0.1, 0.05, Color("54809c"), 28)
+	# The basin is its own mesh, hidden from the camera under the water.
+	var basin := Mason.new()
+	basin.column(Vector3(at.x, 0, at.y), radius + 0.5, radius + 0.3, 0.12, Color("b3a894"), 40)
+	var rim := basin.finish()
+	rim.layers = Pond.GROUND_LAYER
+	add_child(rim)
+	add_child(Pond.new(at, radius - 0.1))
+	terrain.set_pond(at, radius)
+	terrain.shade_round(at, 0.5, 2.4)
 	_stone.column(Vector3(at.x, 0.1, at.y), 1.6, 1.2, 0.7, Color("c9bda5"), 12)
 	_stone.column(Vector3(at.x, 0.8, at.y), 0.3, 0.2, 1.4, Color("c9bda5"), 8)
-	_light.ball(Vector3(at.x, 2.4, at.y), Vector3(0.6, 0.4, 0.6), Color("a9d4e6"))
+	_stone.ball(Vector3(at.x, 2.4, at.y), Vector3(0.6, 0.4, 0.6), Color("a9d4e6"))
 
 
 func _tower(at: Vector2) -> void:
@@ -424,7 +428,7 @@ func _tower(at: Vector2) -> void:
 		var size := 1.25 if i % 2 == 0 else 0.5
 		points.append(Vector3(at.x + sin(TAU * i / 10) * size, 8.5 + cos(TAU * i / 10) * size, at.y + 3.45))
 	for i in 10:
-		_light.tri(Vector3(at.x, 8.5, at.y + 3.45), points[i], points[(i + 1) % 10], Color("4c6f9c"))
+		_stone.tri(Vector3(at.x, 8.5, at.y + 3.45), points[i], points[(i + 1) % 10], Color("4c6f9c"))
 
 
 func _sign(at: Vector2, text: String) -> void:
@@ -433,6 +437,7 @@ func _sign(at: Vector2, text: String) -> void:
 	for x: float in [-1.3, 1.3]:
 		_stone.box(base + Vector3(x, 0, 0), Vector3(0.16, 1.0, 0.16), Color("6a5340"))
 	_stone.box(base + Vector3(0, 0.8, 0), Vector3(3.4, 1.7, 0.16), Color("2f5a4a"))
+	_shadow(Rect2(at - Vector2(1.7, 0.08), Vector2(3.4, 0.16)), 2.2)
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = 64
@@ -450,7 +455,7 @@ func _planter(area: Rect2) -> MeshInstance3D:
 	mason.box(middle + Vector3(0, 0.8, 0), Vector3(2.2, 0.15, 2.2), Color("e2d8c2"))
 	for i in 7:
 		var spot := Vector2.from_angle(TAU * i / 6.0) * (0.0 if i == 6 else 0.62)
-		mason.ball(middle + Vector3(spot.x, 1.05, spot.y), Vector3(0.4, 0.32, 0.4), Color("5d8748"), 7, 4)
+		mason.ball(middle + Vector3(spot.x, 1.05, spot.y), Vector3(0.4, 0.32, 0.4), Color(Color("5d8748"), Mason.LEAF), 7, 4)
 		mason.ball(middle + Vector3(spot.x, 1.33, spot.y), Vector3.ONE * 0.16, [Color("5470c0"), Color("f2f0ea"), Color("c2447a")][i % 3], 6, 4)
 	return mason.finish()
 

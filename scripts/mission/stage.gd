@@ -91,6 +91,17 @@ func step(delta: float, hero: Vector2) -> void:
 		_van.step(delta)
 
 
+func lay_shadows(shadows: SoftShadows) -> void:
+	for one: Mascot in _mascots.values():
+		if one.phase != Mascot.Phase.FLAT:
+			shadows.add(one.at, Vector2(1.5, 3.4))
+	if boss:
+		shadows.add(boss.at, Vector2(boss.radius, 2.0))
+	if _van:
+		for z: float in [-1.6, 0.0, 1.6]:
+			shadows.add(Vector2(_van.position.x, _van.position.z + z), Vector2(1.2, 2.4))
+
+
 ## How many zombies should be alive now.
 func wanted_alive() -> int:
 	if boss:

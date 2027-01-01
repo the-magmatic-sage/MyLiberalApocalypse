@@ -17,6 +17,7 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `choice` (level-up cards), `roster` (character select) |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/` |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
+| `assets/ground/` | Ground pictures, made by `tools/textures/make_ground.py` |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
 | `tools/playbot/` | `play` (a bot that plays a whole mission and prints the times), `tour` (pictures of every part), `clock` (work per tick) |
 | `tests/` | `runner` and `test_*.gd` |
@@ -47,6 +48,22 @@ Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that use
 ## Heroes
 
 One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`, `marksman`) and a `skill`. A skill is one of four kinds: `blast`, `freeze`, `buff`, `summon`. A new hero is a new row plus a figure in `shapes.gd`.
+
+## Ground, light and water
+
+Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` paints one picture of the map from above: sun blocked, dark corners, worn edges, lamp light. `shaders/air.gdshaderinc` shares it with the ground, scenery, water and crowd. `SoftShadows` draws the shadows of everything that moves in one call. The playing field is flat; only the hills outside the walls have height.
+
+| Effect | How it works in the Compatibility renderer |
+| --- | --- |
+| Noise, normal and roughness maps, ambient occlusion | Five tiles in two texture arrays, plus dark corners in the map picture |
+| Soft shadows | Painted for what stands still, worked out per pixel for what moves |
+| ACES, bloom | Built into Godot's `Environment`. Anything brighter than 1.1 blooms |
+| Volumetric fog | Needs Forward+. Instead `mist_over()` takes three steps through the lowest 2.6 m of air, with shafts from the map picture |
+| Subsurface scattering | Needs Forward+. Instead leaves and the crowd let sun through from behind. Hero skin is separate work |
+| Planar reflection | `Pond` draws the scene from under the water at a third of the size, only while the pond is on screen |
+| Caustics | Two sliding noise nets on the pond's floor |
+
+`Atmosphere.set_pretty(false)` drops bloom, mist and the reflection. G does it by hand, and five seconds under 42 fps does it automatically. `Mason` colours say what a thing is made of in their alpha: `METAL`, `LEAF`, `BRICK`, or 1 for plain paint.
 
 ## Rules
 

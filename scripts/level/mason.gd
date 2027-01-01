@@ -1,6 +1,13 @@
 class_name Mason
 ## Builds static scenery as one mesh of coloured boxes and cones, so a whole suburb is one draw call.
 
+## What a colour is made of, kept in its alpha. Plain paint is 1. Read by shaders/scenery.gdshader.
+const METAL := 0.75
+const LEAF := 0.5
+const BRICK := 0.25
+
+static var _paint: ShaderMaterial
+
 var _solid := SurfaceTool.new()
 
 
@@ -90,15 +97,22 @@ func ball(at: Vector3, size: Vector3, colour: Color, sides := 9, rows := 5) -> v
 				tri(corners[0], corners[1], corners[2], colour)
 
 
-func finish(glowing := false) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 1.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if glowing:
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+## With `glow` it ignores the light and shines. Over 1 it blooms.
+func finish(glowing := false, glow := 1.0) -> MeshInstance3D:
 	_solid.index()
-	_solid.set_material(material)
+	if glowing:
+		var material := StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo = true
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color(glow, glow, glow)
+		_solid.set_material(material)
+	else:
+		if _paint == null:
+			_paint = ShaderMaterial.new()
+			_paint.shader = load("res://shaders/scenery.gdshader")
+			Terrain.dress(_paint)
+		_solid.set_material(_paint)
 	var view := MeshInstance3D.new()
 	view.mesh = _solid.commit()
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
