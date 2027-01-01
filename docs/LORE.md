@@ -47,7 +47,9 @@ Gus says little, and says it calmly. Lines are written for the game, not quoted 
 - "The obstacle is the way. I'm driving through it."
 - "150 IQ. Still can't fold a fitted sheet."
 
-**Keep him original.** The GigaChad meme comes from photos of a real model, so do not copy that face, pose or black-and-white photo look, do not use "GigaChad" as his name, and do not use the song from the meme videos. A big-jawed action figure gets the joke across alone.
+**Look, for the model:** perfect slicked-back hair that never moves, even after an explosion. A sculpted, oversized jawline. A great physique: broad shoulders, narrow waist, heavy forearms. Clean-shaven, thick eyebrows, one raised. Orange work vest, work gloves, a forklift licence on a lanyard. Toy proportions with simple, chunky planes, because the camera sees him from above: hair, shoulders and orange do the work, and the jaw pays off on the title screen and in the van.
+
+**Sculpt the type, not the man.** The photographer of the GigaChad pictures says he is a real person, whatever editing they had. Build Gus from the words above, not from those photos. Do not trace them or feed them to an image or 3D tool, do not copy the black-and-white poses, and do not use the name "GigaChad" or the song from the meme videos.
 
 ## The villains
 
