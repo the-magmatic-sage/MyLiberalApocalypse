@@ -61,7 +61,7 @@ func step(delta: float, hero: Vector2) -> void:
 	match move:
 		Move.PAUSE:
 			if hero.distance_to(at) > 5.0:
-				at = at.move_toward(hero.clamp(arena.position + Vector2(4, 3), arena.end - Vector2(4, 3)), 1.6 * delta)
+				at = at.move_toward(hero.clamp(arena.position + Vector2(4.5, 3), arena.end - Vector2(4.5, 3)), 1.6 * delta)
 			if _left <= 0.0:
 				_call_vote()
 		Move.VOTE:
@@ -184,7 +184,7 @@ func _count_votes(hero: Vector2) -> void:
 			warnings.circle(at, float(rules["radius"]), float(rules["delay"]), float(rules["damage"]))
 		"stampede":
 			var way := (hero - at).normalized() if hero.distance_to(at) > 0.5 else Vector2(0, 1)
-			_slide = (at + way * float(rules["length"])).clamp(arena.position + Vector2(3.6, 2), arena.end - Vector2(3.6, 2))
+			_slide = (at + way * float(rules["length"])).clamp(arena.position + Vector2(4.5, 3), arena.end - Vector2(4.5, 3))
 			warnings.lane(at, _slide, float(rules["width"]), float(rules["delay"]), float(rules["damage"]))
 
 

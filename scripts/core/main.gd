@@ -137,6 +137,10 @@ func _physics_process(delta: float) -> void:
 	causes.tick(delta)
 	if stress == 0:
 		stage.step(delta, player.flat())
+		if mission.fighting:
+			# Whatever shoves the hero, the tape holds.
+			var inside := player.flat().clamp(mission.arena().position, mission.arena().end)
+			player.position = Vector3(inside.x, player.position.y, inside.y)
 		# A boss or a warning may just have ended the run.
 		if state != State.PLAY:
 			return

@@ -21,12 +21,12 @@
     "ending_line": "%s files one last complaint: too quiet.",
     "objectives": [
       {"kind": "mascot", "text": "Deflate the armadillo", "mascot": "armadillo", "at": [-47, 34], "alive": 18},
-      {"kind": "mascot", "text": "Deflate the cactus", "mascot": "cactus", "at": [47, 0], "alive": 28},
-      {"kind": "boss", "text": "Go to the Village Green", "fight": "Beat Lawnmower Larry", "boss": "larry", "at": [0, 11], "arena": [-20, 0, 20, 22], "alive": 34, "boss_alive": 10},
-      {"kind": "mascot", "text": "Deflate the longhorn", "mascot": "longhorn", "at": [-47, -34], "alive": 42},
-      {"kind": "boss", "text": "Go to the HOA clubhouse", "fight": "Adjourn The Board", "boss": "board", "at": [0, -38], "arena": [-17, -48, 17, -32], "alive": 50, "boss_alive": 12},
-      {"kind": "hold", "text": "Hold the gate until the van comes", "seconds": 90, "at": [0, 36], "radius": 9, "alive": 75},
-      {"kind": "reach", "text": "Get in the van!", "at": [0, 44], "radius": 3.5, "alive": 75}
+      {"kind": "mascot", "text": "Deflate the cactus", "mascot": "cactus", "at": [47, 0], "alive": 26},
+      {"kind": "boss", "text": "Go to the Village Green", "fight": "Beat Lawnmower Larry", "boss": "larry", "at": [0, 11], "arena": [-20, 0, 20, 22], "alive": 30, "boss_alive": 10},
+      {"kind": "mascot", "text": "Deflate the longhorn", "mascot": "longhorn", "at": [-47, -34], "alive": 34},
+      {"kind": "boss", "text": "Go to the HOA clubhouse", "fight": "Adjourn The Board", "boss": "board", "at": [0, -38], "arena": [-17, -48, 17, -32], "alive": 38, "boss_alive": 12},
+      {"kind": "hold", "text": "Hold the gate until the van comes", "seconds": 90, "at": [0, 36], "radius": 9, "alive": 62},
+      {"kind": "reach", "text": "Get in the van!", "at": [0, 44], "radius": 3.5, "alive": 62}
     ],
     "mascots": {"layers": 3, "layer_health": 300, "shield_seconds": 15, "signal_radius": 14, "shield_extra_alive": 8}
   }
