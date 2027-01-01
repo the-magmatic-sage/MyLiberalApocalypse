@@ -18,7 +18,7 @@ static func zombie_mesh() -> ArrayMesh:
 	return _merge(parts, material)
 
 
-static func gus() -> MeshInstance3D:
+static func chad() -> MeshInstance3D:
 	var orange := Color(1.0, 0.48, 0.08)
 	var skin := Color(0.95, 0.74, 0.58)
 	var material := StandardMaterial3D.new()

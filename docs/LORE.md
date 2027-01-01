@@ -10,7 +10,7 @@ Source: Engelbert's lore idea, January 1, 2027. Names, jokes and the joining log
 2. They make **Mad Cause Disease**, a brain disease in the spirit of mad cow. It switches off every thought except the cause you are told to care about.
 3. They test it on the **Free Thinkers** first, hidden in free oat milk. Free Thinkers are proud, independent minds who do their own research and always arrive at the officially approved opinion, all at the same time. They already turn up, care loudly and bring their own signs. The Committee could not design a better test group. Everyone else was scheduled for phase two, which is still awaiting approval.
 4. It spreads by **bite**. Anyone who is not immune turns into a hyper, mindless Free Thinker, whatever they believed that morning. Plumbers, bikers and one very surprised senator are in the horde.
-5. **2045.** The cities are gone. Gus is still clocking in.
+5. **2045.** The cities are gone. Chad is still clocking in.
 
 ### Calling them Free Thinkers
 
@@ -27,19 +27,19 @@ The horde's official name is **Free Thinkers**. The game never explains the joke
 
 The plan needed one order, broadcast to every infected brain. The Committee has three heads and has never agreed on one. Each time a head wins the argument, the order changes and the whole horde switches. **That argument is the Current Thing.**
 
-The order travels in the Committee's stink. The lawn mascots in Mission 1 and the ring lights in Mission 3 pump it out, which is why Gus smashes them. In Mission 4 the Committee is panicking, so the cause changes every 40 seconds instead of 60.
+The order travels in the Committee's stink. The lawn mascots in Mission 1 and the ring lights in Mission 3 pump it out, which is why Chad smashes them. In Mission 4 the Committee is panicking, so the cause changes every 40 seconds instead of 60.
 
-## Gus, and why he is immune
+## Chad, and why he is immune
 
-Gus is a 150 IQ giga chad who drives a forklift because he likes it. Enormous shoulders, a jaw like a loading dock, perfect posture, a spotless orange work vest. He turned down every think tank in the country. They did not have a forklift.
+Chad has 150 IQ and drives a forklift because he likes it. Enormous shoulders, a jaw like a loading dock, perfect posture, a spotless orange work vest. He turned down every think tank in the country. They did not have a forklift.
 
-Mad Cause Disease works by giving your brain an argument it cannot win. Gus finished every argument in his head years ago, with help from the Stoicism course he plays in the forklift every shift. The disease arrives, loses the debate and leaves. So it is sheer will, Stoicism and 150 IQ at once. Bites hurt him. They never turn him.
+Mad Cause Disease works by giving your brain an argument it cannot win. Chad finished every argument in his head years ago, with help from the Stoicism course he plays in the forklift every shift. The disease arrives, loses the debate and leaves. So it is sheer will, Stoicism and 150 IQ at once. Bites hurt him. They never turn him.
 
 **The joke:** he is the calmest and smartest person in the apocalypse, and he still solves everything with a forklift. He is never smug and never lectures. He states one plain fact, then drives through a wall.
 
 The Brain Cells he picks up as XP are the ones the horde stopped using.
 
-Gus says little, and says it calmly. Lines are written for the game, not quoted from a book or translation:
+Chad says little, and says it calmly. Lines are written for the game, not quoted from a book or translation:
 
 - "I can't control the horde. I can control the forklift."
 - "I ran the numbers. It's a bad idea. We're doing it." (choosing a Bad Idea)
@@ -49,7 +49,7 @@ Gus says little, and says it calmly. Lines are written for the game, not quoted 
 
 **Look, for the model:** perfect slicked-back hair that never moves, even after an explosion. A sculpted, oversized jawline. A great physique: broad shoulders, narrow waist, heavy forearms. Clean-shaven, thick eyebrows, one raised. Orange work vest, work gloves, a forklift licence on a lanyard. Toy proportions with simple, chunky planes, because the camera sees him from above: hair, shoulders and orange do the work, and the jaw pays off on the title screen and in the van.
 
-**Sculpt the type, not the man.** The photographer of the GigaChad pictures says he is a real person, whatever editing they had. Build Gus from the words above, not from those photos. Do not trace them or feed them to an image or 3D tool, do not copy the black-and-white poses, and do not use the name "GigaChad" or the song from the meme videos.
+**Sculpt the type, not the man.** The photographer of the GigaChad pictures says he is a real person, whatever editing they had. Build Chad from the words above, not from those photos. Do not trace them or feed them to an image or 3D tool, do not copy the black-and-white poses, and do not use the name "GigaChad" or the song from the meme videos.
 
 ## The villains
 
@@ -67,13 +67,13 @@ No cutscenes. Nothing here stops play for more than 20 seconds.
 
 | When | How | Length |
 | --- | --- | --- |
-| Start | Four toy-commercial cards: 2040, the oat milk, the bite, Gus | 20 s |
+| Start | Four toy-commercial cards: 2040, the oat milk, the bite, Chad | 20 s |
 | Van stops | One radio bulletin each. The host is cheerful and slowly being bitten | 10 s each |
-| Professor Tenure | He tries to control Gus and loses a silent debate to 150 IQ | In the fight |
+| Professor Tenure | He tries to control Chad and loses a silent debate to 150 IQ | In the fight |
 | Chip Premium III | He takes the Premium dose on screen | 6 s |
-| Ending | The signal dies. The horde blinks, goes quiet and asks where its shoes are. Then the radio announces a new Current Thing, and Gus turns it off | 20 s |
+| Ending | The signal dies. The horde blinks, goes quiet and asks where its shoes are. Then the radio announces a new Current Thing, and Chad turns it off | 20 s |
 
-The ending matters: the zombies were people, and Gus gave them their own opinions back. That works because nobody dies on screen. Beaten zombies pop apart like cheap toys, and in the ending they snap back together.
+The ending matters: the zombies were people, and Chad gave them their own opinions back. That works because nobody dies on screen. Beaten zombies pop apart like cheap toys, and in the ending they snap back together.
 
 ## Keep it satire
 

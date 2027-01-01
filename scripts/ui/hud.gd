@@ -71,11 +71,11 @@ func clear_banner() -> void:
 	_banner_left = 0.0
 
 
-func refresh(gus: Gus, mission: Mission, levels: Levels, next_cause: float, delta: float) -> void:
-	_health.max_value = gus.max_health()
-	_health.value = gus.health
+func refresh(player: Player, mission: Mission, levels: Levels, next_cause: float, delta: float) -> void:
+	_health.max_value = player.max_health()
+	_health.value = player.health
 	_refresh_levels(levels)
-	var weapon := gus.weapon()
+	var weapon := player.weapon()
 	_heat.value = weapon.heat / weapon.heat_capacity() * 100.0
 	_weapon.text = "%s%s" % [weapon.stats["name"], "  JAMMED" if weapon.locked_for > 0.0 else ""]
 	_objective.text = "%s  %d / %d" % [mission.objective()["text"], int(mission.progress), int(mission.goal())]

@@ -1,5 +1,5 @@
 extends RefCounted
-## Brain Cells, levels, the choice of Gains, and what Gains do to Gus.
+## Brain Cells, levels, the choice of Gains, and what Gains do to Chad.
 
 
 func test_levels_cost_more_each_time(t: Node) -> void:
@@ -52,27 +52,27 @@ func test_luck_improves_rarity(t: Node) -> void:
 	t.check(counts[1] > counts[0] * 1.3, "luck should raise that, got %d" % counts[1])
 
 
-func test_gains_change_gus_and_stop_at_the_cap(t: Node) -> void:
-	var gus := Gus.new()
+func test_gains_change_the_player_and_stop_at_the_cap(t: Node) -> void:
+	var player := Player.new()
 	for stat: String in Db.table("boosts")["caps"]:
-		gus.boosts.add(stat, 9.0)
-	t.check(is_equal_approx(gus.max_health(), 200.0), "max health should stop at double")
-	t.check(is_equal_approx(gus.pickup_radius(), 7.5), "pickup radius should stop at triple")
-	t.check(is_equal_approx(gus.weapon().heat_capacity(), 175.0), "heat should stop at +75%")
-	gus.health = 100.0
-	gus.take_damage(8.0)
-	t.check(is_equal_approx(gus.health, 96.0), "armour should halve a hit at most")
-	gus.start_dodge(Vector2.RIGHT)
-	t.check(is_equal_approx(gus.dodge_wait, 0.72), "dodge wait should stop at -40%")
+		player.boosts.add(stat, 9.0)
+	t.check(is_equal_approx(player.max_health(), 200.0), "max health should stop at double")
+	t.check(is_equal_approx(player.pickup_radius(), 7.5), "pickup radius should stop at triple")
+	t.check(is_equal_approx(player.weapon().heat_capacity(), 175.0), "heat should stop at +75%")
+	player.health = 100.0
+	player.take_damage(8.0)
+	t.check(is_equal_approx(player.health, 96.0), "armour should halve a hit at most")
+	player.start_dodge(Vector2.RIGHT)
+	t.check(is_equal_approx(player.dodge_wait, 0.72), "dodge wait should stop at -40%")
 	var shots := 0
-	gus.weapon().locked_for = 0.0
+	player.weapon().locked_for = 0.0
 	for i in 60:
-		gus.weapon().tick(1.0 / 60.0)
-		gus.weapon().heat = 0.0
-		if gus.weapon().try_fire():
+		player.weapon().tick(1.0 / 60.0)
+		player.weapon().heat = 0.0
+		if player.weapon().try_fire():
 			shots += 1
 	t.check(shots >= 12 and shots <= 14, "fire rate should stop at +50%%, got %d shots" % shots)
-	gus.free()
+	player.free()
 
 
 func test_cells_are_pulled_in_and_never_lost(t: Node) -> void:
@@ -112,12 +112,12 @@ func test_level_up_stops_the_fight_until_a_pick(t: Node) -> void:
 		game._choice.pick(1)
 		t.check(game.levels.waiting == left, "two levels should mean two picks")
 	t.check(game.state == Main.State.PLAY and not game._choice.visible, "the fight should go on")
-	game.gus.take_damage(5.0)
-	t.check(game.gus.health == game.gus.max_health(), "Gus should be safe for a moment after a pick")
+	game.player.take_damage(5.0)
+	t.check(game.player.health == game.player.max_health(), "Chad should be safe for a moment after a pick")
 	await _frames(t, 5)
-	t.check(game.gus.can_process() and game.mission.elapsed > elapsed, "Gus should move again")
+	t.check(game.player.can_process() and game.mission.elapsed > elapsed, "Chad should move again")
 	game.start()
-	t.check(game.levels.owned.is_empty() and game.gus.max_health() == 100.0, "a new run should start without Gains")
+	t.check(game.levels.owned.is_empty() and game.player.max_health() == 100.0, "a new run should start without Gains")
 	game.queue_free()
 	await _frames(t, 2)
 
@@ -129,7 +129,7 @@ func _frames(t: Node, amount: int) -> void:
 
 ## Boss fights hold up the 35-minute minimum, so gear plus Gains must not outgrow this.
 func test_strongest_build_stays_under_its_limit(t: Node) -> void:
-	for id in Gus.WEAPON_IDS:
+	for id in Player.WEAPON_IDS:
 		var full := Boosts.new()
 		for stat: String in Db.table("boosts")["caps"]:
 			full.add(stat, 9.0)

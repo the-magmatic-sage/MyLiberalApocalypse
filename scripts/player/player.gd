@@ -1,4 +1,4 @@
-class_name Gus
+class_name Player
 extends CharacterBody3D
 ## The player: move, aim, shoot, dodge and heavy swing.
 
@@ -35,7 +35,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	add_child(Shapes.gus())
+	add_child(Shapes.chad())
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.45

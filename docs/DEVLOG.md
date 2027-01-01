@@ -13,3 +13,4 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert changed Gus from one braincell to a 150 IQ giga chad.
 - Engelbert asked for innuendo instead of naming liberals as the target. The horde is now called Free Thinkers.
 - Engelbert asked for stat boosts like Vampire Survivors, Megabonk and zombie survivors games. Built with Claude: Brain Cells, levels, and ten Gains on level-up cards with rarities, rerolls and caps.
+- Engelbert renamed Gus to Chad. Entries above keep the old name.

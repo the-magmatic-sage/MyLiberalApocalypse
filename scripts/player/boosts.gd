@@ -1,6 +1,6 @@
 class_name Boosts
 extends RefCounted
-## Adds up every stat bonus Gus has. Gains and gear share one total and one cap per stat.
+## Adds up every stat bonus Chad has. Gains and gear share one total and one cap per stat.
 
 var _sums: Dictionary[String, float] = {}
 var _caps: Dictionary = Db.table("boosts")["caps"]

@@ -5,7 +5,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 ## M0 and M1: the fight (January 1 to 5)
 
 - [x] Project, tests, browser export with ZIP checks
-- [x] Gus: move, aim, dodge, heavy swing. Nail Gun and Boomstick with heat
+- [x] Chad: move, aim, dodge, heavy swing. Nail Gun and Boomstick with heat
 - [x] Swarm with a speed test at 80, 150 and 300
 - [x] Three causes, one test mission from title to ending
 - [ ] **Engelbert:** speed numbers from your laptop
