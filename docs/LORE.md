@@ -18,18 +18,25 @@ The plan needed one order, broadcast to every infected brain. The Committee has 
 
 The order travels in the Committee's stink. The lawn mascots in Mission 1 and the ring lights in Mission 3 pump it out, which is why Gus smashes them. In Mission 4 the Committee is panicking, so the cause changes every 40 seconds instead of 60.
 
-## Why Gus is immune
+## Gus, and why he is immune
 
-Mad Cause Disease needs two braincells to start an argument. Gus has one. It is fully occupied by the only audiobook in his forklift, a course on Stoicism he has played every shift for five years.
+Gus is a 150 IQ giga chad who drives a forklift because he likes it. Enormous shoulders, a jaw like a loading dock, perfect posture, a spotless orange work vest. He turned down every think tank in the country. They did not have a forklift.
 
-So it is sheer will, Stoicism and one braincell at once. Bites hurt him. They never turn him.
+Mad Cause Disease works by giving your brain an argument it cannot win. Gus finished every argument in his head years ago, with help from the Stoicism course he plays in the forklift every shift. The disease arrives, loses the debate and leaves. So it is sheer will, Stoicism and 150 IQ at once. Bites hurt him. They never turn him.
+
+**The joke:** he is the calmest and smartest person in the apocalypse, and he still solves everything with a forklift. He is never smug and never lectures. He states one plain fact, then drives through a wall.
+
+The Brain Cells he picks up as XP are the ones the horde stopped using.
 
 Gus says little, and says it calmly. Lines are written for the game, not quoted from a book or translation:
 
 - "I can't control the horde. I can control the forklift."
-- "This too is a Tuesday."
+- "I ran the numbers. It's a bad idea. We're doing it." (choosing a Bad Idea)
+- "I considered your argument. Briefly."
 - "The obstacle is the way. I'm driving through it."
-- "I have one thought, and it's fine."
+- "150 IQ. Still can't fold a fitted sheet."
+
+**Keep him original.** The GigaChad meme comes from photos of a real model, so do not copy that face, pose or black-and-white photo look, do not use "GigaChad" as his name, and do not use the song from the meme videos. A big-jawed action figure gets the joke across alone.
 
 ## The villains
 
@@ -49,7 +56,7 @@ No cutscenes. Nothing here stops play for more than 20 seconds.
 | --- | --- | --- |
 | Start | Four toy-commercial cards: 2040, the oat milk, the bite, Gus | 20 s |
 | Van stops | One radio bulletin each. The host is cheerful and slowly being bitten | 10 s each |
-| Professor Tenure | He tries to control Gus and finds one braincell | In the fight |
+| Professor Tenure | He tries to control Gus and loses a silent debate to 150 IQ | In the fight |
 | Chip Premium III | He takes the Premium dose on screen | 6 s |
 | Ending | The signal dies. The horde blinks, goes quiet and asks where its shoes are. Then the radio announces a new Current Thing, and Gus turns it off | 20 s |
 
