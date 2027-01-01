@@ -25,18 +25,18 @@
     "favours": ["crit", "fire_rate", "move_speed", "dodge_recovery"],
     "skill": {"kind": "buff", "name": "Rush Order", "text": "5 seconds of speed, fire rate and crits.", "wait": 16, "seconds": 5, "bonuses": {"move_speed": 0.2, "fire_rate": 0.3, "crit": 0.2}}
   },
-  "john": {
-    "name": "John",
+  "mark": {
+    "name": "Mark",
     "age": 28,
     "title": "The Night Shift",
     "build": "INTELLIGENCE",
     "colour": "8f7bff",
-    "about": "Night-shift tech support. Slept through the whole outbreak.",
+    "about": "Night-shift robotics engineer. Slept through the whole outbreak.",
     "bonuses": {"pickup_radius": 0.25, "max_health": -0.1},
-    "passive": "A help desk bot that shoots for you",
+    "passive": "Built a robot that shoots for him",
     "companions": {"figure": "bot", "count": 1, "always": true, "height": 1.9, "damage": 10, "every": 0.5, "range": 9},
     "favours": ["pickup_radius", "luck", "heat_capacity", "fire_rate"],
-    "skill": {"kind": "freeze", "name": "Have You Tried Turning It Off", "text": "Switches nearby zombies off for 3 seconds.", "wait": 16, "seconds": 3, "radius": 8.0}
+    "skill": {"kind": "freeze", "name": "Lights Out", "text": "Switches nearby zombies off for 3 seconds.", "wait": 16, "seconds": 3, "radius": 8.0}
   },
   "roxy": {
     "name": "Roxy",
@@ -56,7 +56,7 @@
     "age": 30,
     "title": "The Sous Chef",
     "build": "STRENGTH + INTELLIGENCE",
-    "colour": "e5383b",
+    "colour": "5fa8ff",
     "about": "Escaped a regime that told everyone what to think. Not doing that twice.",
     "bonuses": {"max_health": 0.1, "move_speed": -0.05},
     "meal": {"kills": 20, "heal": 8},
@@ -64,12 +64,12 @@
     "favours": ["area", "max_health", "heat_capacity", "damage"],
     "skill": {"kind": "buff", "name": "Order Up", "text": "Cooks a meal: heals 30, then 8 seconds of power.", "wait": 18, "seconds": 8, "heal": 30, "bonuses": {"damage": 0.3, "armour": 0.2}}
   },
-  "kevin": {
-    "name": "Kevin",
+  "red": {
+    "name": "Red",
     "age": 34,
     "title": "The Intern",
     "build": "DEXTERITY + INTELLIGENCE",
-    "colour": "5fa8ff",
+    "colour": "e5383b",
     "about": "Former army captain with a degree. Now fetches coffee for people he outranks.",
     "bonuses": {"crit": 0.08},
     "prepared": {"gains": 1},

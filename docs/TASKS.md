@@ -12,6 +12,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 - [ ] Propane Launcher and Leaf Blower Flamer
 - [x] Brain Cells, levels, eleven Gains (stat boosts)
 - [x] Character select with all six heroes, as box figures
+- [x] Citizens to rescue, paid in Brain Cells
 - [ ] Four Bad Ideas, one fusion
 - [ ] Sounds: shots, hits, siren
 - [ ] **Gate:** in grey boxes, do you want another round?

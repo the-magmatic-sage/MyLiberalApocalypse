@@ -1,0 +1,16 @@
+{
+  "first_at": 10,
+  "every": 20,
+  "group": 2,
+  "most": 6,
+  "speed": 3.6,
+  "leave_speed": 7.0,
+  "fear_radius": 5.0,
+  "trust_radius": 8.0,
+  "save_radius": 2.5,
+  "save_time": 1.5,
+  "bite_time": 2.0,
+  "turn_time": 1.2,
+  "hunt_radius": 6.0,
+  "cells": 8
+}

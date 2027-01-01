@@ -14,6 +14,8 @@ var _countdown := _label(28)
 var _banner := _label(72)
 var _opening := _label(30)
 var _speed := _label(24)
+var _saved := _label(26)
+var _markers := CitizenMarkers.new()
 var _card := _label(40)
 var _shade := ColorRect.new()
 var _banner_left := 0.0
@@ -24,6 +26,7 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	root.add_child(_markers)
 	_place(root, _health, Vector2(0, 0), Rect2(40, 40, 380, 30))
 	_place(root, _level, Vector2(0, 0), Rect2(40, 78, 380, 36))
 	_place(root, _gains, Vector2(0, 0), Rect2(40, 122, 380, 150))
@@ -33,6 +36,7 @@ func _ready() -> void:
 	_place(root, _weapon, Vector2(1, 1), Rect2(-420, -120, 380, 36))
 	_place(root, _heat, Vector2(1, 1), Rect2(-420, -74, 380, 30))
 	_place(root, _objective, Vector2(1, 0), Rect2(-760, 36, 720, 44))
+	_place(root, _saved, Vector2(1, 0), Rect2(-760, 82, 720, 40))
 	_place(root, _countdown, Vector2(0.5, 0), Rect2(-400, 30, 800, 40))
 	_place(root, _banner, Vector2(0.5, 0), Rect2(-800, 76, 1600, 90))
 	_place(root, _opening, Vector2(0.5, 0), Rect2(-800, 172, 1600, 44))
@@ -45,6 +49,7 @@ func _ready() -> void:
 	root.add_child(_card)
 	_card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_saved.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_gains.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -89,6 +94,12 @@ func refresh(player: Player, mission: Mission, levels: Levels, next_cause: float
 	_banner_left = maxf(0.0, _banner_left - delta)
 	_banner.visible = _banner_left > 0.0
 	_opening.visible = _banner_left > 0.0
+
+
+func show_citizens(citizens: Citizens, hero: Vector2, playing: bool) -> void:
+	_markers.visible = playing
+	_markers.refresh(citizens, hero)
+	_saved.text = "Citizens saved  %d" % citizens.saved_count
 
 
 func _refresh_levels(levels: Levels) -> void:

@@ -82,10 +82,10 @@ Choose one before the run. Numbers live in `data/characters.json`. The numbers a
 | --- | --- | --- | --- | --- | --- |
 | Chad, 32, construction worker | Strength | Heavy swing does 40% more | **Brute Strength:** ground punch, 90 damage within 5 m, huge knockback | 12 s | None |
 | Dot, 24, ex-private, courier and student | Dexterity | Marksman: 15% crit chance, half the spread, +25% range. +10% move speed | **Rush Order:** 5 s of +20% speed, +30% fire rate, +20% crit chance | 16 s | -20% health |
-| John, 28, night-shift tech support | Intelligence | A help desk bot that shoots by itself, +25% pickup radius | **Have You Tried Turning It Off:** zombies within 8 m stop for 3 s | 16 s | -10% health |
+| Mark, 28, night-shift robotics engineer | Intelligence | A robot he built that shoots by itself, +25% pickup radius | **Lights Out:** zombies within 8 m stop for 3 s | 16 s | -10% health |
 | Roxy, 27, karate champion | Strength and dexterity | Dodge is a flying kick, 25 damage. 15% shorter dodge wait | **Roundhouse:** four spins of 30 damage within 3 m | 10 s | None |
 | Aleika, 30, sous chef | Strength and intelligence | Every 20th kill heals 8, +10% health | **Order Up:** heals 30, then 8 s of +30% damage and -20% damage taken | 18 s | -5% move speed |
-| Kevin, 34, ex-captain and intern | Dexterity and intelligence | Marksman: 8% crit chance, 30% less spread, +10% range. Starts with a free Gain | **Fall In:** two temps fight beside him for 10 s. Leadership: +20% fire rate and +15% damage for him and the temps meanwhile | 20 s | None |
+| Red, 34, ex-captain and intern | Dexterity and intelligence | Marksman: 8% crit chance, 30% less spread, +10% range. Starts with a free Gain | **Fall In:** two temps fight beside him for 10 s. Leadership: +20% fire rate and +15% damage for him and the temps meanwhile | 20 s | None |
 
 **No hero is locked to a weapon.** As in Path of Exile 2, anyone can use anything they find, and the skill is what sets a hero apart. A skill uses the same caps as Gains, so a boost never goes past them.
 
@@ -190,6 +190,16 @@ Hold the button, enter a direction code, throw a beacon.
 
 **The Screecher:** a common zombie from Mission 1 on. A big, round, plus-sized woman with huge glasses and a tote bag, built like the sturdiest toy in the box. The joke is what she screeches about, never her size: "THIS OAT MILK IS ROOM TEMPERATURE!" She stops and breathes in for 1.2 s while a red ring fills around her. Then every zombie within 8 m sprints at Chad for 3 s. Any heavy swing or Boomstick blast during the breath makes her swallow it and sit down, stunned for 2 s. At most three at a time. She does not push Chad back, which keeps her different from SILENCE IS VIOLENCE and The Protester. While that cause is active she joins the crowd's scream instead of using her own. Followers come as men and women in several body shapes, so she is never the only woman or the only big body in the horde.
 
+### Citizens
+
+People who are not infected yet. Two arrive out of sight every 20 seconds, at most six at a time. Numbers live in `data/citizens.json`.
+
+- They run from the horde and towards the hero. Zombies chase a citizen who is closer than the hero
+- **Save:** stand within 2.5 m for 1.5 s. Each one saved drops 8 Brain Cells. Loot can join once loot packs exist
+- **Bite:** if zombies hold on to one for 2 s, the citizen turns into a Follower with the same body
+- No weapon, swing or skill can hurt them
+- **Look:** human skin, pale clean clothes, no signs, and a round badge drawn over the crowd. Green fills as they are saved, violet as they turn. At the screen edge the badge points to them
+
 **The Protester:** a towering slab of mutated muscle with glowing neon hair that shows above the crowd. The music changes and the ground shakes. Megaphone blast (knocks back, speeds up nearby zombies), sign slam (1 s wind-up, large area, the slogan changes every swing and contradicts the last), barricade throw (cover both sides can use), sit-in (immune from the front for 5 s, weak from behind). Once in mission 2, then in missions 3 and 4. Three hair colours on one body.
 
 ## 9. Missions
@@ -246,8 +256,10 @@ Each drops one Goated or Cursed item. Neither is needed to finish the game, so b
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2027-01-01 | Citizens to rescue: they flee the horde, turn if bitten, and drop Brain Cells when saved. Shots cannot hurt them | Engelbert approved the idea; the way to save them and the numbers are proposed by Claude |
 | 2027-01-01 | Causes were "invented nonsense, never a real cause". They may now closely parody real slogans and movements: "close to life but still satire" | Engelbert |
 | 2027-01-01 | KingReact is replaced by the Industry Plant Streamer, a three-phase boss with an all-invented cast: four mini-bosses, a cyborg dog, and a buff bearded man with a tiny head. The shock collar, goblin mask and bathrobe are gone. Mission 3 is one minute longer | Engelbert asked for the boss and title; details proposed by Claude |
+| 2027-01-01 | Kevin is renamed Red, and John is renamed Mark. Mark is a robotics engineer instead of tech support | Engelbert chose the names and backgrounds; Mark's job is proposed by Claude |
 | 2027-01-01 | Six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin, each with a skill on R and no weapon lock. Crit chance is a new stat, and the damage cap drops from 85% to 60% to make room for it | Engelbert chose the names, backgrounds, jobs and the ages of Chad and Dot; the other ages and the numbers are proposed by Claude |
 | 2027-01-01 | Gus is renamed Chad. Same character, look and numbers | Engelbert |
 | 2027-01-01 | Gains: stat boosts on the level-up cards, which last one mission. Gear and Gains share a cap per stat | Engelbert asked for boosts like Vampire Survivors and Megabonk; names and numbers proposed by Claude |

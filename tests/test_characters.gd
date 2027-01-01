@@ -28,15 +28,15 @@ func test_roxy_hurts_what_she_dodges_through(t: Node) -> void:
 		await _close(t, game)
 
 
-func test_johns_bot_fights_alone(t: Node) -> void:
-	var game := await _game(t, "john")
+func test_marks_bot_fights_alone(t: Node) -> void:
+	var game := await _game(t, "mark")
 	game.player.invincible = true
 	game.swarm.clear()
 	game.swarm.spawn("follower", Vector2(5, 0))
 	await _frames(t, 90)
 	t.check(game.kills > 0, "the bot should pop a zombie on its own")
 	game.start("dot")
-	t.check(game.player.companions.is_empty(), "the bot should leave with John")
+	t.check(game.player.companions.is_empty(), "the bot should leave with Mark")
 	await _close(t, game)
 
 
@@ -51,7 +51,7 @@ func test_crits_follow_their_chance(t: Node) -> void:
 	player.free()
 
 
-func test_aleika_eats_and_kevin_comes_prepared(t: Node) -> void:
+func test_aleika_eats_and_red_comes_prepared(t: Node) -> void:
 	var game := await _game(t, "aleika")
 	game.player.health = 50.0
 	game.kills = 18
@@ -59,9 +59,9 @@ func test_aleika_eats_and_kevin_comes_prepared(t: Node) -> void:
 	t.check(game.player.health == 50.0, "19 kills should not be enough")
 	game._on_killed(Vector2.ZERO)
 	t.check(game.player.health == 58.0, "the 20th kill should heal 8")
-	game.start("kevin")
+	game.start("red")
 	await _frames(t, 40)
-	t.check(game.state == Main.State.CHOICE and game.levels.rerolls == 2, "Kevin should open with a choice")
+	t.check(game.state == Main.State.CHOICE and game.levels.rerolls == 2, "Red should open with a choice")
 	game._choice.pick(0)
 	t.check(game.state == Main.State.PLAY and game.levels.level == 1, "the free Gain should not cost a level")
 	await _close(t, game)
@@ -88,20 +88,20 @@ func test_skills_do_their_job_once_per_cooldown(t: Node) -> void:
 				t.check(game.swarm.count == 0, "%s should clear the zombies close by" % id)
 			"dot":
 				t.check(game.player.boosts.bonus("move_speed") > speed, "Dot should speed up")
-			"john":
+			"mark":
 				var from := game.swarm.position_of(0)
 				await _frames(t, 30)
-				t.check(game.swarm.position_of(0).distance_to(from) < 0.3, "John should switch zombies off")
+				t.check(game.swarm.position_of(0).distance_to(from) < 0.3, "Mark should switch zombies off")
 			"aleika":
 				t.check(game.player.health == 50.0 and game.player.boosts.bonus("damage") > damage, "the meal should heal and empower")
-			"kevin":
+			"red":
 				t.check(game.player.companions.size() == 2 and game.player.companions[0].active, "two temps should report")
-				t.check(game.player.boosts.bonus("damage") > damage, "leading should make Kevin stronger")
+				t.check(game.player.boosts.bonus("damage") > damage, "leading should make Red stronger")
 		for i in 60 * 11:
 			game.player.skill.tick(1.0 / 60.0)
 		t.check(is_equal_approx(game.player.boosts.bonus("damage"), damage), "%s's boost should end" % id)
 		t.check(is_equal_approx(game.player.boosts.bonus("move_speed"), speed), "%s's speed should end" % id)
-		if id == "kevin":
+		if id == "red":
 			t.check(not game.player.companions[0].active, "the temps should clock out")
 		await _close(t, game)
 
