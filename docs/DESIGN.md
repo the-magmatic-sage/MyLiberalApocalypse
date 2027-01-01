@@ -73,6 +73,21 @@ Do not bind Ctrl: Ctrl+W closes the browser tab.
 - Heavy swing: 0.35 s wind-up that cannot be cancelled, 60 damage in a wide arc, big knockback
 - XP for the next level: 10 + 6 x current level. Aim for 12 to 15 levels per mission
 
+### Heroes
+
+Choose one before the run. Numbers live in `data/characters.json`. The numbers above are Chad's.
+
+| Hero | Build | Starts with | Strength | Trade-off |
+| --- | --- | --- | --- | --- |
+| Chad, 32, construction worker | Strength | Boomstick | Heavy swing does 40% more | None |
+| Dot, 24, courier and student | Dexterity | Nail Gun | +10% move speed, 10% crit chance | -20% health |
+| John, 28, night-shift tech support | Intelligence | Nail Gun | A help desk bot that shoots by itself, +25% pickup radius | -10% health |
+| Roxy, 27, karate champion | Strength and dexterity | Boomstick | Dodge is a flying kick: 25 damage to everyone in its path. 15% shorter dodge wait | None |
+| Aleika, 30, sous chef | Strength and intelligence | Boomstick, later the Leaf Blower Flamer | Every 20th kill is a hot meal that heals 8, +10% health | -5% move speed |
+| Kevin, 34, ex-sergeant and intern | Dexterity and intelligence | Nail Gun | Starts with a free Gain and two extra rerolls | None |
+
+Each hero is offered the Gains that suit them twice as often. A hero's own bonuses count toward the caps. Six heroes is the limit; models share one skeleton.
+
 | Weapon | Role | Damage | Fire rate |
 | --- | --- | --- | --- |
 | Boomstick | Close range, knockback | 9 x 8 pellets | 1.1 per second |
@@ -129,7 +144,8 @@ Stat boosts in the style of Vampire Survivors and Megabonk, offered on the same 
 
 | Gain | Each level, at Mid | Cap with gear |
 | --- | --- | --- |
-| Firm Handshake | +10% damage | +85% |
+| Firm Handshake | +10% damage | +60% |
+| Sharp Remark | +5% chance of double damage | 35% |
 | Gas Station Coffee | +6% fire rate | +50% |
 | Loud Opinions | +10% area | +75% |
 | Cool Head | +10% heat capacity | +75% |
@@ -219,6 +235,7 @@ After the credits, if time allows, unlock Overtime: same missions, more zombies,
 | --- | --- | --- |
 | 2027-01-01 | Causes were "invented nonsense, never a real cause". They may now closely parody real slogans and movements: "close to life but still satire" | Engelbert |
 | 2027-01-01 | KingReact is replaced by the Industry Plant Streamer, a three-phase boss with an all-invented cast: four mini-bosses, a cyborg dog, and a buff bearded man with a tiny head. The shock collar, goblin mask and bathrobe are gone. Mission 3 is one minute longer | Engelbert asked for the boss and title; details proposed by Claude |
+| 2027-01-01 | Six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin. Crit chance is a new stat, and the damage cap drops from 85% to 60% to make room for it | Engelbert chose the names, backgrounds, jobs and the ages of Chad and Dot; the other ages and the numbers are proposed by Claude |
 | 2027-01-01 | Gus is renamed Chad. Same character, look and numbers | Engelbert |
 | 2027-01-01 | Gains: stat boosts on the level-up cards, which last one mission. Gear and Gains share a cap per stat | Engelbert asked for boosts like Vampire Survivors and Megabonk; names and numbers proposed by Claude |
 | 2027-01-01 | New story: global elites released the disease in 2040, it spreads by bite, and Gus is immune through will and Stoicism. New common enemy, the Screecher. Professor Tenure mind-controls students. Chip Premium III starts human and mutates into a lizard zombie. The New World Odor is now the elites, not a crashed alien | Engelbert asked for these; details proposed by Claude |

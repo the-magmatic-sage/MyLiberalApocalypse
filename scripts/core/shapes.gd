@@ -18,20 +18,81 @@ static func zombie_mesh() -> ArrayMesh:
 	return _merge(parts, material)
 
 
-static func chad() -> MeshInstance3D:
-	var orange := Color(1.0, 0.48, 0.08)
-	var skin := Color(0.95, 0.74, 0.58)
+const PANTS := Color(0.2, 0.3, 0.55)
+const GUN := Color(0.15, 0.15, 0.2)
+
+
+## Placeholder heroes. Each has its own colour and head shape, to read from above.
+static func hero(id: String) -> MeshInstance3D:
+	var colour := Color(Db.row("characters", id)["colour"] as String)
+	match id:
+		"dot":
+			var hair := Color(0.16, 0.09, 0.06)
+			return _hero(colour, Color(0.78, 0.55, 0.38), 0.62, [
+				[Vector3(0.5, 0.14, 0.5), Vector3(0, 1.84, 0), colour],
+				[Vector3(0.4, 0.06, 0.26), Vector3(0, 1.8, 0.34), colour],
+				[Vector3(0.18, 0.5, 0.18), Vector3(0, 1.5, -0.32), hair],
+				[Vector3(0.5, 0.5, 0.3), Vector3(0, 1.05, -0.4), Color(0.72, 0.52, 0.32)],
+			])
+		"john":
+			var hair := Color(0.07, 0.07, 0.09)
+			return _hero(colour, Color(0.82, 0.62, 0.44), 0.68, [
+				[Vector3(0.5, 0.18, 0.5), Vector3(0, 1.86, -0.02), hair],
+				[Vector3(0.62, 0.1, 0.14), Vector3(0, 1.96, 0), Color(0.9, 0.9, 0.95)],
+				[Vector3(0.12, 0.24, 0.24), Vector3(-0.3, 1.64, 0), Color(0.9, 0.9, 0.95)],
+				[Vector3(0.12, 0.24, 0.24), Vector3(0.3, 1.64, 0), Color(0.9, 0.9, 0.95)],
+			])
+		"roxy":
+			var hair := Color(0.08, 0.06, 0.07)
+			return _hero(Color(0.95, 0.94, 0.9), Color(0.42, 0.26, 0.17), 0.7, [
+				[Vector3(0.5, 0.2, 0.5), Vector3(0, 1.84, -0.02), hair],
+				[Vector3(0.26, 0.26, 0.26), Vector3(0, 2.02, -0.14), hair],
+				[Vector3(0.52, 0.1, 0.52), Vector3(0, 1.74, 0), colour],
+				[Vector3(0.74, 0.14, 0.54), Vector3(0, 0.78, 0), colour],
+				[Vector3(0.1, 0.06, 0.5), Vector3(0.1, 1.72, -0.45), colour],
+			])
+		"aleika":
+			var white := Color(0.97, 0.97, 0.95)
+			return _hero(white, Color(0.84, 0.64, 0.48), 0.68, [
+				[Vector3(0.5, 0.16, 0.5), Vector3(0, 1.8, -0.04), Color(0.13, 0.08, 0.06)],
+				[Vector3(0.54, 0.4, 0.54), Vector3(0, 2.06, 0), white],
+				[Vector3(0.52, 0.12, 0.3), Vector3(0, 1.36, 0.14), colour],
+				[Vector3(0.6, 0.5, 0.06), Vector3(0, 0.7, 0.27), colour],
+			])
+		"kevin":
+			return _hero(colour, Color(0.8, 0.6, 0.45), 0.76, [
+				[Vector3(0.48, 0.1, 0.48), Vector3(0, 1.84, 0), Color(0.3, 0.22, 0.16)],
+				[Vector3(0.12, 0.6, 0.06), Vector3(0, 1.05, 0.27), Color(0.75, 0.15, 0.2)],
+				[Vector3(0.5, 0.55, 0.28), Vector3(0, 1.05, -0.38), Color(0.36, 0.4, 0.24)],
+			])
+	return _hero(colour, Color(0.95, 0.74, 0.58), 0.84, [
+		[Vector3(0.56, 0.18, 0.62), Vector3(0, 1.86, 0.04), Color(1.0, 0.85, 0.1)],
+	])
+
+
+static func bot() -> MeshInstance3D:
+	return _figure([
+		[Vector3(0.42, 0.3, 0.42), Vector3.ZERO, Color(0.9, 0.9, 0.95)],
+		[Vector3(0.46, 0.1, 0.46), Vector3.ZERO, Color(0.56, 0.48, 1.0)],
+		[Vector3(0.9, 0.04, 0.12), Vector3(0, 0.22, 0), GUN],
+	])
+
+
+static func _hero(shirt: Color, skin: Color, width: float, extras: Array) -> MeshInstance3D:
+	return _figure([
+		[Vector3(width, 0.75, 0.5), Vector3(0, 1.0, 0), shirt],
+		[Vector3(0.46, 0.42, 0.46), Vector3(0, 1.6, 0), skin],
+		[Vector3(0.18, 0.2, 1.0), Vector3(0.34, 1.05, 0.55), GUN],
+		[Vector3(0.28, 0.65, 0.3), Vector3(-0.2, 0.32, 0), PANTS],
+		[Vector3(0.28, 0.65, 0.3), Vector3(0.2, 0.32, 0), PANTS],
+	] + extras)
+
+
+static func _figure(parts: Array) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	var figure := MeshInstance3D.new()
-	figure.mesh = _merge([
-		[Vector3(0.8, 0.75, 0.5), Vector3(0, 1.0, 0), orange],
-		[Vector3(0.46, 0.42, 0.46), Vector3(0, 1.6, 0), skin],
-		[Vector3(0.56, 0.18, 0.62), Vector3(0, 1.86, 0.04), Color(1.0, 0.85, 0.1)],
-		[Vector3(0.18, 0.2, 1.0), Vector3(0.34, 1.05, 0.55), Color(0.15, 0.15, 0.2)],
-		[Vector3(0.28, 0.65, 0.3), Vector3(-0.2, 0.32, 0), Color(0.2, 0.3, 0.55)],
-		[Vector3(0.28, 0.65, 0.3), Vector3(0.2, 0.32, 0), Color(0.2, 0.3, 0.55)],
-	], material)
+	figure.mesh = _merge(parts, material)
 	return figure
 
 

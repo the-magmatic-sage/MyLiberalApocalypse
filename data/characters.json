@@ -1,0 +1,55 @@
+{
+  "chad": {
+    "name": "Chad", "age": 32, "title": "The Foreman", "build": "STRENGTH", "colour": "ff7a14",
+    "about": "Construction worker. Dropped out of college because he had finished it.",
+    "perk": "Heavy swing hits 40% harder",
+    "weapons": ["boomstick", "nail_gun"],
+    "bonuses": {},
+    "swing": 1.4,
+    "favours": ["max_health", "damage", "armour", "area"]
+  },
+  "dot": {
+    "name": "Dot", "age": 24, "title": "The Courier", "build": "DEXTERITY", "colour": "19c9b0",
+    "about": "Delivers packages all day. Community college all night. No time for a cause.",
+    "perk": "Faster, 10% crit chance, less health",
+    "weapons": ["nail_gun", "boomstick"],
+    "bonuses": {"move_speed": 0.1, "crit": 0.1, "max_health": -0.2},
+    "favours": ["crit", "fire_rate", "move_speed", "dodge_recovery"]
+  },
+  "john": {
+    "name": "John", "age": 28, "title": "The Night Shift", "build": "INTELLIGENCE", "colour": "8f7bff",
+    "about": "Night-shift tech support. Slept through the whole outbreak.",
+    "perk": "A help desk bot that shoots for you",
+    "weapons": ["nail_gun", "boomstick"],
+    "bonuses": {"pickup_radius": 0.25, "max_health": -0.1},
+    "bot": {"damage": 10, "every": 0.5, "range": 9},
+    "favours": ["pickup_radius", "luck", "heat_capacity", "fire_rate"]
+  },
+  "roxy": {
+    "name": "Roxy", "age": 27, "title": "The Champion", "build": "STRENGTH + DEXTERITY", "colour": "ff4fa3",
+    "about": "Karate champion. Undefeated in tournaments and in arguments.",
+    "perk": "Dodge is a flying kick that hurts zombies",
+    "weapons": ["boomstick", "nail_gun"],
+    "bonuses": {"dodge_recovery": 0.15},
+    "dodge_hit": {"damage": 25, "radius": 1.4, "knockback": 9.0, "pulses": 3},
+    "favours": ["dodge_recovery", "move_speed", "damage", "armour"]
+   },
+  "aleika": {
+    "name": "Aleika", "age": 30, "title": "The Sous Chef", "build": "STRENGTH + INTELLIGENCE", "colour": "e5383b",
+    "about": "Escaped a regime that told everyone what to think. Not doing that twice.",
+    "perk": "A hot meal every 20 kills heals 8",
+    "weapons": ["boomstick", "nail_gun"],
+    "bonuses": {"max_health": 0.1, "move_speed": -0.05},
+    "meal": {"kills": 20, "heal": 8},
+    "favours": ["area", "max_health", "heat_capacity", "damage"]
+  },
+  "kevin": {
+    "name": "Kevin", "age": 34, "title": "The Intern", "build": "DEXTERITY + INTELLIGENCE", "colour": "5fa8ff",
+    "about": "Ex-military NCO with a degree. Now fetches coffee for people he outranks.",
+    "perk": "Starts with a Gain and two extra rerolls",
+    "weapons": ["nail_gun", "boomstick"],
+    "bonuses": {},
+    "prepared": {"gains": 1, "rerolls": 2},
+    "favours": ["fire_rate", "crit", "luck", "heat_capacity"]
+  }
+}

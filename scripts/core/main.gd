@@ -2,14 +2,15 @@ class_name Main
 extends Node3D
 ## Runs the game from the title card to the ending, and owns the speed test.
 
-enum State { TITLE, PLAY, CHOICE, DEAD, ENDED }
+enum State { TITLE, ROSTER, PLAY, CHOICE, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
-const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge   F swap weapon\nT speed test\n\nClick to start"
+const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge   F swap weapon\nT speed test\n\nClick to choose your hero"
 
 var state := State.TITLE
 var player: Player
+var hero := "chad"
 var swarm: Swarm
 var mission: Mission
 var causes: CauseDirector
@@ -21,6 +22,7 @@ var stress := 0
 var _fx := Fx.new()
 var _hud := Hud.new()
 var _choice := Choice.new()
+var _roster := Roster.new()
 var _camera := Camera3D.new()
 var _sun := DirectionalLight3D.new()
 var _world := Environment.new()
@@ -37,7 +39,7 @@ func _ready() -> void:
 	swarm = Swarm.new(half)
 	player = Player.new()
 	player.swarm = swarm
-	for node: Node in [swarm, cells, _fx, _hud, _choice, player, _camera]:
+	for node: Node in [swarm, cells, _fx, _hud, _choice, _roster, player, _camera]:
 		add_child(node)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
@@ -46,6 +48,8 @@ func _ready() -> void:
 	player.hurt.connect(func() -> void: _shake = 0.35)
 	player.shot.connect(_on_shot)
 	player.swung.connect(_on_swung)
+	player.crit.connect(func(at: Vector2, amount: float) -> void: _fx.number(at, "%d!" % roundi(amount)))
+	_roster.picked.connect(start)
 	cells.collected.connect(func(amount: int) -> void: levels.add_cells(amount))
 	_choice.picked.connect(_on_picked)
 	_choice.reroll_asked.connect(_on_reroll)
@@ -53,8 +57,12 @@ func _ready() -> void:
 	_show_card(State.TITLE, TITLE_TEXT)
 
 
-func start() -> void:
+func start(id := hero) -> void:
+	hero = id
+	_roster.close()
 	_reset()
+	if player.bot != null:
+		player.bot.fired.connect(_fx.line)
 	state = State.PLAY
 	# Deferred like the line that disables Chad, so the later call always wins.
 	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
@@ -70,8 +78,11 @@ func set_stress(level: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if state not in [State.PLAY, State.CHOICE] and _card_age > 0.6 and event.is_action_pressed("shoot"):
-		start()
+	if state in [State.TITLE, State.DEAD, State.ENDED] and _card_age > 0.6 and event.is_action_pressed("shoot"):
+		if state == State.DEAD:
+			start()
+		else:
+			_open_roster()
 	elif state == State.PLAY and event.is_action_pressed("speed_test"):
 		set_stress((stress + 1) % STRESS_COUNTS.size())
 
@@ -119,10 +130,12 @@ func _reset() -> void:
 	swarm.clear()
 	_hud.clear_banner()
 	set_stress(0)
-	player.boosts.clear()
-	levels = Levels.new(player.boosts)
+	player.become(hero)
+	levels = Levels.new(player.boosts, 0, player.character["favours"])
+	var prepared: Dictionary = player.character.get("prepared", {})
+	levels.rerolls += int(prepared.get("rerolls", 0))
+	levels.waiting = int(prepared.get("gains", 0))
 	_choice.close()
-	player.health = player.max_health()
 	player.position = Vector3.ZERO
 	_sun.light_color = Color(1.0, 0.95, 0.88)
 	_world.background_color = Color(0.16, 0.14, 0.26)
@@ -145,6 +158,16 @@ func _on_killed(at: Vector2) -> void:
 	if stress == 0 and state == State.PLAY:
 		cells.drop(at)
 		mission.add_kill()
+		var meal: Dictionary = player.character.get("meal", {})
+		if not meal.is_empty() and kills % int(meal["kills"]) == 0:
+			player.heal(float(meal["heal"]))
+			_fx.number(player.flat(), "+%d" % int(meal["heal"]), Color(0.45, 1.0, 0.5))
+
+
+func _open_roster() -> void:
+	state = State.ROSTER
+	_hud.hide_card()
+	_roster.open()
 
 
 func _open_choice() -> void:
@@ -187,7 +210,7 @@ func _on_swung(hits: int) -> void:
 
 
 func _on_died() -> void:
-	_show_card(State.DEAD, "CHAD HAS BEEN REASONED WITH\n\n%d zombies popped\n\nClick to try again" % kills)
+	_show_card(State.DEAD, "%s HAS BEEN REASONED WITH\n\n%d zombies popped\n\nClick to try again" % [(player.character["name"] as String).to_upper(), kills])
 
 
 func _on_finished() -> void:
@@ -195,8 +218,8 @@ func _on_finished() -> void:
 	_sun.light_color = Color(1.0, 0.72, 0.42)
 	_world.background_color = Color(0.98, 0.62, 0.4)
 	var seconds := int(mission.elapsed)
-	_show_card(State.ENDED, "SUNRISE\n\nChad turns the radio off.\n\nTime %d:%02d     Zombies popped %d     Level %d\n\nClick to play again" % [
-		floori(seconds / 60.0), seconds % 60, kills, levels.level])
+	_show_card(State.ENDED, "SUNRISE\n\n%s turns the radio off.\n\nTime %d:%02d     Zombies popped %d     Level %d\n\nClick to choose your hero" % [
+		player.character["name"], floori(seconds / 60.0), seconds % 60, kills, levels.level])
 
 
 func _show_card(new_state: State, text: String) -> void:

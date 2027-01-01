@@ -18,6 +18,8 @@ const STRIDE := 20
 var count := 0
 var half_size := 30.0
 var cause: Dictionary = {}
+## How many zombies the latest damage_ray reached.
+var last_hits := 0
 
 var _pos := PackedVector2Array()
 var _vel := PackedVector2Array()
@@ -146,6 +148,7 @@ func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float,
 			found.append(Vector2(along, i))
 	found.sort()
 	var hits := mini(pierce, found.size())
+	last_hits = hits
 	for h in hits:
 		_hit(int(found[h].y), amount, direction * kick)
 	_remove_dead()

@@ -4,6 +4,7 @@ extends Node3D
 
 const BITS := 240
 const LINES := 48
+const NUMBERS := 12
 const COLOURS: Array[Color] = [Color(0.45, 0.72, 0.42), Color(0.36, 0.33, 0.55), Color(0.9, 0.9, 0.95)]
 
 var _bits: MultiMesh
@@ -14,6 +15,9 @@ var _bit_life := PackedFloat32Array()
 var _line_life := PackedFloat32Array()
 var _next_bit := 0
 var _next_line := 0
+var _numbers: Array[Label3D] = []
+var _number_life := PackedFloat32Array()
+var _next_number := 0
 
 
 func _ready() -> void:
@@ -29,6 +33,28 @@ func _ready() -> void:
 	_line_life.resize(LINES)
 	for i in LINES:
 		_lines.set_instance_color(i, Color(1.0, 0.95, 0.6))
+
+	_number_life.resize(NUMBERS)
+	for i in NUMBERS:
+		var label := Label3D.new()
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.no_depth_test = true
+		label.font_size = 96
+		label.outline_size = 24
+		label.visible = false
+		add_child(label)
+		_numbers.append(label)
+
+
+## A big number for a critical hit or a heal.
+func number(at: Vector2, text: String, colour := Color(1.0, 0.86, 0.25)) -> void:
+	var i := _next_number
+	_next_number = (_next_number + 1) % NUMBERS
+	_numbers[i].text = text
+	_numbers[i].modulate = colour
+	_numbers[i].position = Vector3(at.x, 2.2, at.y)
+	_numbers[i].visible = true
+	_number_life[i] = 0.6
 
 
 func pop(at: Vector2) -> void:
@@ -54,6 +80,11 @@ func line(from: Vector2, to: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	for i in NUMBERS:
+		if _number_life[i] > 0.0:
+			_number_life[i] -= delta
+			_numbers[i].position.y += delta * 2.5
+			_numbers[i].visible = _number_life[i] > 0.0
 	for i in BITS:
 		if _bit_life[i] <= 0.0:
 			continue

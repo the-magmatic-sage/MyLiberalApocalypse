@@ -31,7 +31,7 @@ The order travels in the Committee's stink. The lawn mascots in Mission 1 and th
 
 ## Chad, and why he is immune
 
-Chad has 150 IQ and drives a forklift because he likes it. Enormous shoulders, a jaw like a loading dock, perfect posture, a spotless orange work vest. He turned down every think tank in the country. They did not have a forklift.
+Chad is 32 and works construction. He has 150 IQ and dropped out of college in his second year, because he had finished it. He drives the site forklift because he likes it. Enormous shoulders, a jaw like a loading dock, perfect posture, a spotless orange work vest. He turned down every think tank in the country. They did not have a forklift.
 
 Mad Cause Disease works by giving your brain an argument it cannot win. Chad finished every argument in his head years ago, with help from the Stoicism course he plays in the forklift every shift. The disease arrives, loses the debate and leaves. So it is sheer will, Stoicism and 150 IQ at once. Bites hurt him. They never turn him.
 
@@ -50,6 +50,29 @@ Chad says little, and says it calmly. Lines are written for the game, not quoted
 **Look, for the model:** perfect slicked-back hair that never moves, even after an explosion. A sculpted, oversized jawline. A great physique: broad shoulders, narrow waist, heavy forearms. Clean-shaven, thick eyebrows, one raised. Orange work vest, work gloves, a forklift licence on a lanyard. Toy proportions with simple, chunky planes, because the camera sees him from above: hair, shoulders and orange do the work, and the jaw pays off on the title screen and in the van.
 
 **Sculpt the type, not the man.** The photographer of the GigaChad pictures says he is a real person, whatever editing they had. Build Chad from the words above, not from those photos. Do not trace them or feed them to an image or 3D tool, do not copy the black-and-white poses, and do not use the name "GigaChad" or the song from the meme videos.
+
+## The other heroes
+
+Pick one on the title screen. Everyone plays the same missions, and the story is the same. Chad stays the face of it. In the fight and the ending, read the chosen hero wherever this page says Chad.
+
+| Hero | Who | Why immune | Look, for the model |
+| --- | --- | --- | --- |
+| **Dot**, 24, The Courier | Latina. Delivers packages all day for Parcel Panic, an invented company, and goes to community college at night | The disease needs five free minutes of her attention. She has a midterm, a shift and 140 stops | Teal uniform and cap, long dark ponytail, a parcel backpack, running shoes |
+| **John**, 28, The Night Shift | Southeast Asian. Night-shift tech support for a company he has never seen in daylight | Causes trend in the daytime. He was asleep. He has also muted every notification | Violet hoodie, big white headset, black hair, tired eyes, an energy drink. A small white help desk drone circles him |
+| **Roxy**, 27, The Champion | African American karate champion, undefeated | Nobody has ever talked her into anything. The disease bowed and left | White karate uniform with a pink belt and headband, natural hair in a high bun, athletic build |
+
+| **Aleika**, 30, The Sous Chef | Persian immigrant. Runs the line in a busy kitchen | She escaped a regime that told everyone what to think. She knows the first sign, and she is not doing that twice | White chef's jacket, red apron and neckerchief, tall chef's hat, dark hair tied back |
+| **Kevin**, 34, The Intern | Former army sergeant, then a college graduate, now an unpaid intern at a corporate firm | After twelve years of briefings, no message gets through | Blue office shirt, red tie, intern badge, old olive rucksack, perfect posture, close-cropped hair |
+
+- Dot: "You were not home. So I let myself in."
+- John: "Have you tried turning the apocalypse off and on again?"
+- Roxy: "I have a belt for this."
+- Aleika: "Behind you. Sharp." (a real kitchen call)
+- Kevin: "I have led forty people under fire. Today I am in charge of the stapler."
+
+**Jokes are about the job, never about ethnicity.** No accents played for laughs, no food or immigration jokes. All six are competent heroes.
+
+**Aleika's escape is serious, and never the punchline.** The game says "a regime" and does not name a country, religion, government or armed group. Her jokes come from the kitchen. Kevin's come from the office, never from his service, and he wears no real unit badges. Parcel Panic must not resemble a real delivery company's logo, uniform or colours.
 
 ## The villains
 

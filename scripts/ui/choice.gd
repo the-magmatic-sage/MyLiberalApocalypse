@@ -38,18 +38,18 @@ func _ready() -> void:
 func open(levels: Levels, offers: Array[Levels.Offer]) -> void:
 	_offers = offers
 	_age = 0.0
-	_title.text = "LEVEL %d: PICK YOUR GAINS" % (levels.level - levels.waiting + 1)
+	_title.text = "PICK YOUR GAINS" if levels.level == 1 else "LEVEL %d: PICK YOUR GAINS" % (levels.level - levels.waiting + 1)
 	_reroll.text = "R   Reroll (%d left)" % levels.rerolls
 	_reroll.visible = levels.rerolls > 0 and offers[0].id != ""
-	for card in _cards:
-		card.queue_free()
+	for old in _cards:
+		old.queue_free()
 	_cards.clear()
 	var left := -(CARD.x * offers.size() + GAP * (offers.size() - 1)) * 0.5
 	for i in offers.size():
-		var card := _card(i, offers[i])
-		Hud._place(_root, card, Vector2(0.5, 0.5), Rect2(Vector2(left + i * (CARD.x + GAP), -240), CARD))
-		card.pressed.connect(pick.bind(i))
-		_cards.append(card)
+		var button := _offer_card(i, offers[i])
+		Hud._place(_root, button, Vector2(0.5, 0.5), Rect2(Vector2(left + i * (CARD.x + GAP), -240), CARD))
+		button.pressed.connect(pick.bind(i))
+		_cards.append(button)
 	visible = true
 
 
@@ -77,10 +77,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_ask_reroll()
 	elif event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y:
 		_ask_reroll()
-	# No card starts focused, so mashing dodge (Space or A) cannot pick one.
-	if get_viewport().gui_get_focus_owner() == null:
+	focus_on_arrow(event, _cards)
+
+
+## No card starts focused, so mashing dodge (Space or A) cannot pick one.
+static func focus_on_arrow(event: InputEvent, cards: Array[Button]) -> void:
+	if cards[0].get_viewport().gui_get_focus_owner() == null:
 		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-			_cards[_cards.size() >> 1].grab_focus()
+			cards[0].grab_focus()
 
 
 func _ask_reroll() -> void:
@@ -88,10 +92,8 @@ func _ask_reroll() -> void:
 		reroll_asked.emit()
 
 
-func _card(index: int, offer: Levels.Offer) -> Button:
-	var card := Button.new()
-	var rarity: Dictionary = _rules["rarities"][offer.rarity]
-	var colour := Color(rarity["colour"] as String)
+static func card(colour: Color) -> Button:
+	var button := Button.new()
 	for look: String in ["normal", "hover", "pressed", "focus"]:
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color(0.13, 0.11, 0.22) if look == "normal" else Color(0.22, 0.19, 0.36)
@@ -99,28 +101,35 @@ func _card(index: int, offer: Levels.Offer) -> Button:
 		box.border_color = colour if look == "normal" else Color.WHITE
 		box.set_border_width_all(6)
 		box.set_corner_radius_all(18)
-		card.add_theme_stylebox_override(look, box)
-	if offer.id == "":
-		_line(card, 110, 46, "Deep Breath", Color.WHITE)
-		_line(card, 200, 40, "Heal %d" % int(_rules["fallback_heal"]), colour)
-		_line(card, 300, 26, "Nothing left to learn.", Color(0.8, 0.8, 0.9))
-	else:
-		var row: Dictionary = _rows[offer.id]
-		_line(card, 24, 30, rarity["name"], colour)
-		_line(card, 92, 42, row["name"], Color.WHITE)
-		_line(card, 180, 38, (row["effect"] as String) % roundi(offer.amount * 100.0), colour)
-		_line(card, 268, 26, row["joke"], Color(0.8, 0.8, 0.9))
-		_line(card, 356, 28, "NEW" if offer.next_level == 1 else "Level %d of %d" % [
-			offer.next_level, int(_rules["max_level"])], Color(0.6, 1.0, 0.65))
-	_line(card, 412, 34, str(index + 1), Color.WHITE)
-	return card
+		button.add_theme_stylebox_override(look, box)
+	return button
 
 
-func _line(card: Button, top: float, size: int, text: String, colour: Color) -> void:
+static func line(button: Button, width: float, top: float, size: int, text: String, colour: Color) -> void:
 	var label := Hud._label(size)
 	label.text = text
 	label.add_theme_color_override("font_color", colour)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.position = Vector2(20, top)
-	label.size = Vector2(CARD.x - 40, 50)
-	card.add_child(label)
+	label.size = Vector2(width - 40, 50)
+	button.add_child(label)
+
+
+func _offer_card(index: int, offer: Levels.Offer) -> Button:
+	var rarity: Dictionary = _rules["rarities"][offer.rarity]
+	var colour := Color(rarity["colour"] as String)
+	var button := card(colour)
+	if offer.id == "":
+		line(button, CARD.x, 110, 46, "Deep Breath", Color.WHITE)
+		line(button, CARD.x, 200, 40, "Heal %d" % int(_rules["fallback_heal"]), colour)
+		line(button, CARD.x, 300, 26, "Nothing left to learn.", Color(0.8, 0.8, 0.9))
+	else:
+		var row: Dictionary = _rows[offer.id]
+		line(button, CARD.x, 24, 30, rarity["name"], colour)
+		line(button, CARD.x, 92, 42, row["name"], Color.WHITE)
+		line(button, CARD.x, 180, 38, (row["effect"] as String) % roundi(offer.amount * 100.0), colour)
+		line(button, CARD.x, 268, 26, row["joke"], Color(0.8, 0.8, 0.9))
+		line(button, CARD.x, 356, 28, "NEW" if offer.next_level == 1 else "Level %d of %d" % [
+			offer.next_level, int(_rules["max_level"])], Color(0.6, 1.0, 0.65))
+	line(button, CARD.x, 412, 34, str(index + 1), Color.WHITE)
+	return button

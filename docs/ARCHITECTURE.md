@@ -6,10 +6,10 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
 | `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `shapes` (placeholder figures), `speed_meter` |
-| `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `boosts` (the one place stat bonuses add up) |
+| `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `help_bot` (John's drone), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
-| `scripts/ui/` | `hud`, `choice` (level-up cards) |
+| `scripts/ui/` | `hud`, `choice` (level-up cards), `roster` (character select) |
 | `shaders/` | `swarm` (hop and hit flash) |
 | `tests/` | `runner` and `test_*.gd` |
 | `graphify-out/` | Code map for `graphify query "..."`. Graphify cannot read GDScript, so `tools/map_code.py` builds it |
@@ -27,6 +27,10 @@ Elites and bosses will be normal scenes, at most 12 alive.
 ## Stat bonuses
 
 Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that uses a stat reads it through `boosts.raised()` or `boosts.lowered()`, which apply the cap from `data/boosts.json`. Never multiply a stat anywhere else.
+
+## Heroes
+
+One `Player` script for all. `become(id)` reads a row of `data/characters.json`: weapons, bonuses, and optional specials (`swing`, `bot`, `dodge_hit`, `meal`, `prepared`). A new hero is a new row plus a figure in `shapes.gd`.
 
 ## Rules
 

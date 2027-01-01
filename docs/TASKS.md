@@ -10,7 +10,8 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 - [x] Three causes, one test mission from title to ending
 - [ ] **Engelbert:** speed numbers from your laptop
 - [ ] Propane Launcher and Leaf Blower Flamer
-- [x] Brain Cells, levels, ten Gains (stat boosts)
+- [x] Brain Cells, levels, eleven Gains (stat boosts)
+- [x] Character select with all six heroes, as box figures
 - [ ] Four Bad Ideas, one fusion
 - [ ] Sounds: shots, hits, siren
 - [ ] **Gate:** in grey boxes, do you want another round?

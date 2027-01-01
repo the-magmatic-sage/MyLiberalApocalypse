@@ -6,11 +6,14 @@ signal died
 signal hurt
 signal shot(ends: PackedVector2Array)
 signal swung(hits: int)
+signal crit(at: Vector2, amount: float)
 
-const WEAPON_IDS: PackedStringArray = ["nail_gun", "boomstick"]
+const CRIT_DAMAGE := 2.0
 
 var swarm: Swarm
 var boosts := Boosts.new()
+var character: Dictionary = {}
+var bot: HelpBot
 var health := 100.0
 var aim := Vector2(0, 1)
 var invincible := false
@@ -23,19 +26,18 @@ var _stick_aim := false
 var _dodge_left := 0.0
 var _dodge_dir := Vector2.ZERO
 var _safe_for := 0.0
+var _dodge_pulse := 0.0
+var _figure: Node3D
 var _swing_windup := 0.0
 var _swing_wait := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
-	for id in WEAPON_IDS:
-		weapons.append(Weapon.new(id, boosts))
-	health = max_health()
+	become("chad")
 
 
 func _ready() -> void:
-	add_child(Shapes.chad())
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.45
@@ -43,6 +45,30 @@ func _ready() -> void:
 	collider.shape = capsule
 	collider.position.y = 0.9
 	add_child(collider)
+
+
+## Starts over as this character, without any Gains.
+func become(id: String) -> void:
+	character = Db.row("characters", id)
+	boosts.clear()
+	for stat: String in character["bonuses"]:
+		boosts.add(stat, float(character["bonuses"][stat]))
+	weapons.clear()
+	weapon_index = 0
+	for weapon_id: String in character["weapons"]:
+		weapons.append(Weapon.new(weapon_id, boosts))
+	health = max_health()
+	for old: Node in [_figure, bot]:
+		if old != null:
+			old.queue_free()
+	_figure = Shapes.hero(id)
+	add_child(_figure)
+	bot = null
+	if character.has("bot"):
+		bot = HelpBot.new(character["bot"])
+		bot.swarm = swarm
+		bot.boosts = boosts
+		add_child(bot)
 
 
 func weapon() -> Weapon:
@@ -78,6 +104,8 @@ func _physics_process(delta: float) -> void:
 	_update_aim()
 	_update_move(delta)
 	_update_swing(delta)
+	if bot != null:
+		bot.step(delta, flat())
 	if Input.is_action_just_pressed("swap_weapon"):
 		weapon_index = (weapon_index + 1) % weapons.size()
 	if Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and _dodge_left <= 0.0:
@@ -101,6 +129,7 @@ func start_dodge(direction: Vector2) -> bool:
 	var dodge: Dictionary = _stats["dodge"]
 	_dodge_dir = direction.normalized()
 	_dodge_left = float(dodge["time"])
+	_dodge_pulse = 0.0
 	dodge_wait = boosts.lowered(float(dodge["recovery"]), "dodge_recovery")
 	_safe_for = maxf(_safe_for, float(dodge["invulnerable"]))
 	return true
@@ -117,11 +146,30 @@ func _update_move(delta: float) -> void:
 		var share := minf(1.0, _dodge_left / delta)
 		flat_velocity = _dodge_dir * float(dodge["distance"]) / float(dodge["time"]) * share
 		_dodge_left -= delta
+		_hit_while_dodging(delta)
 	elif _swing_windup > 0.0:
 		flat_velocity *= 0.35
 	velocity = Vector3(flat_velocity.x, 0.0, flat_velocity.y)
 	move_and_slide()
 	rotation.y = atan2(aim.x, aim.y)
+
+
+func _hit_while_dodging(delta: float) -> void:
+	if not character.has("dodge_hit"):
+		return
+	_dodge_pulse -= delta
+	if _dodge_pulse > 0.0:
+		return
+	var row: Dictionary = character["dodge_hit"]
+	_dodge_pulse = float(_stats["dodge"]["time"]) / float(row["pulses"])
+	swarm.damage_arc(flat(), _dodge_dir, 360.0, boosts.raised(float(row["radius"]), "area"),
+		_rolled(float(row["damage"])), float(row["knockback"]))
+
+
+## Damage after boosts, doubled on a critical hit.
+func _rolled(base: float) -> float:
+	var amount := boosts.raised(base, "damage")
+	return amount * CRIT_DAMAGE if _rng.randf() < boosts.bonus("crit") else amount
 
 
 func _update_aim() -> void:
@@ -150,7 +198,7 @@ func _update_swing(delta: float) -> void:
 		if _swing_windup <= 0.0:
 			_swing_wait = float(swing["recovery"])
 			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
-				boosts.raised(float(swing["range"]), "area"), boosts.raised(float(swing["damage"]), "damage"), float(swing["knockback"])))
+				boosts.raised(float(swing["range"]), "area"), _rolled(float(swing["damage"]) * float(character.get("swing", 1.0))), float(swing["knockback"])))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
 		_swing_windup = float(swing["windup"])
 
@@ -161,6 +209,10 @@ func _fire() -> void:
 	var ends := PackedVector2Array()
 	for i in int(stats["pellets"]):
 		var direction := aim.rotated(_rng.randf_range(-half, half))
-		ends.append(swarm.damage_ray(flat(), direction, float(stats["range"]),
-			boosts.raised(float(stats["damage"]), "damage"), float(stats["knockback"]), int(stats["pierce"])))
+		var amount := _rolled(float(stats["damage"]))
+		var end := swarm.damage_ray(flat(), direction, float(stats["range"]),
+			amount, float(stats["knockback"]), int(stats["pierce"]))
+		ends.append(end)
+		if swarm.last_hits > 0 and amount > boosts.raised(float(stats["damage"]), "damage"):
+			crit.emit(end, amount)
 	shot.emit(ends)

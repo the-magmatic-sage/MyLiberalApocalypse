@@ -18,14 +18,17 @@ var rerolls := 0
 var owned: Dictionary[String, int] = {}
 
 var _boosts: Boosts
+## Stats this character is offered twice as often.
+var _favours: Array
 var _rules: Dictionary = Db.table("boosts")["rules"]
 var _rows: Dictionary = Db.table("boosts")["boosts"]
 var _xp: Dictionary = Db.table("player")["xp"]
 var _rng := RandomNumberGenerator.new()
 
 
-func _init(boosts: Boosts, seed_value := 0) -> void:
+func _init(boosts: Boosts, seed_value := 0, favours: Array = []) -> void:
 	_boosts = boosts
+	_favours = favours
 	rerolls = int(_rules["rerolls"])
 	if seed_value != 0:
 		_rng.seed = seed_value
@@ -52,7 +55,7 @@ func offers() -> Array[Offer]:
 	var result: Array[Offer] = []
 	while not ids.is_empty() and result.size() < int(_rules["choices"]):
 		var offer := Offer.new()
-		offer.id = ids.pop_at(_rng.randi_range(0, ids.size() - 1))
+		offer.id = ids.pop_at(_pick(ids))
 		offer.rarity = _roll_rarity()
 		offer.amount = float(_rows[offer.id]["per_level"]) * float(_rules["rarities"][offer.rarity]["power"])
 		offer.next_level = owned.get(offer.id, 0) + 1
@@ -75,6 +78,13 @@ func take(offer: Offer) -> void:
 		return
 	owned[offer.id] = offer.next_level
 	_boosts.add(_rows[offer.id]["stat"], offer.amount)
+
+
+func _pick(ids: Array[String]) -> int:
+	var weights := PackedFloat32Array()
+	for id in ids:
+		weights.append(2.0 if _favours.has(_rows[id]["stat"]) else 1.0)
+	return _rng.rand_weighted(weights)
 
 
 ## Luck makes the better rarities more likely.
