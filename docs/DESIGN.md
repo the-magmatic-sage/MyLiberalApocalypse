@@ -6,7 +6,7 @@ Source: Engelbert's design, posted in the project chat on January 1, 2027, with 
 
 In 2040 a secret society of global elites released Mad Cause Disease to build a New World Order. They tested it on the Free Thinkers, proud independent minds who always arrive at the approved opinion. Every bite makes another one, and the horde obeys whatever cause it is told to. The elites cannot agree on one, so the cause changes every minute.
 
-It is 2045. You are Chad: 150 IQ, jaw like a loading dock, and he drives a forklift by choice. Sheer will and Stoicism make him immune: the disease starts an argument in his head and loses. Drive a stolen camper van across the city, mow down the mob, collect absurd loot and cancel the apocalypse. Full story: `docs/LORE.md`.
+It is 2045. You are Chad: 150 IQ, jaw like a loading dock, and he drives a forklift by choice. Sheer will and Stoicism make him immune: the disease starts an argument in his head and loses. Drive a stolen camper van from Texas to New York over one long weekend, mow down the mob, collect absurd loot and cancel the apocalypse. Full story: `docs/LORE.md`.
 
 - Single-player, top-down 3D horde looter shooter
 - Look: a bootleg action-figure set from a late-night toy commercial
@@ -222,10 +222,26 @@ Each boss has its own arena, clear warnings, a name card and a health bar with p
 - **Mission 2, Unlearning University (12 min, night):** a long quad with a library, canteen and lecture hall, and shortcuts that open. Carry a stolen brain scanner to three buildings: no shooting while carrying, but it can be thrown. Teaches Fact Checkers and Lantern Bearers. The Occupation's two Protesters buff each other when close and fight when lured into one barricade.
   - **Professor Tenure:** controls up to 12 students at once, shown by violet spiral eyes. _Pop Quiz:_ they line up on a red line for 1 s, then charge along it. _Group Project:_ they form a wall around a chalkboard for 4 s, and only one of them does any work. Each smashed board frees a third of them. With none left he stares into Chad's mind, meets 150 IQ and total calm, loses the debate and is stunned for 10 s. Then the boards return. He never takes control away from the player.
 - **Mission 3, Influencer Hills (11 min, neon):** terraces up to a mansion, then a live studio with a moving stage. Smash four ring-light towers while an audience meter votes on hazards. Teaches Doomposters. The Industry Plant Streamer is a huge bearded man with a tiny head who grows out of a corporate flowerpot. First come his four vampire-like fan club leaders, then his cyborg dog, then him. Full design: `docs/bosses/industry-plant-streamer.md`.
-- **Mission 4, Premium Plaza (14 min, dawn):** a flooded financial district. Three rooftops linked by cranes, ending at a golden superyacht wedged in a skyscraper. Cut three anchor chains while the Current Thing changes every 40 seconds.
+- **Mission 4, Premium Plaza (14 min, dawn):** a flooded financial district. Three rooftops linked by cranes, ending on a golden superyacht that floats in the flooded plaza, moored to the rooftops. Cut its three anchor chains while the Current Thing changes every 40 seconds.
   - **Chip Premium III:** a 97-year-old tycoon in a captain's hat who sponsored the outbreak, bought its naming rights and sells the cure as a subscription. There is no cure. _Free Trial:_ he fires invoices from a hovering deck chair. Losing, he takes his own Premium dose without reading the side effects, and over 6 s mutates into a huge lizard zombie, still in the hat. _Your Trial Has Expired:_ he fights with his tail; signs lock dodge, then heavy swing. Pay with floor coins or break the sign.
   - **The New World Odor:** the Steering Committee, the secret society behind it all, fused into one colossal eldritch horror in torn ceremonial robes, with an eye in a pyramid on its chest. Its heads are The Chair, The Vice Chair and The Other Chair. It wants to rule the world and has never finished a meeting. Its stink carries whatever the heads argue about, and that argument is the Current Thing. _Opening Remarks:_ the loudest head's cause takes effect. _Any Other Business:_ two causes at once; lure two heads into the same spot to stun the body for 5 s. _Motion to Devour:_ the deck tilts; ring three bells to open its mouth, then fire everything.
 - **Ending:** sunrise. The signal dies, and the horde goes quiet and asks where its shoes are. The van drives off. The radio announces a new Current Thing. Chad turns it off.
+
+### The route
+
+One long weekend, Texas to New York. Each stop keeps its own light, so a viewer can tell them apart at a glance.
+
+| Stop | Where | When |
+| --- | --- | --- |
+| The Warehouse | Texas | Friday afternoon |
+| Pleasant Acres | Texas | Friday sunset |
+| Unlearning University | Tennessee | Saturday night |
+| Influencer Hills | New Jersey cliffs, with New York across the river | Sunday night |
+| Premium Plaza, the Committee's headquarters | New York | Monday dawn |
+
+- Every building, brand, sign and skyline is invented. No real landmarks.
+- **New York:** no matching pair of towers, no damaged towers, and nothing stuck in or flying into a building. Those recall a real attack.
+- **The university:** no clock tower, and it is not in Texas. Both recall a real shooting.
 
 | Part | First run (min) | Fastest run (min) |
 | --- | --- | --- |
@@ -268,3 +284,4 @@ Each drops one Goated or Cursed item. Neither is needed to finish the game, so b
 | 2027-01-01 | The story no longer says the elites targeted liberals. The first victims, and the horde, are called Free Thinkers. "Liberal" stays in the title only | Engelbert asked for innuendo instead; the name is proposed by Claude |
 | 2027-01-01 | The Apology Tour is cut to save about 1.5 days. The last of the streamer's four mini-bosses drops the Apology Cannon. Mission 3 is about one minute shorter | Engelbert |
 | 2027-01-01 | Ten boss fights in total: eight in the story, and two in Overtime made from existing parts | Engelbert asked for ten for replayability; the two bosses are proposed by Claude |
+| 2027-01-01 | The game runs from Texas to New York over one long weekend, instead of across one city. The superyacht floats in the flooded plaza instead of being wedged in a skyscraper | Engelbert suggested Texas and a New York headquarters, and approved the route; the two middle stops, the weekend and the yacht are proposed by Claude |
