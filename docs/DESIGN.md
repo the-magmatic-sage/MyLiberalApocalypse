@@ -8,7 +8,7 @@ It is 2045. A virus makes people obey whatever cause is trending, and the cause 
 
 - Single-player, top-down 3D horde looter shooter
 - Look: a bootleg action-figure set from a late-night toy commercial
-- Length: about 55 minutes for a first run, never under 35
+- Length: about 56 minutes for a first run, never under 35
 - Audience: Asmongold's viewers, who vote on a trailer first and a game second
 
 Pillars, in order:
@@ -155,16 +155,16 @@ Hold the button, enter a direction code, throw a beacon.
 | Professor Tenure | Mini | Mission 2 | Immune until three chalkboards are smashed, then open for 10 s | Expired Coupon |
 | The Occupation | Major | Mission 2 | Twin Protesters. Lure them into fighting each other | Cursed Participation Medal |
 | The Apology Tour | Mini | Mission 3 | Fakes dying twice, apologises, then attacks | Apology Cannon |
-| KingReact | Major | Mission 3 | Replays your last attack. Starve him of content | Cursed Gamer Chair |
+| Industry Plant Streamer | Major, 3 phases | Mission 3 | Replays your last attack. Starve him of content and he wilts | Cursed Gamer Chair |
 | Chip Premium III | Major | Mission 4 | Corporate lizard who charges you for dodging | Cursed Energy Drink |
 | The New World Odor | Final | Mission 4 | Three-headed alien arguing over causes | Odor Eater |
 
-Each boss has its own arena, clear warnings, a name card and a health bar with phase marks. The first kill always drops its item; repeats have a 25% chance. Minis last 60 to 90 seconds, majors 2 minutes, the final boss 3 to 4. All use shared attack shapes plus one special rule each.
+Each boss has its own arena, clear warnings, a name card and a health bar with phase marks. The first kill always drops its item; repeats have a 25% chance. Minis last 60 to 90 seconds, majors 2 minutes, the Industry Plant Streamer 3, the final boss 3 to 4. All use shared attack shapes plus one special rule each.
 
 - **Prologue, The Warehouse (4 min):** learn to move, shoot, swing and dodge. Ends with driving a forklift through the wall. The first Current Thing plays as a joke before it matters.
 - **Mission 1, Pleasant Acres (11 min, dusk):** a gated suburb. Ring road around a pond, six back gardens. Destroy three inflatable lawn mascots that broadcast the cause. Teaches loot, Bad Ideas, Petitioners, Hall Monitors. The Board is three zombies fused into one committee table; raised hands show the coming attack, and ties stun them.
 - **Mission 2, Unlearning University (12 min, night):** a long quad with a library, canteen and lecture hall, and shortcuts that open. Carry a stolen brain scanner to three buildings: no shooting while carrying, but it can be thrown. Teaches Fact Checkers and Lantern Bearers. The Occupation's two Protesters buff each other when close and fight when lured into one barricade.
-- **Mission 3, Influencer Hills (11 min, neon):** terraces up to a mansion, then a live studio with a moving stage. Smash four ring-light towers while an audience meter votes on hazards. Teaches Doomposters. KingReact is a fictional streamer in a goblin mask and bathrobe who copies your last attack five seconds later; his shock collar zaps him when the audience gets bored.
+- **Mission 3, Influencer Hills (12 min, neon):** terraces up to a mansion, then a live studio with a moving stage. Smash four ring-light towers while an audience meter votes on hazards. Teaches Doomposters. The Industry Plant Streamer is a huge bearded man with a tiny head who grows out of a corporate flowerpot. First come his four vampire-like fan club leaders, then his cyborg dog, then him. Full design: `docs/bosses/industry-plant-streamer.md`.
 - **Mission 4, Premium Plaza (14 min, dawn):** a flooded financial district. Three rooftops linked by cranes, ending at a golden superyacht wedged in a skyscraper. Cut three anchor chains while the Current Thing changes every 40 seconds.
   - **Chip Premium III:** a 97-year-old corporate lizard in a captain's hat who bought the naming rights to the apocalypse. He did not start the outbreak; he just charges for it. _Free Trial:_ fires invoices from a hovering deck chair. _Your Trial Has Expired:_ sheds his suit and fights with his tail; signs lock dodge, then heavy swing. Pay with floor coins or break the sign.
   - **The New World Odor:** a colossal three-headed zombie alien that crash-landed years ago. Its stink spreads whatever its heads argue about, and that argument is the Current Thing. _Opening Remarks:_ the loudest head's cause takes effect. _Any Other Business:_ two causes at once; lure two heads into the same spot to stun the body for 5 s. _Motion to Devour:_ the deck tilts; ring three bells to open its mouth, then fire everything.
@@ -175,10 +175,10 @@ Each boss has its own arena, clear warnings, a name card and a health bar with p
 | Prologue | 4 | 2 |
 | Mission 1 | 11 | 7 |
 | Mission 2 | 12 | 8 |
-| Mission 3 | 11 | 7 |
+| Mission 3 | 12 | 7 |
 | Mission 4 | 14 | 10 |
 | Van stops | 3 | 1 |
-| **Total** | **55** | **35** |
+| **Total** | **56** | **35** |
 
 Timed holds and objective phases set the floor. Check both columns by playing. If a fast run is under 32 minutes, lengthen holds.
 
@@ -189,3 +189,4 @@ After the credits, if time allows, unlock Overtime: same missions, more zombies,
 | Date | Change | By |
 | --- | --- | --- |
 | 2027-01-01 | Causes were "invented nonsense, never a real cause". They may now closely parody real slogans and movements: "close to life but still satire" | Engelbert |
+| 2027-01-01 | KingReact is replaced by the Industry Plant Streamer, a three-phase boss with an all-invented cast: four mini-bosses, a cyborg dog, and a buff bearded man with a tiny head. The shock collar, goblin mask and bathrobe are gone. Mission 3 is one minute longer | Engelbert asked for the boss and title; details proposed by Claude |

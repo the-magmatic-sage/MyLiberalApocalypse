@@ -27,7 +27,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 - [ ] The Protester, remaining enemies, causes, Bad Ideas and call-ins
 - [ ] Unlearning University, Professor Tenure, The Occupation
-- [ ] Influencer Hills, The Apology Tour, KingReact
+- [ ] Influencer Hills, The Apology Tour, Industry Plant Streamer (phase 3 first, then 1, then 2)
 
 ## M4: the end (January 19 to 21)
 
