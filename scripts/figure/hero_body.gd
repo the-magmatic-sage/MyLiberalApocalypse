@@ -49,6 +49,7 @@ var _push := Vector3.ZERO
 ## Turns a hand from its rest pose to pointing forward, so a gun can say where the knuckles go.
 var _hands: Dictionary[String, Basis] = {}
 var _rest: Dictionary[String, Transform3D] = {}
+var look: HeroLook
 
 
 func _ready() -> void:
@@ -76,6 +77,9 @@ func _ready() -> void:
 	arm(Melee.new(melee.id if melee else "hammer"))
 	ik = FullBodyIK.attach(skeleton)
 	ik.posing.connect(_pose)
+	skeleton.add_child(ForearmTwist.new())
+	look = HeroLook.new(skeleton, load(model.trim_suffix(".glb") + "_surface.png"))
+	add_child(HeroCloth.new(skeleton))
 
 
 func _holder(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:

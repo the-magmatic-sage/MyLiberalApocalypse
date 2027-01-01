@@ -56,7 +56,11 @@ class Sculpt:
     def d(s,p): return s.all(p).min(0)
     def nrm(s,p,e=.0025):
         o=[s.d(p+e*V(*k))[:,None]*V(*k) for k in((1,-1,-1),(-1,-1,1),(-1,1,-1),(1,1,1))]; n=sum(o); return n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-9)
-def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.):
+def thin(S,p,n):
+    """How easily light gets through the sculpt at p: 0 for a chest, near 1 for an ear."""
+    return sum(w*np.clip((h+S.d(p-n*h))/h,0,1) for h,w in((.014,.5),(.026,.3),(.045,.2)))
+def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.,focus=None,surface=None):
+    # focus stretches the parts that deserve more texels; surface(p,group) gives the third picture, see make_chad.py
     import xatlas,fast_simplification,trimesh
     from skimage.measure import marching_cubes
     from PIL import Image
@@ -64,12 +68,15 @@ def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.):
     ax=[np.arange(lo[i],hi[i],step,dtype=np.float32) for i in range(3)]; sh=[len(a) for a in ax]
     P=np.stack(np.meshgrid(*ax,indexing='ij'),-1).reshape(-1,3); D=np.concatenate([S.d(c) for c in np.array_split(P,12)]).reshape(sh)
     v,f,_,_=marching_cubes(D,0,spacing=(step,)*3); v=v+V(*lo); f=f[:,::-1]
-    hv,hf=v,f; v,f=fast_simplification.simplify(v.astype(np.float32),f.astype(np.int32),target_count=tris,agg=4)
+    hv,hf=v,f; v,f=fast_simplification.simplify((v if focus is None else focus(v)).astype(np.float32),f.astype(np.int32),target_count=tris,agg=4)
+    if focus:
+        w=v.copy()
+        for _ in range(200): v=w-(focus(v)-v)   # undo the stretch: the parts in focus keep more triangles
     for _ in range(3): v=v-(S.d(v.astype(np.float32))[:,None]*S.nrm(v.astype(np.float32),.006))*.7   # pull back onto the sculpt
     v=v.astype(np.float32); n=S.nrm(v,.01)
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
     if (fn*n[f[:,0]]).sum()<0: f=f[:,::-1]
-    vm,idx,uv=xatlas.parametrize(v,f.astype(np.uint32)); v,n=v[vm],n[vm]; f=idx.astype(np.int64)
+    vm,idx,uv=xatlas.parametrize(v if focus is None else focus(v).astype(np.float32),f.astype(np.uint32)); v,n=v[vm],n[vm]; f=idx.astype(np.int64)
     # rasterise the chart layout so every texel knows its point on the surface
     T=tex; pos=np.zeros((T,T,3),np.float32); nn=np.zeros((T,T,3),np.float32); tt=np.zeros((T,T,3),np.float32); mask=np.zeros((T,T),bool); uvp=uv*(T-1)
     tan=np.zeros_like(v)
@@ -110,4 +117,5 @@ def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.):
     mr=np.stack([np.ones(len(p)),ro,np.zeros(len(p))],1)
     mat=trimesh.visual.material.PBRMaterial(baseColorTexture=im(col,0),normalTexture=im(tn*V(1,1,1)*.5+.5,0),metallicRoughnessTexture=im(mr,0).resize((T//4,T//4)),emissiveTexture=im(em,0) if em.any() else None,emissiveFactor=[1,1,1] if em.any() else None,metallicFactor=0.,roughnessFactor=1.)
     me=trimesh.Trimesh(v*scale,f,vertex_normals=n,visual=trimesh.visual.TextureVisuals(uv=uv2,material=mat),process=False); me.export(out)
+    if surface: im(surface(S,p,sn,gi,ro),0).save(out+'.png')
     print(out.split('/')[-1],'sculpt',len(hf),'-> game',len(f),'tris',T,'px',flush=True)

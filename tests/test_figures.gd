@@ -80,3 +80,42 @@ func test_every_hero_is_right_handed(t: Node) -> void:
 			var hands := player.body.ik.targets
 			t.check(hands["RightHand"].position.z < hands["LeftHand"].position.z, "%s should have the right hand on the trigger" % id)
 	player.queue_free()
+
+
+func test_wrist_twist_is_shared_with_the_forearm(t: Node) -> void:
+	var half := ForearmTwist.roll(Quaternion(Vector3.UP, 1.2) * Quaternion(Vector3.RIGHT, 0.4), Vector3.UP)
+	t.check(absf(half.get_angle() - 1.2) < 0.15, "a roll of 1.2 should be read as %.2f" % half.get_angle())
+	var body := HeroBody.new()
+	t.add_child(body)
+	var skeleton := body.ik.skeleton
+	var shared := [0.0]
+	skeleton.skeleton_updated.connect(func() -> void:
+		shared[0] = skeleton.get_bone_pose_rotation(skeleton.find_bone("LeftLowerArmTwist")).get_angle())
+	for i in 5:
+		await t.get_tree().process_frame
+	for side: String in ["Left", "Right"]:
+		t.check(skeleton.find_bone(side + "LowerArmTwist") >= 0, "%s forearm has no twist bone" % side)
+	t.check(shared[0] > 0.1, "the forearm should share the turn of the hand, got %.2f" % shared[0])
+	body.queue_free()
+
+
+func test_cloth_stays_outside_the_body(t: Node) -> void:
+	var body := HeroBody.new()
+	t.add_child(body)
+	var cloth: HeroCloth = body.get_children().filter(func(node: Node) -> bool: return node is HeroCloth)[0]
+	var worst := 0.0
+	for i in 150:
+		body.velocity = Vector2.from_angle(i * 0.05) * 5.5
+		body.position += Vector3(body.velocity.x, 0, body.velocity.y) / 60.0
+		body.rotation.y = sin(i * 0.2)
+		if i == 100:
+			body.position.x += 30.0  # A jump must not leave the cloth behind.
+		await t.get_tree().process_frame
+		worst = maxf(worst, cloth.deepest())
+	t.check(worst < 0.005, "cloth went %.3f m into his body" % worst)
+	var far := 0.0
+	for point in cloth._now:
+		t.check(point.is_finite(), "a cloth point is lost")
+		far = maxf(far, point.distance_to(body.global_position))
+	t.check(far < 1.6, "the cloth reaches %.2f m from him" % far)
+	body.queue_free()

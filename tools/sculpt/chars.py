@@ -126,6 +126,26 @@ def point_hand(w,d,up,sc=1.3,fist=False,right=False):
         if i==0 and not fist: o+=[cone(b,b+d*.065*sc,.0165*sc,.0155*sc),cone(b+d*.065*sc,b+d*.125*sc,.0155*sc,.0125*sc)]
         else: o+=[cone(b,b+d*.028*sc-u*.012*sc,.0165*sc,.0155*sc),cone(b+d*.028*sc-u*.012*sc,b+d*.006*sc-u*.042*sc,.0155*sc,.013*sc)]
     t=w+d*.03*sc-s*.036*sc; o+=[cone(t,t+d*.03*sc-s*.05*sc,.018*sc,.0145*sc)]; return o
+def polyline(p,pts,w,seed=0):
+    """Distance to a wandering line, as a soft 0 to 1 tube of half-width w."""
+    q=p+(np.stack([noise(p,22,seed+i) for i in range(3)],1)-.5)*.022; d=np.full(len(p),9.)
+    for a,b in zip(pts[:-1],pts[1:]):
+        a,b=V(*a),V(*b); h=np.clip((q-a)@(b-a)/((b-a)@(b-a)),0,1); d=np.minimum(d,np.linalg.norm(q-a-h[:,None]*(b-a),axis=1))
+    return d
+def arm_veins(p):
+    """Veins under the skin of both arms in the rest pose: down the biceps, across the elbow, branching to the knuckles."""
+    m=np.where(p[:,:1]<0,-1,1); q=(p*np.concatenate([m,np.ones((len(p),2))],1)).astype(np.float32); o=np.zeros(len(p))
+    a,b,c=V(.285,1.50,0),V(.50,1.25,-.01),V(.72,.98,.05); u=(b-a)/np.linalg.norm(b-a); f=(c-b)/np.linalg.norm(c-b); front=V(0,0,1)
+    for base,ax,length,lines in((a,u,np.linalg.norm(b-a),[(.15,1.0,[1.5,1.25,1.0],.0042),(.45,1.0,[2.3,2.0,1.9],.003)]),(b,f,np.linalg.norm(c-b),[(0,1.25,[1.0,1.5,1.2,.9],.0042),(0,.95,[1.9,2.5,2.2],.0034),(.3,1.3,[1.4,.4,.2],.003),(.45,1.3,[1.2,1.9,1.7],.0028)])):
+        side=np.cross(ax,front); side/=np.linalg.norm(side); fr=np.cross(side,ax); r=q-base; t=r@ax/length; x,y=r@side,r@fr; rad=np.hypot(x,y); ph=np.arctan2(y,x)
+        for k,(t0,t1,an,w) in enumerate(lines):
+            go=np.interp(t,np.linspace(t0,t1,len(an)),an)+.5*(noise(q,26,k+3)-.5); d=np.abs(np.angle(np.exp(1j*(ph-go))))*rad
+            o=np.maximum(o,np.exp(-(d/w)**2)*np.clip((t-t0)*9+.15,0,1)*np.clip((t1-t)*9+.15,0,1))
+    return o
+def head_veins(p,H):
+    """One at each temple and two down the neck."""
+    x,y,z=H; q=p.copy(); q[:,0]=x+abs(q[:,0]-x); k=lambda a,b,c:(x+a,y+b,z+c)
+    d=np.minimum(polyline(q,[k(.07,.05,.08),k(.088,.075,.05),k(.085,.1,.03)],0,1),polyline(q,[k(.062,-.13,.02),k(.075,-.18,.01),k(.07,-.24,.02)],0,4)); return np.exp(-(d/.0032)**2)*.8
 def chad(pose='gun'):
     S,H,A=human(sk='d79b73',top='a4a79f',pants='3f5273',shoes='7d5634',arms=pose,sleeve=False,wide=1.28,bulk=1.4,zombie=False,eye='efe7d8',glow=0.); x,y,z=H
     S.g=[i for i in S.g if i['name'] not in('skin','eyes')]; y+=.045; H=(x,y,z); hero_face(S,H,'d79b73')
@@ -134,6 +154,11 @@ def chad(pose='gun'):
     if pose=='rest':        # arms out and loose fists, so a skeleton can take them anywhere
         half=len(hh['prims'])//2; hh['prims']=[q for k,(a,b,c) in enumerate(A) for q in hh['prims'][k*half:k*half+4]+point_hand(c,V(*c)-V(*b),(0,1,0),1.45,True,k==1)]
     hh['prims']+=[ell((m*.3,1.475,.0),(.1,.1,.1)) for m in(1,-1)]
+    if pose=='rest':
+        for m in(1,-1): hh['prims']+=[ell((m*.335,1.455,.012),(.082,.09,.08),(0,0,m*40)),ell((m*.41,1.33,-.052),(.05,.105,.045),(0,0,m*41)),ell((m*.545,1.215,.028),(.043,.095,.04),(0,0,m*41)),ell((m*.56,1.165,-.035),(.04,.085,.038),(0,0,m*41))]   # shoulder, triceps, two forearm muscles
+        hh['disp']=lambda p:-.0024*arm_veins(p)-.0011*noise(p,70,4); sk=[i for i in S.g if i['name']=='skin'][0]; sk['disp']=lambda p:-.0016*head_veins(p,H)-.0006*noise(p,120,6)
+        for g,back in(('eyes',.0035),('pupils',.004)):    # room for the real eyes in hero_look.gd
+            e=[i for i in S.g if i['name']==g][0]; e['prims']=[(lambda f:lambda p:f(p+V(0,0,back)))(f) for f in e['prims']]
     top['disp']=lambda p:np.where((p[:,2]>.03)&(p[:,1]<1.34)&(p[:,1]>1.0),.013*np.exp(-(p[:,0]/.012)**2)+.011*sum(np.exp(-((p[:,1]-v)/.011)**2) for v in(1.07,1.15,1.23))*(abs(p[:,0])<.1),0)+np.where(p[:,2]>.05,.016*np.exp(-((p[:,0]/.013)**2))*(p[:,1]>1.33),0)-.003*noise(p,16,2)
     if pose=='point':
         a,b,c=A[1]; half=(len(hh['prims'])-2)//2; hh['prims'][half+4:2*half]=point_hand(c,(.42,.16,1),(-1,.0,.42),1.5,right=True)
