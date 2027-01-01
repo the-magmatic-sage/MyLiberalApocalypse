@@ -5,6 +5,7 @@ extends Node3D
 enum State { TITLE, ROSTER, PLAY, CHOICE, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
+const FALL_TIME := 1.1
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
 const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge\nR skill   F swap weapon\nT speed test\n\nClick to choose your hero"
 
@@ -233,6 +234,13 @@ func _on_swung(hits: int) -> void:
 
 
 func _on_died() -> void:
+	# Let the fall be seen before the card covers it.
+	state = State.DEAD
+	_card_age = -FALL_TIME
+	player.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	await get_tree().create_timer(FALL_TIME).timeout
+	if state != State.DEAD:
+		return
 	_show_card(State.DEAD, "%s HAS BEEN REASONED WITH\n\n%d zombies popped     %d citizens saved\n\nClick to try again" % [(player.character["name"] as String).to_upper(), kills, citizens.saved_count])
 
 

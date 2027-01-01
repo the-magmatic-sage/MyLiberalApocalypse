@@ -133,6 +133,17 @@ func test_every_felled_zombie_pops_once(t: Node) -> void:
 	swarm.queue_free()
 
 
+func test_citizens_do_not_take_the_zombies_material(t: Node) -> void:
+	var swarm := Swarm.new()
+	t.add_child(swarm)
+	t.add_child(Citizens.new(swarm))
+	var view: SwarmView = swarm.find_children("*", "SwarmView", true, false)[0]
+	var paint: ShaderMaterial = view.multimesh.mesh.surface_get_material(0)
+	t.check(paint.get_shader_parameter("falls") != null, "without the picture of falls, knocked-out zombies are crushed flat")
+	t.get_child(-1).queue_free()
+	swarm.queue_free()
+
+
 func test_chad_falls_over(t: Node) -> void:
 	var body := HeroBody.new()
 	t.add_child(body)
