@@ -164,7 +164,11 @@ func _call_vote() -> void:
 func _count_votes(hero: Vector2) -> void:
 	var counts: Dictionary[String, int] = {}
 	for seat in standing():
-		counts[seat.vote] = counts.get(seat.vote, 0) + 1
+		if seat.vote != "":  # A seat that came back during the vote has none.
+			counts[seat.vote] = counts.get(seat.vote, 0) + 1
+	if counts.is_empty():
+		_rest()
+		return
 	var most: int = counts.values().max()
 	var leaders := counts.keys().filter(func(id: String) -> bool: return counts[id] == most)
 	if leaders.size() > 1:

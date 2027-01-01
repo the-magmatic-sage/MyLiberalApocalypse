@@ -98,6 +98,22 @@ func test_broken_seats_stun_the_board(t: Node) -> void:
 	await _end(t, game)
 
 
+func test_a_seat_that_returns_during_a_vote_does_not_count(t: Node) -> void:
+	var board := Board.new()
+	board.warnings = Warnings.new()
+	board._call_vote()
+	for seat in board.seats:
+		seat.vote = "slam"
+	board.seats[1].vote = ""
+	board._count_votes(Vector2.ZERO)
+	t.check(board.motion == "slam", "the empty vote should be left out")
+	board.seats.map(func(seat: Board.Seat) -> void: seat.vote = "")
+	board._count_votes(Vector2.ZERO)
+	t.check(board.move == Board.Move.PAUSE, "with no votes at all they should start again")
+	board.warnings.free()
+	board.free()
+
+
 func test_death_goes_back_to_the_checkpoint(t: Node) -> void:
 	var game := await _game(t)
 	game.levels.add_cells(200)

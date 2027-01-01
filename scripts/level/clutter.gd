@@ -1,0 +1,38 @@
+class_name Clutter
+## Where the props of each place stand: [prop, x, z, degrees, height off the ground].
+## Nothing solid goes inside a boss arena, on the last stand or next to a mascot. tests/test_props.gd checks it.
+
+const PLACES := {
+	"pleasant_acres": [
+		# Chad's planning corner, beside the gate where the mission starts.
+		["spool", -7.0, 42.6, 20], ["map_board", -7.0, 42.6, 12, 0.765], ["oil_drum", -8.5, 43.6, 15], ["journal", -8.5, 43.6, 25, 1.1],
+		["keg", -5.6, 43.7, 0], ["compass", -5.6, 43.65, -20, 0.965], ["first_aid", -6.9, 44.2, -12], ["carton", -8.9, 42.0, 35],
+		["bucket", -5.4, 42.3, 60], ["bottles", -7.9, 41.3, 10],
+		# The gate road.
+		["jersey", -6.2, 50.6, 82], ["jersey", 5.4, 51.0, -84], ["cone", -4.7, 47.4, 0], ["cone", 4.7, 42.6, 40], ["cone", -4.8, 36.2, 80],
+		["traffic_drum", 8.6, 39.4, 0], ["traffic_drum", 8.4, 32.4, 50], ["traffic_drum", -8.5, 32.6, 20], ["crossing_sign", 10.3, 42.2, -8],
+		# Half-closed ring road. Every block leaves a lane open.
+		["barricade", -28.7, -12.0, 4], ["cone", -26.9, -11.6, 0], ["cone", -26.6, -13.2, 70], ["barricade", -28.6, 15.2, -6], ["traffic_drum", -26.8, 15.6, 0],
+		["rails", 28.7, 14.0, -4], ["cone", 26.9, 14.4, 30], ["barricade", 28.7, -9.4, 5], ["cone", 26.8, -9.0, 0],
+		["jersey", -14.0, 28.7, 3], ["water_barrier", -11.6, 28.6, -5], ["cone", -10.1, 27.6, 0], ["water_barrier", 13.2, 28.7, 4], ["jersey", 15.4, 28.6, -3],
+		["sheet_fence", 11.5, -25.3, 3], ["sheet_fence", 14.0, -25.1, -5], ["traffic_drum", 9.7, -25.6, 0], ["rails", -13.5, -25.2, 0], ["rails", -16.0, -25.3, 5],
+		# The queue for the clubhouse.
+		["rails", -8.4, -30.9, 0], ["rails", -10.9, -30.8, 4], ["rails", 8.4, -30.9, 0], ["rails", 10.9, -30.8, -4], ["litter_bin", 6.5, -30.9, 0],
+		# Pavements.
+		["hydrant", -31.4, 3.4, 90], ["hydrant", 31.4, -13.6, -90], ["hydrant", 21.0, 31.2, 0], ["litter_bin", -15.6, 31.4, 0], ["litter_bin", 17.4, 31.4, 0],
+		["litter_bin", -23.5, -9.5, 90], ["litter_bin", 23.5, 3.6, -90], ["crossing_sign", -31.4, 21.6, 30], ["crossing_sign", 31.3, -20.6, -30],
+		["pizza", -12.9, 31.9, 15], ["bottles", -14.5, 31.7, 0], ["bottles", 18.4, 31.5, 40], ["bin_bag", 16.5, 31.6, 20], ["bin_bag", 24.1, 4.6, 60],
+		["power_box", -37.4, -16.3, 0], ["power_box", 36.4, 18.2, 0],
+		["pole", -32.7, -20.6, 90], ["pole", -32.7, 13.6, 90], ["pole", 32.7, 13.6, -90], ["pole", 33.0, 24.6, -90],
+		# Bulk waste day. Every drive has its pile.
+		["tv", -35.3, -20.6, 12], ["carton", -36.7, -20.1, -15], ["tapes", -34.2, -19.6, 20], ["bin_bag", -37.8, -20.9, 0], ["bin_bag", -38.5, -20.2, 90], ["bottles", -35.9, -19.0, 0],
+		["spool", 36.0, -20.6, 40], ["computer", 37.9, -20.3, -14], ["pizza", 36.0, -20.6, 20, 0.765], ["bin_bag", 34.6, -20.9, 45], ["bottles", 35.0, -19.6, 90],
+		["skip", -36.4, 13.9, 4], ["bin_bag", -34.1, 14.0, 30], ["bin_bag", -38.7, 13.6, 200], ["rubble", -39.6, 14.6, 40],
+		["logs", 36.2, 13.9, 6], ["blocks", 38.3, 14.1, -8], ["bucket", 34.7, 14.2, 0], ["keg", 39.8, 13.7, 0],
+		["tv", -36.2, 48.2, -14], ["keg", -34.6, 48.6, 0], ["gas_bottle", -37.6, 48.4, 10], ["gas_bottle", -38.3, 48.0, -25], ["carton", -33.6, 47.6, 20], ["tapes", -37.2, 47.2, -30],
+		["skip", 36.6, 48.4, -3], ["bin_bag", 34.3, 48.3, 0], ["computer", 39.2, 48.3, 18], ["carton", 34.0, 47.2, 50],
+		# Behind the houses, by the grills.
+		["gas_bottle", -46.1, -27.4, 0], ["gas_bottle", 46.1, -27.4, 30], ["gas_bottle", -46.1, 6.6, 0], ["gas_bottle", 46.2, 7.6, 30], ["gas_bottle", 46.1, 40.6, -20],
+		["bottles", -43.0, -26.0, 0], ["bottles", 43.2, 8.6, 50], ["bottles", 43.0, 42.6, 0], ["logs", -52.0, 4.0, 90], ["keg", 51.6, -33.0, 0], ["blocks", 51.6, 32.0, 80],
+	],
+}

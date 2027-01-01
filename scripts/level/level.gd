@@ -23,6 +23,7 @@ const SURFACES := {
 	"terrace": Terrain.Kind.BRICKS, "garden": Terrain.Kind.LAWN,
 }
 
+var id := ""
 var map: Dictionary
 var half := 30.0
 var terrain: Terrain
@@ -36,7 +37,8 @@ var _hedges: Array[Dictionary] = []
 var _planters: Array[Dictionary] = []
 
 
-func _init(id: String, nav: Nav) -> void:
+func _init(new_id: String, nav: Nav) -> void:
+	id = new_id
 	map = Db.row("maps", id)
 	half = float(map["half"])
 	terrain = Terrain.new(half)
@@ -78,6 +80,7 @@ func _ready() -> void:
 	_tower(Vector2(map["tower"][0], map["tower"][1]))
 	for row: Array in map["signs"]:
 		_sign(Vector2(row[0], row[1]), row[2])
+	_clutter(Clutter.PLACES.get(id, []))
 	add_child(_stone.finish())
 	add_child(_light.finish(true, LIT))
 	terrain.seal()
@@ -150,6 +153,35 @@ func _body(area: Rect2, height: float) -> StaticBody3D:
 	body.add_child(collider)
 	body.position = Vector3(area.get_center().x, height * 0.5, area.get_center().y)
 	return body
+
+
+func _clutter(rows: Array) -> void:
+	var props := Props.new()
+	for row: Array in rows:
+		var name_: String = row[0]
+		var at := Vector2(row[1], row[2])
+		var turn := deg_to_rad(row[3])
+		var low: float = row[4] if row.size() > 4 else 0.0
+		props.add(name_, Vector3(at.x, low, at.y), turn)
+		if low > 0.0:
+			continue
+		if Props.SOLID.has(name_):
+			var size: Vector3 = Props.SOLID[name_]
+			_nav.block(Props.area(name_, at, turn), Nav.Kind.LOW)
+			var body := _body(Rect2(-size.x, -size.y, size.x * 2.0, size.y * 2.0), size.z)
+			body.position += Vector3(at.x, 0, at.y)
+			body.rotation.y = turn
+			add_child(body)
+			if size.x == size.y:
+				terrain.shade_round(at, size.x, size.z)
+			else:
+				_shadow(Props.area(name_, at, turn), size.z)
+		elif Props.LOOSE.has(name_):
+			terrain.shade_round(at, Props.LOOSE[name_].x, Props.LOOSE[name_].y)
+		if name_ == "barricade":
+			terrain.light(at, 2.6, 0.5)
+	for view in props.finish():
+		add_child(view)
 
 
 func _slab(area: Rect2, bottom: float, height: float, colour: Color) -> void:

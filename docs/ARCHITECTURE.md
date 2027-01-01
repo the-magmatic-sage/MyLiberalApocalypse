@@ -12,6 +12,8 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/swarm/nav.gd` | Blocked ground in 1 m cells, and the way to the hero around it |
 | `scripts/level/` | `level` (builds a place from `data/maps.json`), `mason` (boxes and balls merged into one mesh), `warnings` (red ground shapes, used by every boss attack) |
+| `scripts/level/props.gd`, `clutter.gd` | `props` (loads the 32 props and merges them per 30 m tile; says which ones block), `clutter` (where they stand in each place) |
+| `tools/props/` | `make_props.py` builds and paints every prop into `assets/models/props.glb` and its two pictures. A new prop is one function there and a row in `clutter.gd` |
 | `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board` |
 | `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `mascot`, `van`, `cause_director` (the Current Thing) |
 | `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `choice` (level-up cards), `roster` (character select) |
