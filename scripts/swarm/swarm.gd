@@ -25,6 +25,9 @@ var half_size := 30.0
 var cause: Dictionary = {}
 ## How many zombies the latest damage_ray reached.
 var last_hits := 0
+## Citizens the zombies may chase instead of the hero. An empty slot is Vector2.INF.
+var prey := PackedVector2Array()
+var hunt_radius := 0.0
 
 var _pos := PackedVector2Array()
 var _vel := PackedVector2Array()
@@ -38,6 +41,7 @@ var _flash := PackedFloat32Array()
 var _phase := PackedFloat32Array()
 var _clip := PackedInt32Array()
 var _seed := PackedFloat32Array()
+var _hunt := PackedInt32Array()  # The slot in prey this one chases, or -1 for the hero
 var _stun := PackedFloat32Array()  # Seconds left switched off: no walking, no harm
 var _next := PackedInt32Array()
 var _heads := PackedInt32Array()
@@ -50,20 +54,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _init(arena_half_size := 30.0) -> void:
 	half_size = arena_half_size
-	_pos.resize(MAX)
-	_vel.resize(MAX)
-	_push.resize(MAX)
-	_kick.resize(MAX)
-	_facing.resize(MAX)
-	_hp.resize(MAX)
-	_speed.resize(MAX)
-	_damage.resize(MAX)
-	_flash.resize(MAX)
-	_phase.resize(MAX)
-	_clip.resize(MAX)
-	_seed.resize(MAX)
-	_stun.resize(MAX)
-	_next.resize(MAX)
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _stun, _next]:
+		column.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
 
@@ -73,7 +65,8 @@ func _ready() -> void:
 	add_child(_view)
 
 
-func spawn(id: String, at: Vector2) -> bool:
+## `look` picks the body and clothes, from 0 to 1. Leave it out for a random one.
+func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 	if count >= MAX:
 		return false
 	var row := Db.row("enemies", id)
@@ -88,7 +81,8 @@ func spawn(id: String, at: Vector2) -> bool:
 	_flash[count] = 0.0
 	_phase[count] = _rng.randf()
 	_clip[count] = CrowdLook.Clip.IDLE
-	_seed[count] = _rng.randf()
+	_seed[count] = look if look >= 0.0 else _rng.randf()
+	_hunt[count] = -1
 	_stun[count] = 0.0
 	count += 1
 	_grid_dirty = true
@@ -105,6 +99,11 @@ func position_of(index: int) -> Vector2:
 	return _pos[index]
 
 
+## Whether any zombie that is not switched off has hold of someone standing here.
+func is_held(at: Vector2) -> bool:
+	return Array(query_circle(at, TOUCH)).any(func(i: int) -> bool: return _stun[i] <= 0.0)
+
+
 func step(delta: float, target: Vector2) -> void:
 	_tick += 1
 	_rebuild_grid()
@@ -114,10 +113,13 @@ func step(delta: float, target: Vector2) -> void:
 	var arm := ARM * clampf(separation, CLOSEST, 1.0)
 	var worst_touch := 0.0
 	for i in count:
-		var to_target := target - _pos[i]
-		var distance := to_target.length()
 		if (i + _tick) % 3 == 0:
 			_push[i] = _separation(i, separation)
+			_hunt[i] = Citizens.nearest(prey, _pos[i], minf(hunt_radius, _pos[i].distance_to(target)))
+		var hunt := _hunt[i]
+		var hunting := hunt >= 0 and hunt < prey.size() and prey[hunt] != Vector2.INF
+		var to_target := (prey[hunt] if hunting else target) - _pos[i]
+		var distance := to_target.length()
 		var wanted := _push[i] * 10.0
 		var ahead := to_target / maxf(distance, 0.01)
 		if distance > arm:
@@ -147,7 +149,7 @@ func step(delta: float, target: Vector2) -> void:
 			_facing[i] = ahead
 		elif _vel[i].length_squared() > 0.05:
 			_facing[i] = _vel[i].normalized()
-		if distance < TOUCH:
+		if (gap.length() if hunting else distance) < TOUCH:
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
 	if _view:
@@ -229,19 +231,8 @@ func _remove_dead() -> void:
 
 
 func _copy_row(from: int, to: int) -> void:
-	_pos[to] = _pos[from]
-	_vel[to] = _vel[from]
-	_push[to] = _push[from]
-	_kick[to] = _kick[from]
-	_facing[to] = _facing[from]
-	_hp[to] = _hp[from]
-	_speed[to] = _speed[from]
-	_damage[to] = _damage[from]
-	_flash[to] = _flash[from]
-	_phase[to] = _phase[from]
-	_clip[to] = _clip[from]
-	_seed[to] = _seed[from]
-	_stun[to] = _stun[from]
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _stun]:
+		column[to] = column[from]
 
 
 func _separation(i: int, strength: float) -> Vector2:

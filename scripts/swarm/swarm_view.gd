@@ -1,6 +1,6 @@
 class_name SwarmView
 extends MultiMeshInstance3D
-## Draws all the swarm's rows with one MultiMesh.
+## Draws all the swarm's rows with one MultiMesh. Citizens use a second one.
 
 ## Floats per zombie in the buffer: 12 transform, 4 colour, 4 custom.
 const STRIDE := 20
@@ -10,7 +10,7 @@ const MODEL_SCALE := 1.06
 var _buffer := PackedFloat32Array()
 
 
-func _init(most: int, half_size: float) -> void:
+func _init(most: int, half_size: float, mesh := CrowdLook.mesh()) -> void:
 	_buffer.resize(most * STRIDE)
 	_buffer.fill(1.0)
 	multimesh = MultiMesh.new()
@@ -18,7 +18,7 @@ func _init(most: int, half_size: float) -> void:
 	# Without instance colours the web renderer draws the swarm black.
 	multimesh.use_colors = true
 	multimesh.use_custom_data = true
-	multimesh.mesh = CrowdLook.mesh()
+	multimesh.mesh = mesh
 	multimesh.instance_count = most
 	multimesh.visible_instance_count = 0
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -12,6 +12,7 @@ var state := State.TITLE
 var player: Player
 var hero := "chad"
 var swarm: Swarm
+var citizens: Citizens
 var mission: Mission
 var causes: CauseDirector
 var levels: Levels
@@ -37,13 +38,17 @@ func _ready() -> void:
 	var half := float(Db.row("missions", "test_arena")["arena_half_size"])
 	_build_world(half)
 	swarm = Swarm.new(half)
+	citizens = Citizens.new(swarm)
 	player = Player.new()
 	player.swarm = swarm
-	for node: Node in [swarm, cells, _fx, _hud, _choice, _roster, player, _camera]:
+	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, player, _camera]:
 		add_child(node)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
 	swarm.touched_player.connect(player.take_damage)
+	citizens.saved.connect(_on_citizen_saved)
+	citizens.bitten.connect(func(at: Vector2) -> void: _fx.number(at, "ACTUALLY...", CitizenMarkers.VIOLET))
+	citizens.turned.connect(func(at: Vector2, look: float) -> void: swarm.spawn("follower", at, look))
 	player.died.connect(_on_died)
 	player.hurt.connect(func() -> void: _shake = 0.35)
 	player.shot.connect(_on_shot)
@@ -73,6 +78,7 @@ func set_stress(level: int) -> void:
 	stress = level
 	player.invincible = level > 0
 	swarm.clear()
+	citizens.clear()
 	cells.clear()
 	_meter.reset()
 
@@ -91,6 +97,7 @@ func _physics_process(delta: float) -> void:
 	if state != State.PLAY:
 		return
 	swarm.step(delta, player.flat())
+	citizens.step(delta, player.flat())
 	_spawn()
 	causes.tick(delta)
 	if stress == 0:
@@ -109,6 +116,7 @@ func _process(delta: float) -> void:
 	_camera.look_at(player.position + jolt)
 	_meter.add(delta)
 	_hud.refresh(player, mission, levels, causes.next_in, delta)
+	_hud.show_citizens(citizens, player.flat(), state == State.PLAY)
 	_place_marker()
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
@@ -164,6 +172,16 @@ func _on_killed(at: Vector2) -> void:
 			_fx.number(player.flat(), "+%d" % int(meal["heal"]), Color(0.45, 1.0, 0.5))
 
 
+func _on_citizen_saved(at: Vector2) -> void:
+	_fx.number(at, "THANK YOU!", CitizenMarkers.GREEN)
+	_fx.ring(at, float(Db.table("citizens")["save_radius"]), CitizenMarkers.GREEN)
+	if stress > 0:
+		return
+	var amount := int(Db.table("citizens")["cells"])
+	for i in amount:
+		cells.drop(at + Vector2.from_angle(TAU * i / amount) * 0.9)
+
+
 func _open_roster() -> void:
 	state = State.ROSTER
 	_hud.hide_card()
@@ -215,16 +233,19 @@ func _on_swung(hits: int) -> void:
 
 
 func _on_died() -> void:
-	_show_card(State.DEAD, "%s HAS BEEN REASONED WITH\n\n%d zombies popped\n\nClick to try again" % [(player.character["name"] as String).to_upper(), kills])
+	_show_card(State.DEAD, "%s HAS BEEN REASONED WITH\n\n%d zombies popped     %d citizens saved\n\nClick to try again" % [(player.character["name"] as String).to_upper(), kills, citizens.saved_count])
 
 
 func _on_finished() -> void:
+	var saved := citizens.saved_count
+	var lost := citizens.lost_count
 	swarm.clear()
+	citizens.clear()
 	_sun.light_color = Color(1.0, 0.72, 0.42)
 	_world.background_color = Color(0.98, 0.62, 0.4)
 	var seconds := int(mission.elapsed)
-	_show_card(State.ENDED, "SUNRISE\n\n%s turns the radio off.\n\nTime %d:%02d     Zombies popped %d     Level %d\n\nClick to choose your hero" % [
-		player.character["name"], floori(seconds / 60.0), seconds % 60, kills, levels.level])
+	_show_card(State.ENDED, "SUNRISE\n\n%s turns the radio off.\n\nTime %d:%02d     Zombies popped %d     Level %d\nCitizens saved %d     Turned %d\n\nClick to choose your hero" % [
+		player.character["name"], floori(seconds / 60.0), seconds % 60, kills, levels.level, saved, lost])
 
 
 func _show_card(new_state: State, text: String) -> void:
@@ -243,15 +264,12 @@ func _place_marker() -> void:
 
 
 func _build_world(half: float) -> void:
-	_add_block(Vector3(half * 2 + 4, 1, half * 2 + 4), Vector3(0, -0.5, 0), Color(0.33, 0.36, 0.44))
-	for side: float in [-1.0, 1.0]:
-		_add_block(Vector3(half * 2 + 4, 2, 1), Vector3(0, 1, side * (half + 1.5)), Color(0.55, 0.5, 0.62))
-		_add_block(Vector3(1, 2, half * 2 + 4), Vector3(side * (half + 1.5), 1, 0), Color(0.55, 0.5, 0.62))
+	add_child(Arena.new(half))
 	var ring := CylinderMesh.new()
 	ring.top_radius = 1.0
 	ring.bottom_radius = 1.0
 	ring.height = 0.02
-	ring.material = _paint(Color(1.0, 0.8, 0.2, 0.35))
+	ring.material = Arena.paint(Color(1.0, 0.8, 0.2, 0.35))
 	_marker.mesh = ring
 	add_child(_marker)
 	_sun.rotation_degrees = Vector3(-55, 35, 0)
@@ -263,29 +281,3 @@ func _build_world(half: float) -> void:
 	var holder := WorldEnvironment.new()
 	holder.environment = _world
 	add_child(holder)
-
-
-func _add_block(size: Vector3, at: Vector3, colour: Color) -> void:
-	var body := StaticBody3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	box.material = _paint(colour)
-	var view := MeshInstance3D.new()
-	view.mesh = box
-	var shape := BoxShape3D.new()
-	shape.size = size
-	var collider := CollisionShape3D.new()
-	collider.shape = shape
-	body.add_child(view)
-	body.add_child(collider)
-	body.position = at
-	add_child(body)
-
-
-func _paint(colour: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = colour
-	if colour.a < 1.0:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return material

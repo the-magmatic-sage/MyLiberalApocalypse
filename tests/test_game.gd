@@ -27,6 +27,22 @@ func test_full_loop(t: Node) -> void:
 	await _frames(t, 2)
 
 
+func test_saving_a_citizen_pays(t: Node) -> void:
+	var game: Main = load("res://scenes/main.tscn").instantiate()
+	t.add_child(game)
+	game.start()
+	game.player.invincible = true
+	await _frames(t, 2)
+	game.citizens.add(game.player.flat() + Vector2(1.5, 0))
+	await _frames(t, 130)
+	t.check(game.citizens.saved_count == 1, "standing close should save the citizen")
+	t.check(game.levels.cells + game.cells.count >= int(Db.table("citizens")["cells"]), "a saved citizen should drop Brain Cells")
+	game.start()
+	t.check(game.citizens.saved_count == 0 and game.citizens.alive() == 0, "a new run should start without citizens")
+	game.queue_free()
+	await _frames(t, 2)
+
+
 func test_dodge_distance(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
 	t.add_child(game)

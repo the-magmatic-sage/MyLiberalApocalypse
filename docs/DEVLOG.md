@@ -25,3 +25,4 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert asked for every hero to be right-handed. Box figures now hold the gun on the right and have arms. Chad's right hand is a real right hand, his hammer hangs on his right hip, and shots start at the gun.
 - Engelbert approved merging the heroes, the models and the ten bosses into one game. Chad uses his sculpted model; the other five keep their box figures for now. Every hero has a ring in their own colour.
 - Engelbert renamed Kevin to Red, who is Asian, and John to Mark, who is Indian American.
+- Engelbert approved citizens in the fight: they run from the horde, turn if bitten, drop Brain Cells when saved, and shots cannot hurt them. Built with Claude, using the citizen models above. Claude proposed the way to save them: stand close until the badge fills.
