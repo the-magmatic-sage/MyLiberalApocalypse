@@ -12,3 +12,6 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert set the story and asked for a Screecher, a mind-controlling professor, a tycoon who becomes a lizard zombie, and the elites as final boss. Written up with Claude in `LORE.md` and `DESIGN.md`.
 - Engelbert changed Gus from one braincell to a 150 IQ giga chad.
 - Engelbert asked for innuendo instead of naming liberals as the target. The horde is now called Free Thinkers.
+- Engelbert asked for stat boosts like Vampire Survivors, Megabonk and zombie survivors games. Built with Claude: Brain Cells, levels, and ten Gains on level-up cards with rarities, rerolls and caps.
+- Engelbert renamed Gus to Chad. Entries above keep the old name.
+- Engelbert chose six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin. Built with Claude: character select, their skills, critical hits, and box figures. Engelbert asked that no hero is locked to a weapon, and for active skills: brute strength for Chad, a summon for Kevin, cooking for Aleika. Dot became a former private and marksman, and Kevin a former officer with leadership and marksman bonuses.

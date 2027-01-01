@@ -8,12 +8,14 @@ var stats: Dictionary
 var heat := 0.0
 var locked_for := 0.0
 
+var _boosts: Boosts
 var _rules: Dictionary = Db.table("player")["heat"]
 var _wait := 0.0
 var _since_shot := 99.0
 
 
-func _init(id: String) -> void:
+func _init(id: String, boosts := Boosts.new()) -> void:
+	_boosts = boosts
 	stats = Db.row("weapons", id)
 
 
@@ -30,7 +32,7 @@ func tick(delta: float) -> void:
 func try_fire() -> bool:
 	if _wait > 0.0 or locked_for > 0.0:
 		return false
-	_wait = 1.0 / float(stats["shots_per_second"])
+	_wait = 1.0 / _boosts.raised(float(stats["shots_per_second"]), "fire_rate")
 	_since_shot = 0.0
 	heat += float(stats["heat_per_shot"])
 	if heat >= heat_capacity():
@@ -41,4 +43,4 @@ func try_fire() -> bool:
 
 
 func heat_capacity() -> float:
-	return float(_rules["capacity"])
+	return _boosts.raised(float(_rules["capacity"]), "heat_capacity")
