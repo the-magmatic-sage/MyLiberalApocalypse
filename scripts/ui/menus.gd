@@ -6,6 +6,7 @@ signal play
 signal resume
 signal restart
 signal change_hero
+signal leave_bench
 signal quit
 
 var title := TitleScreen.new()
@@ -13,6 +14,7 @@ var pause := PauseScreen.new()
 var settings := SettingsScreen.new()
 var results := ResultsScreen.new()
 var credits := CreditsScreen.new()
+var bench := BenchScreen.new()
 
 ## The screen to go back to after settings or credits.
 var _under: GameScreen
@@ -20,7 +22,7 @@ var _under: GameScreen
 
 func _ready() -> void:
 	Settings.load_saved()
-	for screen: Node in [title, pause, results, settings, credits]:
+	for screen: Node in [title, pause, results, settings, credits, bench]:
 		add_child(screen)
 	title.play.connect(play.emit)
 	title.settings.connect(_over.bind(title, settings))
@@ -32,12 +34,13 @@ func _ready() -> void:
 	results.again.connect(restart.emit)
 	results.change_hero.connect(change_hero.emit)
 	results.quit.connect(quit.emit)
+	bench.closed.connect(leave_bench.emit)
 	settings.closed.connect(func() -> void: _under.open())
 	credits.closed.connect(func() -> void: _under.open())
 
 
 func close_all() -> void:
-	for screen: GameScreen in [title, pause, results, settings, credits]:
+	for screen: GameScreen in [title, pause, results, settings, credits, bench]:
 		screen.close()
 
 

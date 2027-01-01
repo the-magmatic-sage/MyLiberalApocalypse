@@ -1,0 +1,42 @@
+class_name GunCard
+extends Button
+## One gun in the list at the weapon bench.
+
+## Kept here, because a drawing does not hold on to its picture.
+static var _pictures: Dictionary[String, Texture2D] = {}
+
+var id := ""
+var on := false:
+	set(value):
+		on = value
+		queue_redraw()
+
+
+func _init(gun: String) -> void:
+	id = gun
+	flat = true
+	for look: String in ["normal", "hover", "pressed", "focus"]:
+		add_theme_stylebox_override(look, StyleBoxEmpty.new())
+
+
+func _draw() -> void:
+	var lit := on or is_hovered() or has_focus()
+	draw_style_box(Look.slab(Look.TAPE if on else Color(Look.INK, 0.86), 0.12, Look.PAPER if lit else Look.INK, 4), Rect2(Vector2.ZERO, size))
+	var ink := Look.INK if on else Look.PAPER
+	picture(self, id, Rect2(22, 6, 138, size.y - 12), ink)
+	var title: String = Db.row("weapons", id)["name"]
+	Look.write(self, title, Vector2(176, 8), Look.fit(title, Look.SLANT, 30, size.x - 240), ink, Look.SLANT)
+	Look.write(self, Armoury.look(id)["kind"], Vector2(176, 38), 21, Color(ink, 0.75))
+	var slot := Armoury.carried.find(id)
+	if slot >= 0:
+		draw_circle(Vector2(size.x - 34, size.y * 0.5), 20, Look.RED, true, -1, true)
+		Look.write(self, str(slot + 1), Vector2(size.x - 54, size.y * 0.5 - 20), 32, Color.WHITE, Look.LOUD, 40, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## The gun's side view, as big as fits.
+static func picture(on_item: CanvasItem, gun: String, box: Rect2, colour: Color) -> void:
+	if not _pictures.has(gun):
+		_pictures[gun] = load("res://assets/ui/guns/%s.png" % gun)
+	var image := _pictures[gun]
+	var shown := image.get_size() * minf(box.size.x / image.get_width(), box.size.y / image.get_height())
+	on_item.draw_texture_rect(image, Rect2(box.position + (box.size - shown) * 0.5, shown), false, colour)

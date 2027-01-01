@@ -70,6 +70,13 @@ func _ready() -> void:
 		_rings.append(view)
 
 
+## The world holds its breath for a moment after a heavy hit.
+func hit_stop() -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(0.06, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
 ## A ring on the ground that grows to the reach of a skill.
 func ring(at: Vector2, radius: float, colour: Color) -> void:
 	var i := _next_ring

@@ -2,7 +2,7 @@ class_name Main
 extends Node3D
 ## Runs the game from the title card to the ending, and owns the speed test.
 
-enum State { TITLE, ROSTER, PLAY, CHOICE, PAUSED, DEAD, ENDED }
+enum State { TITLE, ROSTER, BENCH, PLAY, CHOICE, PAUSED, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
@@ -64,6 +64,8 @@ func _ready() -> void:
 	_roster.picked.connect(start)
 	_roster.shown.connect(_show_hero)
 	_roster.closed.connect(_open_title)
+	_roster.bench.connect(_open_bench)
+	_menus.leave_bench.connect(_open_roster)
 	_menus.play.connect(_open_roster)
 	_menus.resume.connect(_enter.bind(State.PLAY))
 	_menus.restart.connect(start)
@@ -106,7 +108,7 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if state in [State.TITLE, State.ROSTER, State.PLAY]:
+	if state in [State.TITLE, State.ROSTER, State.BENCH, State.PLAY]:
 		swarm.step(delta, player.flat())
 	if state != State.PLAY:
 		return
@@ -123,9 +125,10 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 1.6)
+	if state == State.BENCH:
+		return Showcase.bench(_camera, player, _menus.bench.turned)
 	if state in [State.TITLE, State.ROSTER]:
-		Showcase.place(_camera, player, Showcase.TITLE_SIDE if state == State.TITLE else Showcase.FILE_SIDE)
-		return
+		return Showcase.place(_camera, player, Showcase.TITLE_SIDE if state == State.TITLE else Showcase.FILE_SIDE)
 	var jolt := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * _shake * Settings.shake
 	_camera.position = player.position + CAMERA_OFFSET + jolt
 	_camera.look_at(player.position + jolt)
@@ -220,6 +223,12 @@ func _open_roster() -> void:
 	_roster.open()
 
 
+func _open_bench() -> void:
+	_open_showcase(State.BENCH)
+	_show_hero(hero)
+	_menus.bench.tell(player)
+
+
 func _open_showcase(new_state: State) -> void:
 	_reset()
 	_enter(new_state)
@@ -262,9 +271,7 @@ func _on_swung(hits: int) -> void:
 	if hits == 0:
 		return
 	_shake = 0.4
-	Engine.time_scale = 0.05
-	await get_tree().create_timer(0.06, true, false, true).timeout
-	Engine.time_scale = 1.0
+	_fx.hit_stop()
 
 
 func _end(won: bool) -> void:
@@ -290,7 +297,4 @@ func _build_world(half: float) -> void:
 	add_child(_marker)
 	_sun.rotation_degrees = Vector3(-55, 35, 0)
 	add_child(_sun)
-	Showcase.prepare(_world)
-	var holder := WorldEnvironment.new()
-	holder.environment = _world
-	add_child(holder)
+	add_child(Showcase.prepare(_world))

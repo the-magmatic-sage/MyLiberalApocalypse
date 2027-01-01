@@ -49,7 +49,7 @@ func test_crits_follow_their_chance(t: Node) -> void:
 	player.become("dot")
 	var crits := 0
 	for i in 4000:
-		if player._rolled(10.0) > 15.0:
+		if player.rolled(10.0) > 15.0:
 			crits += 1
 	t.check(absf(crits / 4000.0 - 0.15) < 0.03, "Dot should crit about 15%% of the time, got %d" % crits)
 	player.free()

@@ -11,7 +11,7 @@ const DUSK := Color(0.55, 0.2, 0.13)
 const MOB := 70
 
 
-static func prepare(world: Environment) -> void:
+static func prepare(world: Environment) -> WorldEnvironment:
 	world.background_mode = Environment.BG_COLOR
 	world.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.ambient_light_color = Color(0.7, 0.75, 1.0)
@@ -20,6 +20,9 @@ static func prepare(world: Environment) -> void:
 	world.fog_light_color = DUSK
 	world.fog_depth_begin = 7.0
 	world.fog_depth_end = 19.0
+	var holder := WorldEnvironment.new()
+	holder.environment = world
+	return holder
 
 
 static func light(sun: DirectionalLight3D, world: Environment, sunlight: Color, sky: Color) -> void:
@@ -44,7 +47,14 @@ static func place(camera: Camera3D, player: Player, side: float) -> void:
 	camera.look_at(AT + Vector3(side, 0, 0))
 
 
+## Side on, so the whole gun shows. The hero's right, where the gun is, faces the camera.
+static func bench(camera: Camera3D, player: Player, turned: float) -> void:
+	player.rotation.y = PI * 0.5 - 0.42 + turned
+	camera.position = Vector3(0.62, 1.5, 3.2)
+	camera.look_at(Vector3(0.62, 1.02, 0))
+
+
 static func pose(player: Player) -> void:
 	# The player is switched off on menus, but the figure keeps breathing.
-	if player.body:
-		player.body.process_mode = Node.PROCESS_MODE_ALWAYS
+	for figure in player.find_children("*", "Figure", true, false):
+		figure.process_mode = Node.PROCESS_MODE_ALWAYS

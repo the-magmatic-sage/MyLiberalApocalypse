@@ -5,6 +5,8 @@ extends GameScreen
 
 signal picked(id: String)
 signal shown(id: String)
+## The player wants to change guns first.
+signal bench
 
 const TAB := Vector2(286, 118)
 
@@ -23,6 +25,9 @@ func _build() -> void:
 	Look.place(root, _go, Vector2(1, 0.5), Rect2(-640, 255, 400, 92))
 	var back := menu_button("BACK", closed.emit, 36)
 	Look.place(root, back, Vector2(0, 0), Rect2(74, 178, 150, 54))
+	var guns := menu_button("WEAPONS", bench.emit, 48)
+	guns.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Look.place(root, guns, Vector2(1, 0.5), Rect2(-960, 266, 290, 74))
 	var left := -(TAB.x + 14) * _rows.size() * 0.5
 	for id: String in _rows:
 		var i := _tabs.size()

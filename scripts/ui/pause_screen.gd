@@ -7,7 +7,7 @@ signal restart
 signal quit
 
 const CONTROLS: Array = [["CONTROLS"], ["Move", "W A S D"], ["Aim and shoot", "Mouse, left click"], ["Heavy swing", "Right click"],
-	["Dodge", "Space"], ["Skill", "R"], ["Swap weapon", "F"], ["Break", "Esc or P"]]
+	["Dodge", "Space"], ["Skill", "R"], ["Reload", "E"], ["Swap weapon", "F"], ["Break", "Esc or P"]]
 
 var _notes := PaperSheet.new()
 

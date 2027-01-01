@@ -45,14 +45,18 @@ func flash(muzzle: Transform3D, power: float) -> void:
 	_flame.scale = Vector3(size, size, size * randf_range(0.8, 1.3))
 	_flame.transparency = 0.0 if Settings.flashes else 0.6
 	_flame.visible = true
-	_glow.global_position = Vector3(muzzle.origin.x, 0.12, muzzle.origin.z) + muzzle.basis.z * 0.5
-	_glow.scale = Vector3.ONE * (1.3 + 1.1 * power)
-	_glow.transparency = 0.45
+	light_ground(Vector2(muzzle.origin.x, muzzle.origin.z), 0.8 + 0.8 * power, FLASH_TIME)
+
+
+func light_ground(at: Vector2, size: float, seconds: float) -> void:
+	_glow.global_position = Vector3(at.x, Ground.height(at) + 0.12, at.y)
+	_glow.scale = Vector3.ONE * size
+	_glow.transparency = 0.68
 	_glow.visible = Settings.flashes
-	_flash_left = FLASH_TIME
+	_flash_left = seconds
 
 
-func puff(at: Vector3, speed: Vector3, size: float, seconds: float, colour := Color(0.72, 0.7, 0.68, 0.3)) -> void:
+func puff(at: Vector3, speed: Vector3, size: float, seconds: float, colour := Color(0.72, 0.7, 0.68, 0.22)) -> void:
 	var i := _next
 	_next = (_next + 1) % PUFFS
 	_at[i] = at

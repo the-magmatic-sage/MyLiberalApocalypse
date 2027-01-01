@@ -18,9 +18,6 @@ var _spent := Spent.new()
 var _grenades: Grenades
 var _beam := MeshInstance3D.new()
 var _dot := MeshInstance3D.new()
-var _ball := MeshInstance3D.new()
-var _ball_age := 1.0
-var _ball_size := 1.0
 
 
 func _init(player: Player, swarm: Swarm, fx: Fx) -> void:
@@ -31,16 +28,12 @@ func _init(player: Player, swarm: Swarm, fx: Fx) -> void:
 
 
 func _ready() -> void:
-	for node: Node3D in [_smoke, _spent, _grenades, _beam, _dot, _ball]:
+	for node: Node3D in [_smoke, _spent, _grenades, _beam, _dot]:
 		add_child(node)
 	var bar := BoxMesh.new()
 	bar.size = Vector3(0.022, 0.022, 1.0)
 	_light(_beam, bar, Color(LASER, 0.5))
 	_light(_dot, Smoke.soft_disc(0.17, Color.WHITE), LASER, true)
-	var ball := SphereMesh.new()
-	ball.radial_segments = 20
-	ball.rings = 10
-	_light(_ball, ball, Color(1.0, 0.6, 0.2))
 	_player.shot.connect(_on_shot)
 	_player.lobbed.connect(_grenades.lob)
 	_player.guns_changed.connect(_follow_guns)
@@ -93,31 +86,28 @@ func _on_burst(at: Vector2, stats: Dictionary) -> void:
 	_player.blast(at, stats)
 	var middle := Vector3(at.x, 0.5, at.y)
 	var radius := _player.boosts.raised(float(stats["blast"]), "area")
-	_ball.position = middle
-	_ball_size = radius * 1.1
-	_ball_age = 0.0
 	_fx.ring(at, radius, Color(1.0, 0.65, 0.25))
 	for i in 9:
 		var out := Vector3(cos(TAU * i / 9.0), randf_range(0.2, 0.9), sin(TAU * i / 9.0))
 		_smoke.puff(middle + out * 0.5, out * radius * 2.2, radius * 0.75, randf_range(0.5, 0.95), Color(0.28, 0.25, 0.25, 0.55))
 		_fx.line(at + Vector2(out.x, out.z) * 0.5, at + Vector2(out.x, out.z) * radius * randf_range(0.8, 1.25), Color(1.0, 0.7, 0.3))
+	# Fire over the smoke.
+	for i in 12:
+		var out := Vector3(randf_range(-1, 1), randf_range(0.1, 1.0), randf_range(-1, 1))
+		var fire := Color(1.0, randf_range(0.45, 0.85), 0.15, 0.85 if Settings.flashes else 0.45)
+		_smoke.puff(middle + out * 0.3 * radius, out * radius * 2.5, radius * randf_range(0.35, 0.7), randf_range(0.16, 0.38), fire)
+	_smoke.light_ground(at, radius * 1.3, 0.12)
 	shaken.emit(0.38)
 	sounded.emit("explosion", at)
 
 
-func _process(delta: float) -> void:
-	_ball_age += delta / 0.22
-	_ball.visible = _ball_age < 1.0
-	if _ball.visible:
-		_ball.scale = Vector3.ONE * maxf(0.1, _ball_size * (0.35 + 0.65 * sqrt(_ball_age)))
-		var bright := (0.9 if Settings.flashes else 0.35) * (1.0 - _ball_age)
-		(_ball.material_override as StandardMaterial3D).albedo_color.a = bright
+func _process(_delta: float) -> void:
 	_show_laser()
 
 
 func _show_laser() -> void:
 	var rig := _player.rig()
-	var on := rig.has_laser and rig.is_ready() and _player.health > 0.0 and _player.is_visible_in_tree()
+	var on := rig.has_laser and rig.is_ready() and _player.health > 0.0 and (_player.can_process() or _player.practising)
 	_beam.visible = on
 	_dot.visible = on
 	if not on:

@@ -26,7 +26,7 @@ func _process(delta: float) -> void:
 		if _tail_in <= 0.0:
 			Sfx.play(_tail)
 	var rig := _player.rig()
-	var fighting := _player.can_process()
+	var fighting := _player.can_process() or _player.practising
 	if rig != _rig:
 		_rig = rig
 		if rig.has_laser and fighting:
