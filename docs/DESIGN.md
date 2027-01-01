@@ -190,6 +190,16 @@ Hold the button, enter a direction code, throw a beacon.
 
 **The Screecher:** a common zombie from Mission 1 on. A big, round, plus-sized woman with huge glasses and a tote bag, built like the sturdiest toy in the box. The joke is what she screeches about, never her size: "THIS OAT MILK IS ROOM TEMPERATURE!" She stops and breathes in for 1.2 s while a red ring fills around her. Then every zombie within 8 m sprints at Chad for 3 s. Any heavy swing or Boomstick blast during the breath makes her swallow it and sit down, stunned for 2 s. At most three at a time. She does not push Chad back, which keeps her different from SILENCE IS VIOLENCE and The Protester. While that cause is active she joins the crowd's scream instead of using her own. Followers come as men and women in several body shapes, so she is never the only woman or the only big body in the horde.
 
+### Citizens
+
+People who are not infected yet. Two arrive out of sight every 20 seconds, at most six at a time. Numbers live in `data/citizens.json`.
+
+- They run from the horde and towards the hero. Zombies chase a citizen who is closer than the hero
+- **Save:** stand within 2.5 m for 1.5 s. Each one saved drops 8 Brain Cells. Loot can join once loot packs exist
+- **Bite:** if zombies hold on to one for 2 s, the citizen turns into a Follower with the same body
+- No weapon, swing or skill can hurt them
+- **Look:** human skin, pale clean clothes, no signs, and a round badge drawn over the crowd. Green fills as they are saved, violet as they turn. At the screen edge the badge points to them
+
 **The Protester:** a towering slab of mutated muscle with glowing neon hair that shows above the crowd. The music changes and the ground shakes. Megaphone blast (knocks back, speeds up nearby zombies), sign slam (1 s wind-up, large area, the slogan changes every swing and contradicts the last), barricade throw (cover both sides can use), sit-in (immune from the front for 5 s, weak from behind). Once in mission 2, then in missions 3 and 4. Three hair colours on one body.
 
 ## 9. Missions
@@ -246,6 +256,7 @@ Each drops one Goated or Cursed item. Neither is needed to finish the game, so b
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2027-01-01 | Citizens to rescue: they flee the horde, turn if bitten, and drop Brain Cells when saved. Shots cannot hurt them | Engelbert approved the idea; the way to save them and the numbers are proposed by Claude |
 | 2027-01-01 | Causes were "invented nonsense, never a real cause". They may now closely parody real slogans and movements: "close to life but still satire" | Engelbert |
 | 2027-01-01 | KingReact is replaced by the Industry Plant Streamer, a three-phase boss with an all-invented cast: four mini-bosses, a cyborg dog, and a buff bearded man with a tiny head. The shock collar, goblin mask and bathrobe are gone. Mission 3 is one minute longer | Engelbert asked for the boss and title; details proposed by Claude |
 | 2027-01-01 | Six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin, each with a skill on R and no weapon lock. Crit chance is a new stat, and the damage cap drops from 85% to 60% to make room for it | Engelbert chose the names, backgrounds, jobs and the ages of Chad and Dot; the other ages and the numbers are proposed by Claude |
