@@ -39,6 +39,7 @@ func _ready() -> void:
 	_player.healed.connect(Sfx.play.bind("heal"))
 	_game.swarm.killed.connect(func(at: Vector2) -> void: Sfx.play("pop", at))
 	_game.cells.collected.connect(_on_cells)
+	_game.coins.collected.connect(func(_amount: int) -> void: Sfx.play("coin_pickup"))
 	_game.citizens.saved.connect(func(at: Vector2) -> void: Sfx.play("citizen_saved", at))
 	_game.citizens.bitten.connect(func(at: Vector2) -> void: Sfx.play("citizen_turned", at))
 

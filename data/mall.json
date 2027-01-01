@@ -1,1 +1,43 @@
-{"welcome": 30}
+{
+  "welcome": 30,
+  "pay": {"drop_chance": 0.07, "coin": 1, "citizen": 2, "won": 100},
+  "stores": {
+    "head": {"name": "LIDS & REGRETS", "line": "No refunds. No returns. No comment."},
+    "face": {"name": "FOUR EYES", "line": "See less. Look better."},
+    "top": {"name": "FIT CHECK", "line": "Checked. It fits."},
+    "legs": {"name": "PANTS, PROBABLY", "line": "Two legs or your coins back."},
+    "back": {"name": "BAGGAGE CLAIM", "line": "Everybody is carrying something."},
+    "waist": {"name": "WAIST MANAGEMENT", "line": "We take it seriously so you don't have to."},
+    "aura": {"name": "THE AURA BAR", "line": "You can buy it after all."}
+  },
+  "clothes": {
+    "traffic_cone": {"slot": "head", "price": 25, "name": "Safety First", "text": "Certified headwear on three job sites.", "model": "traffic_cone"},
+    "propeller_cap": {"slot": "head", "price": 40, "name": "Critical Thinker", "text": "The propeller is for the thoughts.", "model": "propeller_cap"},
+    "foil_hat": {"slot": "head", "price": 55, "name": "Signal Blocker", "text": "Did its own research.", "model": "foil_hat"},
+    "cowboy_hat": {"slot": "head", "price": 80, "name": "Ten-Gallon Opinion", "text": "Nobody in Texas asked for it.", "model": "cowboy_hat"},
+    "gold_crown": {"slot": "head", "price": 180, "name": "Main Character", "text": "Everyone else is an extra.", "model": "gold_crown"},
+    "disguise": {"slot": "face", "price": 25, "name": "Gone Incognito", "text": "Nobody will know. Nobody cared.", "model": "disguise"},
+    "star_glasses": {"slot": "face", "price": 45, "name": "Five-Star Review", "text": "Would wear again.", "model": "star_glasses"},
+    "aviators": {"slot": "face", "price": 60, "name": "Mirrored Opinions", "text": "All you see is yourself.", "model": "aviators"},
+    "pixel_shades": {"slot": "face", "price": 110, "name": "Last Word", "text": "Put them on, and the argument is over.", "model": "pixel_shades"},
+    "flannel": {"slot": "top", "price": 45, "name": "Weekend Lumberjack", "text": "Has never met a tree.", "cloth": "plaid", "colours": ["b3261e", "1d1a1a", "e8d9b8"]},
+    "track_top": {"slot": "top", "price": 60, "name": "Squat Goals", "text": "For running. From everything.", "cloth": "track", "colours": ["1f3fae", "f6f2e6", "12245e"]},
+    "tropical_shirt": {"slot": "top", "price": 75, "name": "Out of Office", "text": "Will circle back never.", "cloth": "tropical", "colours": ["0f8f8a", "ff5d73", "ffd34d"]},
+    "tuxedo_top": {"slot": "top", "price": 130, "name": "Black Tie Event", "text": "The event is you.", "cloth": "tuxedo", "colours": ["17171c", "f4f1ea", "c8102e"]},
+    "gold_top": {"slot": "top", "price": 200, "name": "Quiet Luxury", "text": "It is not quiet.", "cloth": "gold", "colours": ["ffbf2e", "fff0a8", "a86a10"]},
+    "duck_pants": {"slot": "legs", "price": 35, "name": "Working From Home", "text": "The camera is always off.", "cloth": "ducks", "colours": ["8fc7ee", "ffd21f", "ff7a1a"]},
+    "track_pants": {"slot": "legs", "price": 50, "name": "Squat Goals, Lower", "text": "One stripe. The lawyer said stop there.", "cloth": "track", "colours": ["1f3fae", "f6f2e6", "12245e"]},
+    "tuxedo_pants": {"slot": "legs", "price": 90, "name": "Black Tie, Below", "text": "Ironed once. In the factory.", "cloth": "tuxedo", "colours": ["17171c", "2c2c36", "c8102e"]},
+    "gold_pants": {"slot": "legs", "price": 150, "name": "Louder Luxury", "text": "Visible from space.", "cloth": "gold", "colours": ["ffbf2e", "fff0a8", "a86a10"]},
+    "cardboard_wings": {"slot": "back", "price": 50, "name": "Budget Angel", "text": "Some assembly required.", "model": "cardboard_wings"},
+    "bear_pack": {"slot": "back", "price": 85, "name": "Emotional Support Bear", "text": "Holding it together for both of you.", "model": "bear_pack"},
+    "cape": {"slot": "back", "price": 120, "name": "Unpaid Hero", "text": "Comes with great responsibility and no dental.", "model": "cape"},
+    "fizz_pack": {"slot": "back", "price": 160, "name": "Shaken, Not Opened", "text": "Does not fly. Please stop asking.", "model": "fizz_pack"},
+    "duck_float": {"slot": "waist", "price": 70, "name": "Lifeguard Off Duty", "text": "The flood comes later. Be early.", "model": "duck_float"},
+    "champion_belt": {"slot": "waist", "price": 140, "name": "Undisputed", "text": "Nobody showed up to dispute it.", "model": "champion_belt"},
+    "grass_aura": {"slot": "aura", "price": 60, "name": "Touched Grass", "text": "Outside. Voluntarily.", "aura": ["6fe04a", "2f8f3a"]},
+    "pink_aura": {"slot": "aura", "price": 90, "name": "Delusional Confidence", "text": "It works more often than it should.", "aura": ["ff5fb0", "a23bff"]},
+    "fire_aura": {"slot": "aura", "price": 140, "name": "On Fire, Professionally", "text": "It goes on the résumé.", "aura": ["ff9a1f", "e0301e"]},
+    "gold_aura": {"slot": "aura", "price": 250, "name": "Plus One Million", "text": "The lights got brighter on their own.", "aura": ["fff0a0", "ffb400"]}
+  }
+}

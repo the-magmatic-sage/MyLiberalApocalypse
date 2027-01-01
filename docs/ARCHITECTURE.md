@@ -65,6 +65,14 @@ Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The ot
 
 `Figure.looking` is the place the hero's head turns to. `Gunplay.aim()` sets it to the point under the cursor.
 
+## Money, unlocks and clothes
+- `Progress` is the only owner of `user://progress.cfg`: Aura Coins and every unlock. Use `Progress.owns(kind, id)`, `unlock(kind, id)`, `buy(kind, id, price)` and `earn(coins)`. Kinds so far: `clothes`, and `gun`, `attachment`, `melee` for weapon chests.
+- Coins on the ground are `AuraCoins`. `Main.purse` counts one run and is saved whenever the fight stops. Prices and pay are in `data/mall.json`.
+- `Wardrobe` keeps what each hero wears. Clothes never change a stat.
+- `Dresser` puts an outfit on a figure, sculpted or boxes. Items with a `model` hang on a bone and are measured from the body at rest. Items with a `cloth` are cut by `Tailor` from the hero's own mesh, with the same bones, so they fit any hero with humanoid bone names. Skin under a garment is left out, and hair is pressed flat under a hat.
+- A built-in hat or backpack that should hide is a mesh called `OwnHead` or `OwnBack` under the skeleton.
+- Remake the items with `python3 tools/clothes/make_clothes.py`. See them on any hero in `tools/rigs/fitting_room.tscn`; run it with `-- icons assets/ui/clothes` to redraw the mall's pictures.
+- A new piece: a row in `data/mall.json`, its model or pattern, and its picture. A store holds six at most.
 ## Sound effects
 
 `Sfx.play("explosion", at)` from anywhere. Leave `at` out for sounds without a place. `Sfx.loop("van_loop", true)` starts a repeating one. At most 24 effects sound at once, and each has its own limit in `sound_table`, so 300 zombies stay readable. Important sounds take a voice from chatter.

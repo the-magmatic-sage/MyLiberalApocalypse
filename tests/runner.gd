@@ -7,10 +7,13 @@ var _name := ""
 
 
 func _ready() -> void:
-	Armoury.path = "user://test_weapons.cfg"  # Never what someone saved on this computer
-	Armoury.reset()
+	# Never what someone saved on this computer
 	Progress.path = "user://test_progress.cfg"
 	Progress.reset()
+	Wardrobe.path = "user://test_wardrobe.cfg"
+	Wardrobe.reset()
+	Armoury.path = "user://test_weapons.cfg"
+	Armoury.reset()
 	var only := OS.get_cmdline_user_args()
 	var count := 0
 	for file in DirAccess.get_files_at("res://tests"):
@@ -25,6 +28,8 @@ func _ready() -> void:
 				count += 1
 				@warning_ignore("redundant_await")
 				await suite.call(method["name"], self)
+	for file: String in [Progress.path, Wardrobe.path]:
+		DirAccess.remove_absolute(file)
 	print("%d tests, %d checks, %d failures" % [count, checks, failures])
 	get_tree().quit(1 if failures > 0 or count == 0 else 0)
 

@@ -13,6 +13,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes the sound effects from maths, except the recorded ones listed below. No sound-generating AI model | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Design, drawing code and text of every menu and the fight display | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Taking the guns below apart in code (`tools/guns/`), the attachments, reload animation, effects, cutting and layering the recorded gun sounds (`tools/sound/recorded.py`), the supply crates, names, jokes and numbers | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Clothes in the mall: models (`tools/clothes/`), patterns, auras, the mall hall, pictures, coin sounds from maths, names, jokes and prices | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets

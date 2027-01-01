@@ -2,7 +2,7 @@ class_name Main
 extends Node3D
 ## Runs the game from the title card to the ending, and owns the speed test.
 
-enum State { TITLE, ROSTER, BENCH, PLAY, CHOICE, PAUSED, DEAD, ENDED }
+enum State { TITLE, ROSTER, BENCH, MALL, PLAY, CHOICE, PAUSED, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const FALL_TIME := 1.1  # Seconds to see the fall before the card covers it
@@ -18,6 +18,9 @@ var causes: CauseDirector
 var levels: Levels
 var cells := BrainCells.new()
 var chests := Chests.new(self)
+var coins := AuraCoins.new()
+## Aura Coins picked up in this run. They are saved whenever the fight stops.
+var purse := 0
 var kills := 0
 var stress := 0
 
@@ -30,6 +33,10 @@ var _menus := Menus.new()
 var _camera := Camera3D.new()
 var _sun := DirectionalLight3D.new()
 var _world := Environment.new()
+var _mall_set: MallSet
+## Where leaving the mall leads.
+var _mall_from := State.TITLE
+var _banked := 0
 var _marker := MeshInstance3D.new()
 var _meter := SpeedMeter.new()
 var _shake := 0.0
@@ -44,7 +51,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.swarm = swarm
 	_gun_fx = GunFx.new(player, swarm, _fx)
-	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
+	for node: Node in [swarm, citizens, cells, coins, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
 			GameSounds.new(self), GunSounds.new(player, _gun_fx)]:
 		add_child(node)
 	_camera.fov = 45.0
@@ -69,11 +76,20 @@ func _ready() -> void:
 	_roster.bench.connect(_open_bench)
 	_menus.leave_bench.connect(_open_roster)
 	_menus.play.connect(_open_roster)
+	_menus.shop.connect(_open_mall)
+	_roster.shop.connect(_open_mall)
+	_menus.leave_mall.connect(func() -> void:
+		hero = _menus.mall.hero
+		if _mall_from == State.TITLE:
+			_open_title()
+		else:
+			_open_roster())
 	_menus.resume.connect(_enter.bind(State.PLAY))
 	_menus.restart.connect(start)
 	_menus.change_hero.connect(_open_roster)
 	_menus.quit.connect(_open_title)
 	cells.collected.connect(func(amount: int) -> void: levels.add_cells(amount))
+	coins.collected.connect(func(amount: int) -> void: purse += amount)
 	_choice.picked.connect(_on_picked)
 	_choice.reroll_asked.connect(func() -> void:
 		if levels.reroll():
@@ -93,6 +109,7 @@ func set_stress(level: int) -> void:
 	swarm.clear()
 	citizens.clear()
 	cells.clear()
+	coins.clear()
 	_meter.reset()
 
 
@@ -110,7 +127,7 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if state in [State.TITLE, State.ROSTER, State.BENCH, State.PLAY]:
+	if state in [State.TITLE, State.ROSTER, State.BENCH, State.MALL, State.PLAY]:
 		swarm.step(delta, player.flat())
 	if state != State.PLAY:
 		return
@@ -120,6 +137,7 @@ func _physics_process(delta: float) -> void:
 	if stress == 0:
 		mission.tick(delta, player.flat())
 		cells.step(delta, player.flat(), player.pickup_radius())
+		coins.step(delta, player.flat(), player.pickup_radius())
 	# Chad may have died or finished during this tick.
 	if levels.waiting > 0 and state == State.PLAY:
 		_open_choice()
@@ -129,12 +147,15 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 1.6)
 	if state == State.BENCH:
 		return Showcase.bench(_camera, player, _menus.bench.turned)
+	if state == State.MALL:
+		return Showcase.mall(_camera, player, _menus.mall.turned)
 	if state in [State.TITLE, State.ROSTER]:
 		return Showcase.place(_camera, player, Showcase.TITLE_SIDE if state == State.TITLE else Showcase.FILE_SIDE)
 	var jolt := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * _shake * Settings.shake
 	_camera.position = player.position + CAMERA_OFFSET + jolt
 	_camera.look_at(player.position + jolt)
 	_meter.add(delta)
+	_hud.show_coins(purse, delta)
 	_hud.refresh(player, mission, levels, causes, kills, delta)
 	_hud.show_citizens(citizens, mission, player.flat(), state == State.PLAY)
 	_place_marker()
@@ -151,6 +172,9 @@ func _reset() -> void:
 	causes.announced.connect(_hud.show_banner)
 	causes.started.connect(func(cause: Dictionary) -> void: swarm.cause = cause)
 	kills = 0
+	_bank()
+	purse = 0
+	_banked = 0
 	swarm.cause = {}
 	_hud.clear_banner()
 	set_stress(0)
@@ -178,6 +202,8 @@ func _on_killed(at: Vector2) -> void:
 	kills += 1
 	if stress == 0 and state == State.PLAY:
 		cells.drop(at)
+		if randf() < float(Db.table("mall")["pay"]["drop_chance"]):
+			coins.drop(at, int(Db.table("mall")["pay"]["coin"]))
 		mission.add_kill()
 		var healed := Skill.meal(player, kills)
 		if healed > 0:
@@ -190,11 +216,22 @@ func _on_citizen_saved(at: Vector2) -> void:
 	var amount := 0 if stress > 0 else int(Db.table("citizens")["cells"])
 	for i in amount:
 		cells.drop(at + Vector2.from_angle(TAU * i / amount) * 0.9)
+	if stress == 0:
+		coins.drop(at, int(Db.table("mall")["pay"]["citizen"]))
+
+
+## Puts what was picked up since the last time into the savings.
+func _bank() -> void:
+	if purse > _banked:
+		Progress.earn(purse - _banked)
+		_banked = purse
 
 
 ## Closes every screen, then shows what belongs to the new state.
 func _enter(new_state: State) -> void:
 	state = new_state
+	if state not in [State.PLAY, State.CHOICE]:
+		_bank()
 	_menus.close_all()
 	_roster.close()
 	_choice.close()
@@ -202,6 +239,8 @@ func _enter(new_state: State) -> void:
 	_hud.calm(state == State.CHOICE)
 	_gun_fx.set_deferred("process_mode", PROCESS_MODE_DISABLED if state in [State.PAUSED, State.CHOICE] else PROCESS_MODE_INHERIT)
 	_marker.visible = false
+	if _mall_set:
+		_mall_set.visible = state == State.MALL
 	Input.set_custom_mouse_cursor(Look.crosshair() if state == State.PLAY else null, Input.CURSOR_ARROW, Vector2(24, 24))
 	# Deferred, because this can run in the middle of a physics tick. The later call always wins.
 	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT if state == State.PLAY else Node.PROCESS_MODE_DISABLED)
@@ -224,9 +263,21 @@ func _open_bench() -> void:
 	_menus.bench.tell(player)
 
 
+func _open_mall() -> void:
+	_mall_from = State.TITLE if state == State.TITLE else State.ROSTER
+	_open_showcase(State.MALL)
+	if _mall_set == null:
+		_mall_set = MallSet.new()
+		add_child(_mall_set)
+	_mall_set.visible = true
+	_menus.mall.tell(self, _mall_set)
+
+
 func _open_showcase(new_state: State) -> void:
 	_reset()
 	_enter(new_state)
+	if new_state == State.MALL:
+		return Showcase.fill_mall(swarm, _sun, _world)
 	Showcase.fill(swarm, _sun, _world)
 
 
@@ -275,6 +326,8 @@ func _end(won: bool) -> void:
 		await get_tree().create_timer(FALL_TIME).timeout
 		if state != State.DEAD:
 			return
+	if won and stress == 0:
+		purse += int(Db.table("mall")["pay"]["won"])
 	_enter(State.ENDED if won else State.DEAD)
 	_menus.results.tell(won, self)
 	if won:

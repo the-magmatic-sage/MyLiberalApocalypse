@@ -7,6 +7,7 @@ signal picked(id: String)
 signal shown(id: String)
 ## The player wants to change guns first.
 signal bench
+signal shop
 
 const TAB := Vector2(286, 118)
 
@@ -28,6 +29,8 @@ func _build() -> void:
 	var guns := menu_button("WEAPONS", bench.emit, 48)
 	guns.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Look.place(root, guns, Vector2(1, 0.5), Rect2(-960, 266, 290, 74))
+	var clothes := menu_button("THE MALL", shop.emit, 36)
+	Look.place(root, clothes, Vector2(0, 0), Rect2(244, 178, 210, 54))
 	var left := -(TAB.x + 14) * _rows.size() * 0.5
 	for id: String in _rows:
 		var i := _tabs.size()

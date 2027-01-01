@@ -50,6 +50,7 @@ var _dodge_dir := Vector2.ZERO
 var _safe_for := 0.0
 var _dodge_pulse := 0.0
 var figure: Figure
+var dresser: Dresser
 var _swing_windup := 0.0
 var _swing_wait := 0.0
 var rng := RandomNumberGenerator.new()
@@ -95,6 +96,9 @@ func become(id: String) -> void:
 	take_guns()
 	figure.arm(Melee.new(Armoury.melee(id)))
 	add_child(figure)
+	dresser = Dresser.new()
+	figure.add_child(dresser)
+	dresser.dress(Wardrobe.outfit(id))
 	companions.clear()
 	var row: Dictionary = character.get("companions", {})
 	for i in int(row.get("count", 0)):
