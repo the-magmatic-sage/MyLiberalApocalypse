@@ -42,7 +42,7 @@ One `Player` script for all. `become(id)` reads a row of `data/characters.json`:
 
 ## Music
 
-`Main` owns `music`. A boss door calls `music.sting("boss_arrives")` and `music.play("boss")`; that track stays until the mission changes it. Anything loud calls `get_tree().call_group("music", "duck", seconds)`. Volume settings belong on the buses Music, Ambience, Sfx and Voice; `music` only fades its own players.
+`Main` owns `music`. `Conductor.scene_for` picks the mission track: the boss track while `mission.fighting` is true, the last stand from the final hold onwards, Texas otherwise. Anything loud calls `get_tree().call_group("music", "duck", seconds)`. Volume settings belong on the buses Music, Ambience, Sfx and Voice; `music` only fades its own players.
 
 Music streams instead of using the browser's sample playback, which unpacks whole songs at once and does not loop them cleanly. The 200 ms web audio buffer covers slow frames. Sound effects keep sample playback, so the buffer does not delay them.
 

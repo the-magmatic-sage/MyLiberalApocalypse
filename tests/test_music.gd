@@ -74,6 +74,16 @@ func test_game_picks_tracks(t: Node) -> void:
 	await _frames(t, 2)
 
 
+func test_last_hold_need_not_be_the_final_objective(t: Node) -> void:
+	var mission := Mission.new("test_arena")
+	mission.row = {"objectives": [{"kind": "kill"}, {"kind": "hold"}, {"kind": "mascot"}, {"kind": "hold"}, {"kind": "reach"}]}
+	var heard: Array[String] = []
+	for i in 5:
+		mission.index = i
+		heard.append(Conductor.scene_for(mission))
+	t.check(heard == ["texas", "texas", "texas", "last_stand", "last_stand"], "only the last hold and what follows should play the last stand, got %s" % [heard])
+
+
 func _frames(t: Node, count: int) -> void:
 	for i in count:
 		await t.get_tree().process_frame
