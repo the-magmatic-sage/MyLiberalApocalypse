@@ -109,6 +109,12 @@ func flat() -> Vector2:
 	return Vector2(global_position.x, global_position.z)
 
 
+## Where shots leave the gun, seen from above.
+func muzzle() -> Vector2:
+	var at := body.muzzle() if body else _figure.global_transform * Shapes.MUZZLE
+	return Vector2(at.x, at.z)
+
+
 func _physics_process(delta: float) -> void:
 	for item in weapons:
 		item.tick(delta)
@@ -217,14 +223,25 @@ func _update_swing(delta: float) -> void:
 		_swing_windup -= delta
 		if _swing_windup <= 0.0:
 			_swing_wait = float(swing["recovery"])
-			if body:
-				body.swing()
+			_show_swing()
 			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
 				boosts.raised(float(swing["range"]), "area"), _rolled(float(swing["damage"]) * float(character.get("swing", 1.0))), float(swing["knockback"])))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
 		_swing_windup = float(swing["windup"])
 		if body:
 			body.wind_up(_swing_windup)
+		else:
+			_figure.create_tween().tween_property(_figure, "rotation:y", -0.7, _swing_windup)
+
+
+## Right-handed: from the hero's right, across to the left.
+func _show_swing() -> void:
+	if body:
+		body.swing()
+		return
+	var turn := _figure.create_tween()
+	turn.tween_property(_figure, "rotation:y", 1.0, 0.12)
+	turn.tween_property(_figure, "rotation:y", 0.0, 0.2)
 
 
 func _fire() -> void:

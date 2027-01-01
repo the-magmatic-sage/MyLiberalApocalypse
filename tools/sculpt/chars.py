@@ -33,7 +33,7 @@ def human(sk=SK,top='4d8f96',pants='42587c',shoes='4a3a30',arms='reach',jacket=N
        'clip':[((.215,1.40,.05),(.31,1.14,.16),(.20,1.16,.42)),((-.215,1.40,.05),(-.31,1.14,.16),(-.20,1.16,.42))],
        'gun':[((.285,1.50,0),(.40,1.22,.08),(.13,1.20,.38)),((-.285,1.50,0),(-.33,1.24,.27),(.02,1.22,.66))],
        'rest':[((.285,1.50,0),(.50,1.25,-.01),(.72,.98,.05)),((-.285,1.50,0),(-.50,1.25,-.01),(-.72,.98,.05))],
-       'point':[((.285,1.50,0),(.43,1.27,.17),(.27,1.37,.45)),((-.285,1.50,0),(-.5,1.24,-.06),(-.27,1.06,.1))]}[arms]
+       'point':[((.285,1.50,0),(.5,1.24,-.06),(.27,1.06,.1)),((-.285,1.50,0),(-.43,1.27,.17),(-.27,1.37,.45))]}[arms]
     legs=[((.10,hips,0),(.125,.52,.06),(.13,.10,-.02)),((-.10,hips,0),(-.135,.53,-.03),(-.15,.10,-.17))] if zombie else [((.11,hips,0),(.17,.53,.07),(.19,.10,.02)),((-.11,hips,0),(-.15,.53,.0),(-.19,.10,-.12))]
     pp=[ell((0,hips,0),(.175*wide,.13,.125))]
     for a,b,c in legs: pp+=[cone(a,b,.098*bulk**.5,.074*bulk**.5),cone(b,c,.078*bulk**.4,.066)]
@@ -118,8 +118,9 @@ def hero_face(S,h,sk):
         qf+=[cone(a,b,.015,.024),cone(b,c,.024,.021),cone(c,d,.021,.016)]
     qf.append(ell(q(0,.125,-.012),(.082,.05,.09)))
     S.add('hair',qf,'7a4522',k=.011,disp=lambda p:-.0035*abs(np.sin((p[:,0]-x)*150+2.2*noise(p*V(1,.4,.3),16,3))),rough=.38)
-def point_hand(w,d,up,sc=1.3,fist=False):
-    w,d,up=V(*w),V(*d),V(*up); d=d/np.linalg.norm(d); s=np.cross(up,d); s/=np.linalg.norm(s); u=np.cross(d,s); o=[cone(w,w+d*.07*sc,.034*sc,.043*sc)]
+def point_hand(w,d,up,sc=1.3,fist=False,right=False):
+    m=V(-1 if right else 1,1,1); cone=lambda a,b,*r:globals()['cone'](a*m,b*m,*r)   # a right hand is a mirrored left one
+    w,d,up=V(*w)*m,V(*d)*m,V(*up)*m; d=d/np.linalg.norm(d); s=np.cross(up,d); s/=np.linalg.norm(s); u=np.cross(d,s); o=[cone(w,w+d*.07*sc,.034*sc,.043*sc)]
     for i in range(4):
         b=w+d*.085*sc+s*(i-1.5)*.023*sc
         if i==0 and not fist: o+=[cone(b,b+d*.065*sc,.0165*sc,.0155*sc),cone(b+d*.065*sc,b+d*.125*sc,.0155*sc,.0125*sc)]
@@ -131,18 +132,18 @@ def chad(pose='gun'):
     top=[i for i in S.g if i['name']=='top'][0]; del top['prims'][4:6]; top['prims']+=[ell((.1,1.40,.075),(.12,.095,.075)),ell((-.1,1.40,.075),(.12,.095,.075)),ell((0,1.42,-.03),(.23,.15,.13))]
     hh=[i for i in S.g if i['name']=='hands'][0]
     if pose=='rest':        # arms out and loose fists, so a skeleton can take them anywhere
-        half=len(hh['prims'])//2; hh['prims']=[q for k,(a,b,c) in enumerate(A) for q in hh['prims'][k*half:k*half+4]+point_hand(c,V(*c)-V(*b),(0,1,0),1.45,True)]
+        half=len(hh['prims'])//2; hh['prims']=[q for k,(a,b,c) in enumerate(A) for q in hh['prims'][k*half:k*half+4]+point_hand(c,V(*c)-V(*b),(0,1,0),1.45,True,k==1)]
     hh['prims']+=[ell((m*.3,1.475,.0),(.1,.1,.1)) for m in(1,-1)]
     top['disp']=lambda p:np.where((p[:,2]>.03)&(p[:,1]<1.34)&(p[:,1]>1.0),.013*np.exp(-(p[:,0]/.012)**2)+.011*sum(np.exp(-((p[:,1]-v)/.011)**2) for v in(1.07,1.15,1.23))*(abs(p[:,0])<.1),0)+np.where(p[:,2]>.05,.016*np.exp(-((p[:,0]/.013)**2))*(p[:,1]>1.33),0)-.003*noise(p,16,2)
     if pose=='point':
-        a,b,c=A[0]; hh['prims'][4:14]=point_hand(c,(-.42,.16,1),(1,.0,.42),1.5)
+        a,b,c=A[1]; half=(len(hh['prims'])-2)//2; hh['prims'][half+4:2*half]=point_hand(c,(.42,.16,1),(-1,.0,.42),1.5,right=True)
     S.add('vest',[ell((0,1.36,.01),(.288,.22,.19)),ell((0,1.10,0),(.212,.2,.155)),cone((.17,1.52,-.01),(-.17,1.52,-.01),.08,.08)],'ff7410',k=.05,cut=[box((0,1.3,.2),(.19,.8,.3),rd=.03),cone((0,1.5,.05),(0,1.7,.05),.075,.1)],disp=folds(.005,13,3),rough=.6,
       pat=lambda p,c:np.where(((abs(p[:,1]-1.12)<.02)|((abs(abs(p[:,0])-.165)<.017)&(p[:,1]>1.12)))[:,None],np.array([.95,.97,.72]),c))
-    S.add('belt',[tor((0,.99,0),.214,.026,(0,0,0),(1.04,.66)),box((.17,.95,.03),(.06,.14,.1),rd=.02)],'5b3d26',k=.01)
-    # Construction gear: a hard hat clipped to his right hip (his hair is too good to cover) and a hammer on the left.
-    S.add('hardhat',[ell((-.262,.90,-.05),(.085,.115,.135)),ell((-.335,.90,-.05),(.022,.02,.125))],'f3efe2',k=.012,cut=[box((-.17,.90,-.05),(.15,.4,.4))],kc=.004,rough=.4)
-    S.add('brim',[box((-.25,.895,-.045),(.016,.262,.305),rd=.007),box((-.25,.89,.12),(.014,.17,.08),rd=.006)],'f3efe2',k=.02,rough=.4)
-    S.add('hammer',[cone((.262,1.03,.03),(.285,.72,.03),.016,.019)],'a8763f',k=0); S.add('hammerhead',[cyl((.262,1.045,-.045),(.262,1.045,.1),.027,.006),box((.262,1.05,-.075),(.02,.035,.08),(12,0,0),.006)],'59616a',k=.008,rough=.3)
+    S.add('belt',[tor((0,.99,0),.214,.026,(0,0,0),(1.04,.66)),box((-.17,.95,.03),(.06,.14,.1),rd=.02)],'5b3d26',k=.01)
+    # Construction gear: a hard hat clipped to his left hip (his hair is too good to cover) and a hammer on the right, for his right hand.
+    S.add('hardhat',[ell((.262,.90,-.05),(.085,.115,.135)),ell((.335,.90,-.05),(.022,.02,.125))],'f3efe2',k=.012,cut=[box((.17,.90,-.05),(.15,.4,.4))],kc=.004,rough=.4)
+    S.add('brim',[box((.25,.895,-.045),(.016,.262,.305),rd=.007),box((.25,.89,.12),(.014,.17,.08),rd=.006)],'f3efe2',k=.02,rough=.4)
+    S.add('hammer',[cone((-.262,1.03,.03),(-.285,.72,.03),.016,.019)],'a8763f',k=0); S.add('hammerhead',[cyl((-.262,1.045,-.045),(-.262,1.045,.1),.027,.006),box((-.262,1.05,-.075),(.02,.035,.08),(12,0,0),.006)],'59616a',k=.008,rough=.3)
     if pose!='gun': return S
     S.add('gun',[box((.075,1.27,.45),(.085,.13,.34),(0,-5,0),.02),cone((.1,1.2,.3),(.1,1.08,.24),.028,.03),cyl((.06,1.29,.6),(.035,1.29,1.02),.03),box((.05,1.17,.58),(.07,.14,.09),(0,-5,0),.015)],'3b4046',k=.01,rough=.35)
     S.add('tank',[cyl((.075,1.37,.3),(.055,1.37,.6),.038,.02),tor((.036,1.29,1.0),.03,.011,(90,0,0))],'d9d5c4',k=0,rough=.3); return S

@@ -22,4 +22,5 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert asked for stat boosts like Vampire Survivors, Megabonk and zombie survivors games. Built with Claude: Brain Cells, levels, and ten Gains on level-up cards with rarities, rerolls and caps.
 - Engelbert renamed Gus to Chad. Entries above keep the old name.
 - Engelbert chose six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin. Built with Claude: character select, their skills, critical hits, and box figures. Engelbert asked that no hero is locked to a weapon, and for active skills: brute strength for Chad, a summon for Kevin, cooking for Aleika. Dot became a former private and marksman, and Kevin a former officer with leadership and marksman bonuses.
+- Engelbert asked for every hero to be right-handed. Box figures now hold the gun on the right and have arms. Chad's right hand is a real right hand, his hammer hangs on his right hip, and shots start at the gun.
 - Engelbert approved merging the heroes, the models and the ten bosses into one game. Chad uses his sculpted model; the other five keep their box figures for now. Every hero has a ring in their own colour.

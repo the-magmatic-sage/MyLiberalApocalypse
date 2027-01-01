@@ -12,6 +12,8 @@ const FULL_SPEED := 4.0
 const LIFT := 0.24
 const MOST_HIP_TURN := 0.9
 const SWING_TIME := 0.35
+## Every hero is right-handed: the gun sits this far to the right of its sculpted place.
+const RIGHT_SIDE := Vector3(-0.2, 0, 0)
 ## Where each wrist holds the gun, from the gun's own middle: place, then the way the
 ## knuckles point, then the way the back of the hand faces.
 const GRIPS: Dictionary[String, Array] = {
@@ -27,6 +29,8 @@ var dodging := false
 var model := "res://assets/models/chad.glb"
 var gun := "res://assets/models/nail_gun.glb"
 var ik: FullBodyIK
+var _grip: BoneAttachment3D
+var _tip := Vector3.ZERO
 var _stride := 0.0
 var _pace := 0.0
 var _hip_turn := 0.0
@@ -47,16 +51,24 @@ func _ready() -> void:
 	var skeleton: Skeleton3D = figure.find_children("*", "Skeleton3D", true, false)[0]
 	for bone in skeleton.get_bone_count():
 		_rest[skeleton.get_bone_name(bone)] = skeleton.get_bone_global_rest(bone)
-	var grip := BoneAttachment3D.new()
-	grip.bone_name = "Weapon"
-	skeleton.add_child(grip)
-	grip.add_child(load(gun).instantiate())
+	_grip = BoneAttachment3D.new()
+	_grip.bone_name = "Weapon"
+	skeleton.add_child(_grip)
+	var held: Node3D = load(gun).instantiate()
+	_grip.add_child(held)
+	for part: MeshInstance3D in held.find_children("*", "MeshInstance3D", true, false):
+		_tip.z = maxf(_tip.z, part.get_aabb().end.z)
 	for hand in GRIPS:
 		var fingers := _rest[hand].origin - _rest[hand.replace("Hand", "LowerArm")].origin
 		var turn := Basis.looking_at(GRIPS[hand][1], GRIPS[hand][2]) * Basis.looking_at(fingers, Vector3.UP).inverse()
 		_grips[hand] = Transform3D(turn, GRIPS[hand][0])
 	ik = FullBodyIK.attach(skeleton)
 	ik.posing.connect(_pose)
+
+
+## Where shots leave the gun, in world space.
+func muzzle() -> Vector3:
+	return _grip.global_transform * _tip
 
 
 func kick() -> void:
@@ -81,6 +93,7 @@ func _pose(skeleton: Skeleton3D, delta: float) -> void:
 	var hips := _rest["Hips"].origin + Vector3(0, bob - crouch + sin(_time * 2.0) * 0.006, 0)
 	var lean := Basis(Vector3(_heading.y, 0, -_heading.x), 0.16 * _pace + 0.5 * _tuck)
 	_place(skeleton, "Hips", hips, lean * Basis(Vector3.UP, _hip_turn))
+	# A right-handed swing: wind up to his right, then sweep across to his left.
 	# The spine gives back the hips' turn, so the chest keeps facing the aim.
 	var wind := -0.7 if _windup > 0.0 else sin(_swing * PI) * 1.1
 	var back := Basis(Vector3.UP, (wind - _hip_turn) / 3.0) * Basis(Vector3.RIGHT, sin(_time * 2.0) * 0.01)
@@ -89,7 +102,7 @@ func _pose(skeleton: Skeleton3D, delta: float) -> void:
 	_turn(skeleton, "Head", Basis(Vector3.UP, -wind * 0.7) * Basis(Vector3.RIGHT, -0.1 * _pace))
 	var tilt := Basis(Vector3.RIGHT, -0.13 * _kick + sin(turn * 2.0) * 0.02 * _pace)
 	skeleton.set_bone_pose_rotation(skeleton.find_bone("Weapon"), tilt.get_rotation_quaternion())
-	var held := _rest["Weapon"].origin - _rest["UpperChest"].origin + Vector3(0, 0.01, -0.09) * _kick
+	var held := _rest["Weapon"].origin - _rest["UpperChest"].origin + RIGHT_SIDE + Vector3(0, 0.01, -0.09) * _kick
 	skeleton.set_bone_pose_position(skeleton.find_bone("Weapon"), held)
 	var weapon := skeleton.get_bone_global_pose(skeleton.find_bone("Weapon"))
 	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))

@@ -63,3 +63,20 @@ func test_switching_hero_switches_the_model(t: Node) -> void:
 		var bodies := player.find_children("*", "HeroBody", true, false).size()
 		t.check(bodies == (1 if player.body else 0), "%s left %d sculpted bodies behind" % [id, bodies])
 	player.queue_free()
+
+
+func test_every_hero_is_right_handed(t: Node) -> void:
+	var player := Player.new()
+	t.add_child(player)
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	for id: String in Db.table("characters"):
+		player.become(id)
+		for i in 3:
+			await t.get_tree().process_frame
+		var at := player.muzzle()
+		t.check(at.x < -0.05 and at.x > -0.5, "%s should hold the gun on the right, got x %.2f" % [id, at.x])
+		t.check(at.y > 0.6 and at.y < 1.5, "%s should fire from the front of the gun, got %.2f m ahead" % [id, at.y])
+		if player.body:
+			var hands := player.body.ik.targets
+			t.check(hands["RightHand"].position.z < hands["LeftHand"].position.z, "%s should have the right hand on the trigger" % id)
+	player.queue_free()

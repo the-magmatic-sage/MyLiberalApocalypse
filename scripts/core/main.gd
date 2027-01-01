@@ -197,7 +197,7 @@ func _on_reroll() -> void:
 func _on_shot(ends: PackedVector2Array) -> void:
 	_shake = maxf(_shake, 0.16 if ends.size() > 1 else 0.05)
 	for end in ends:
-		_fx.line(player.flat() + player.aim * 0.9, end)
+		_fx.line(player.muzzle(), end)
 
 
 func _on_skill_shown(radius: float) -> void:

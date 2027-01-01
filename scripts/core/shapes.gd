@@ -4,6 +4,8 @@ class_name Shapes
 
 const PANTS := Color(0.2, 0.3, 0.55)
 const GUN := Color(0.15, 0.15, 0.2)
+## Where shots leave a box figure's gun. Figures face +z, so their right is -x.
+const MUZZLE := Vector3(-0.3, 1.05, 1.05)
 
 
 ## Placeholder heroes. Each has its own colour and head shape, to read from above.
@@ -96,7 +98,9 @@ static func _hero(shirt: Color, skin: Color, width: float, extras: Array) -> Mes
 	return _figure([
 		[Vector3(width, 0.75, 0.5), Vector3(0, 1.0, 0), shirt],
 		[Vector3(0.46, 0.42, 0.46), Vector3(0, 1.6, 0), skin],
-		[Vector3(0.18, 0.2, 1.0), Vector3(0.34, 1.05, 0.55), GUN],
+		[Vector3(0.18, 0.2, 1.0), Vector3(-0.3, 1.05, 0.55), GUN],
+		[Vector3(0.16, 0.16, 0.5), Vector3(-width * 0.5 - 0.04, 1.08, 0.2), skin],  # Right arm, to the trigger
+		[Vector3(0.16, 0.16, 0.85), Vector3(0.08, 1.08, 0.45), skin, -0.85],  # Left arm, across to the barrel
 		[Vector3(0.28, 0.65, 0.3), Vector3(-0.2, 0.32, 0), PANTS],
 		[Vector3(0.28, 0.65, 0.3), Vector3(0.2, 0.32, 0), PANTS],
 	] + extras)
@@ -119,10 +123,11 @@ static func _merge(parts: Array, material: Material) -> ArrayMesh:
 		var arrays := box.get_mesh_arrays()
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var turn := Basis(Vector3.UP, part[3] if part.size() > 3 else 0.0)
 		for index: int in arrays[Mesh.ARRAY_INDEX]:
 			tool.set_color(part[2])
-			tool.set_normal(normals[index])
-			tool.add_vertex(points[index] + part[1])
+			tool.set_normal(turn * normals[index])
+			tool.add_vertex(turn * points[index] + part[1])
 	tool.index()
 	tool.set_material(material)
 	return tool.commit()
