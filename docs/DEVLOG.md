@@ -35,3 +35,4 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert asked that the character looks at the place being shot at. Every hero's head now follows the point under the cursor.
 - Engelbert suggested unlocking weapons through chests. Built with Claude: supply crates that drop during a run and hold guns, attachments and melee weapons, kept between runs. How many drop, and when, are Claude's numbers.
 - Engelbert pointed to OpenCV for checking art against references. The seven melee models were compared with their originals that way.
+- Engelbert asked for zombies that spill blood and lose limbs and heads when shot, "similar to left for dead". Built with Claude: shots take the arm, leg or head they hit, critical kills take the head, blades cut, hammers launch and blasts tear. Zombies can fight on with one arm. Blood is a dark red so it does not look like a danger zone. Claude added a Gore setting: blood, green slime, or off.

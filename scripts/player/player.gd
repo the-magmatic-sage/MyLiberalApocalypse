@@ -210,7 +210,7 @@ func practise(delta: float, firing: bool) -> void:
 ## A grenade lands: everyone near it is hit once.
 func blast(at: Vector2, stats: Dictionary) -> int:
 	return swarm.damage_arc(at, aim, 360.0, boosts.raised(float(stats["blast"]), "area"),
-		rolled(float(stats["damage"]), float(stats["crit"])), float(stats["knockback"]))
+		rolled(float(stats["damage"]), float(stats["crit"])), float(stats["knockback"]), Wounds.Kind.BLAST)
 
 
 func take_damage(amount: float) -> void:
@@ -287,7 +287,8 @@ func _update_swing(delta: float) -> void:
 			_swing_wait = float(swing["recovery"])
 			figure.swing()
 			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
-				boosts.raised(float(swing["range"]), "area"), rolled(float(swing["damage"]) * float(character.get("swing", 1.0))), float(swing["knockback"])))
+				boosts.raised(float(swing["range"]), "area"), rolled(float(swing["damage"]) * float(character.get("swing", 1.0))), float(swing["knockback"]),
+				Wounds.Kind.BLADE if figure.melee and figure.melee.cuts() else Wounds.Kind.BLUNT))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
 		_swing_windup = float(swing["windup"])
 		winding_up.emit()

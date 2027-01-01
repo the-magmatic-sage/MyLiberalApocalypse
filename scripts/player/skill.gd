@@ -76,3 +76,12 @@ func _add_bonuses(direction: float) -> void:
 
 func _radius() -> float:
 	return _hero.boosts.raised(float(row["radius"]), "area")
+
+
+## Some heroes eat after so many kills. Returns what it healed.
+static func meal(hero: Player, kills: int) -> int:
+	var row_of_it: Dictionary = hero.character.get("meal", {})
+	if row_of_it.is_empty() or kills % int(row_of_it["kills"]) != 0:
+		return 0
+	hero.heal(float(row_of_it["heal"]))
+	return int(row_of_it["heal"])

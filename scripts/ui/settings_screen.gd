@@ -3,7 +3,7 @@ extends GameScreen
 ## Sound, shake, flashes, the speed readout and full screen. Opens over the title or the pause screen.
 
 const NAMES: Dictionary[String, String] = {"Master": "Overall", "Music": "Music", "Ambience": "Background", "Sfx": "Effects", "Voice": "Voices"}
-const ROW := 74.0
+const ROW := 66.0
 
 var _top := 0.0
 
@@ -18,6 +18,7 @@ func _build() -> void:
 			_slider(NAMES[bus] + " volume", Settings.volume[bus], func(share: float) -> void: Settings.set_volume(bus, share))
 	_slider("Screen shake", Settings.shake, func(share: float) -> void: Settings.shake = share)
 	_switch("Flashes", Settings.flashes, func(on: bool) -> void: Settings.flashes = on)
+	_choice("Gore", ["BLOOD", "SLIME", "OFF"], Settings.gore, func(which: int) -> void: Settings.gore = which as Settings.Blood)
 	_switch("Show speed (fps)", Settings.show_speed, func(on: bool) -> void: Settings.show_speed = on)
 	_switch("Full screen", false, func(on: bool) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED))
@@ -87,6 +88,19 @@ func _switch(text: String, on: bool, change: Callable) -> void:
 	button.toggled.connect(func(now: bool) -> void:
 		button.text = "ON" if now else "OFF"
 		change.call(now))
+	Look.place(root, button, Vector2(0.5, 0.5), Rect2(0, _top + 4, 180, 56))
+	_top += ROW
+
+
+## A button that goes round its options.
+func _choice(text: String, options: Array[String], now: int, change: Callable) -> void:
+	_name(text)
+	var button := menu_button(options[now], func() -> void: pass, 40)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.pressed.connect(func() -> void:
+		var next := (options.find(button.text) + 1) % options.size()
+		button.text = options[next]
+		change.call(next))
 	Look.place(root, button, Vector2(0.5, 0.5), Rect2(0, _top + 4, 180, 56))
 	_top += ROW
 

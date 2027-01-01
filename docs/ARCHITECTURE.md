@@ -10,7 +10,7 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/motion/` | `footwork` (gait, foot locking, stride warping), `body_weight` (lean, crouch, hang time, landing), `spring`, `ragdoll`, `ground` (height and slope, flat until a map calls `Ground.set_heights()`) |
 | `scripts/weapons/` | `armoury` (which guns, attachments and paint), `gun_model` and `gun_rig` (the gun in the hands), `reload_moves` (when the hand is where), `gun_fx`, `smoke`, `spent`, `grenades` (what shots show) |
 | `scripts/player/` | `player` (movement, dodge, swing, aim), `gunplay` (aiming and firing), `weapon` (fire timing, heat, rounds and reloads), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
-| `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours), `crowd_motion` (lean, flinch, blends, step length), `fallen` (up to 8 ragdolls), `crowd_joints` (joints in every baked frame) |
+| `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours), `crowd_motion` (lean, flinch, blends, step length), `casualties` (what a blow does to a body), `wounds` (which parts a hit tears off), `gore` (blood pools, two draw calls), `fallen` (bodies and pieces, 8 moving at once), `crowd_joints` (joints in every baked frame) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
 | `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `citizen_markers` (badges over citizens), `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
@@ -31,7 +31,7 @@ Only the public functions touch the arrays: `spawn`, `step`, `clear`, `damage_ra
 
 Citizens are not in the swarm, so nothing that damages the swarm can hurt them. Each tick `Citizens` writes their positions into `swarm.prey`, and a zombie with a citizen closer than the hero chases that instead. They are drawn in a second call.
 
-A zombie that is knocked out leaves the arrays at once, so it cannot hurt or block anyone. `killed` fires then, and its body tumbles as a ragdoll until `popped` fires and it bursts. Ragdolls are in the same draw call: `fallen` writes their transforms to a small picture that the shader reads. After rebuilding the crowd mesh with `pack_crowd.gd`, run `tools/sculpt/pack_joints.gd` too.
+A zombie that is knocked out leaves the arrays at once, so it cannot hurt or block anyone. `killed` fires then, and its body tumbles as a ragdoll and lies there for 7 seconds. With `Settings.gore` off it stays whole and `popped` fires when it bursts like a toy. Callers of `damage_ray` and `damage_arc` say what kind of blow it was (`Wounds.Kind`), and the swarm works out the rest. Ragdolls are in the same draw call: `fallen` writes their transforms to a small picture that the shader reads. After rebuilding the crowd mesh with `pack_crowd.gd`, run `tools/sculpt/pack_joints.gd` too.
 
 A cause is a row in `data/causes.json` that changes shared movement numbers. Three are built: BAN RUNNING, END PERSONAL SPACE and ABOLISH LEFT TURNS. The rest have `"built": false` and are never picked.
 

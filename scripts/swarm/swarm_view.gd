@@ -33,7 +33,9 @@ func _init(most: int, half_size: float, mesh := CrowdLook.mesh(), fallen: Fallen
 
 
 func keep_clear(at: Vector2) -> void:
-	(multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("hero", Vector3(at.x, 0, at.y))
+	var paint := multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	paint.set_shader_parameter("hero", Vector3(at.x, 0, at.y))
+	paint.set_shader_parameter("flesh", Gore.colour())
 
 
 ## Where a zombie stands: turned to its facing, upright on the slope.
@@ -65,7 +67,8 @@ func show_rows(count: int, at: PackedVector2Array, facing: PackedVector2Array, f
 		_buffer[o + 13] = motion.bend[i].y
 		_buffer[o + 14] = motion.fade[i]
 		_buffer[o + 15] = motion.warp[i]
-		_buffer[o + 16] = flash[i]
+		# The four arm bits of Wounds share a number with the flash.
+		_buffer[o + 16] = flash[i] + (motion.lost[i] >> 2)
 		_buffer[o + 17] = phase[i]
 		_buffer[o + 18] = clip[i] + 4 * motion.from[i]
 		_buffer[o + 19] = seeds[i]
@@ -86,6 +89,8 @@ func _add_fallen(count: int) -> int:
 		_buffer[o] = 1.0
 		_buffer[o + 5] = 1.0
 		_buffer[o + 10] = 1.0
+		_buffer[o + 12] = _fallen.gone[slot]
+		_buffer[o + 13] = _fallen.cuts[slot]
 		_buffer[o + 17] = _fallen.frames[slot]
 		_buffer[o + 18] = -1.0 - slot
 		_buffer[o + 19] = _fallen.seeds[slot]

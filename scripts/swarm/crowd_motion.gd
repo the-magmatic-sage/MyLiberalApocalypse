@@ -26,6 +26,8 @@ var from := PackedInt32Array()
 var fade := PackedFloat32Array()
 ## Length of a step against its natural length.
 var warp := PackedFloat32Array()
+## Arms it has lost and fights on without, as bits of Wounds.
+var lost := PackedInt32Array()
 var _clip := PackedInt32Array()
 var _frame := PackedInt32Array()
 
@@ -37,7 +39,7 @@ func _init(most: int) -> void:
 
 
 func columns() -> Array:
-	return [bend, _bend_speed, _last, from, fade, warp, _clip, _frame]
+	return [bend, _bend_speed, _last, from, fade, warp, lost, _clip, _frame]
 
 
 func reset(i: int) -> void:
@@ -45,6 +47,7 @@ func reset(i: int) -> void:
 		column[i] = Vector2.ZERO
 	fade[i] = 0.0
 	warp[i] = 1.0
+	lost[i] = 0
 	_clip[i] = CrowdLook.Clip.IDLE
 	_frame[i] = 0
 
@@ -82,3 +85,11 @@ func step(delta: float, count: int, moving: PackedVector2Array, clip: PackedInt3
 		if move == CrowdLook.Clip.WALK or move == CrowdLook.Clip.RUN:
 			wanted = clampf(sqrt(now.length() / NATURAL[move]), SHORTEST, LONGEST)
 		warp[i] += (wanted - warp[i]) * ease_in
+
+
+## Screen-right is clockwise from above, which is a positive angle in (x, z).
+static func turn_right(facing: Vector2, wanted: Vector2, most: float) -> Vector2:
+	var turn := facing.angle_to(wanted)
+	if turn < -0.05:
+		turn += TAU
+	return facing.rotated(clampf(turn, 0.0, most)) * wanted.length()

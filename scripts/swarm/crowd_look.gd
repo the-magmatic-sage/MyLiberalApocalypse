@@ -34,8 +34,8 @@ const CITIZEN_TROUSERS: Array[Color] = [Color("5f86b8"), Color("d9cfb8"), Color(
 
 ## The same bodies as the crowd, healthy. Their clips are stand, walk, panic run and cower.
 static func citizen_mesh() -> Mesh:
-	var figure: ArrayMesh = mesh().duplicate()
-	var material: ShaderMaterial = figure.surface_get_material(0).duplicate()
+	var figure := mesh()
+	var material: ShaderMaterial = figure.surface_get_material(0)
 	material.set_shader_parameter("positions", load(MODELS + "citizen_positions.res"))
 	material.set_shader_parameter("normals", load(MODELS + "citizen_normals.res"))
 	material.set_shader_parameter("colour_map", load(MODELS + "citizen_colour.png"))
@@ -49,8 +49,9 @@ static func citizen_mesh() -> Mesh:
 	return figure
 
 
-static func mesh() -> Mesh:
-	var figure: ArrayMesh = load(MODELS + "crowd.res")
+## A copy for each crowd: a shared mesh would give the zombies the citizens' material.
+static func mesh() -> ArrayMesh:
+	var figure: ArrayMesh = load(MODELS + "crowd.res").duplicate()
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/swarm.gdshader")
 	material.set_shader_parameter("positions", load(MODELS + "crowd_positions.res"))

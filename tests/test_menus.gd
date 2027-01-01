@@ -55,6 +55,8 @@ func test_results_lead_on(t: Node) -> void:
 	var game := await _game(t)
 	game.start("dot")
 	game.player.take_damage(1000.0)
+	t.check(not game._menus.results.visible, "the fall should be seen before the receipt")
+	await t.get_tree().create_timer(Main.FALL_TIME + 0.1).timeout
 	t.check(game._menus.results.visible and not game._hud.visible, "dying should show the receipt")
 	game._menus.results.again.emit()
 	t.check(game.state == Main.State.PLAY and game.hero == "dot" and not game._menus.results.visible, "try again should keep the hero")

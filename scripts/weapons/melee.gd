@@ -68,6 +68,11 @@ static func title(which: String) -> String:
 	return ALL[which][0]
 
 
+## Whether it has an edge that takes heads and arms off.
+func cuts() -> bool:
+	return ALL[id][2] == "chop"
+
+
 func sound() -> String:
 	return "melee_" + ALL[id][2]
 

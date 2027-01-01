@@ -1,12 +1,16 @@
 class_name Settings
 ## The player's options, kept between visits. Nothing leaves the computer.
 
+## Blood and torn limbs: dark red, green slime, or none, when zombies pop like toys.
+enum Blood { RED, SLIME, OFF }
+
 const PATH := "user://settings.cfg"
 const BUSES: Array[String] = ["Master", "Music", "Ambience", "Sfx", "Voice"]
 
 static var volume: Dictionary[String, float] = {"Master": 1.0, "Music": 0.8, "Ambience": 0.8, "Sfx": 1.0, "Voice": 1.0}
 static var shake := 1.0
 static var flashes := true
+static var gore := Blood.RED
 static var show_speed := false
 
 
@@ -17,6 +21,7 @@ static func load_saved() -> void:
 			volume[bus] = clampf(float(file.get_value("volume", bus, volume[bus])), 0.0, 1.0)
 		shake = clampf(float(file.get_value("view", "shake", shake)), 0.0, 1.0)
 		flashes = bool(file.get_value("view", "flashes", flashes))
+		gore = clampi(int(file.get_value("view", "gore", gore)), 0, Blood.size() - 1) as Blood
 		show_speed = bool(file.get_value("view", "show_speed", show_speed))
 	apply()
 
@@ -27,6 +32,7 @@ static func save() -> void:
 		file.set_value("volume", bus, volume[bus])
 	file.set_value("view", "shake", shake)
 	file.set_value("view", "flashes", flashes)
+	file.set_value("view", "gore", gore)
 	file.set_value("view", "show_speed", show_speed)
 	file.save(PATH)
 

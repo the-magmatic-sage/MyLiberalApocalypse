@@ -5,6 +5,7 @@ extends Node3D
 enum State { TITLE, ROSTER, BENCH, PLAY, CHOICE, PAUSED, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
+const FALL_TIME := 1.1  # Seconds to see the fall before the card covers it
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
 
 var state := State.TITLE
@@ -178,18 +179,15 @@ func _on_killed(at: Vector2) -> void:
 	if stress == 0 and state == State.PLAY:
 		cells.drop(at)
 		mission.add_kill()
-		var meal: Dictionary = player.character.get("meal", {})
-		if not meal.is_empty() and kills % int(meal["kills"]) == 0:
-			player.heal(float(meal["heal"]))
-			_fx.number(player.flat(), "+%d" % int(meal["heal"]), Color(0.45, 1.0, 0.5))
+		var healed := Skill.meal(player, kills)
+		if healed > 0:
+			_fx.number(player.flat(), "+%d" % healed, Color(0.45, 1.0, 0.5))
 
 
 func _on_citizen_saved(at: Vector2) -> void:
 	_fx.number(at, "THANK YOU!", CitizenMarkers.GREEN)
 	_fx.ring(at, float(Db.table("citizens")["save_radius"]), CitizenMarkers.GREEN)
-	if stress > 0:
-		return
-	var amount := int(Db.table("citizens")["cells"])
+	var amount := 0 if stress > 0 else int(Db.table("citizens")["cells"])
 	for i in amount:
 		cells.drop(at + Vector2.from_angle(TAU * i / amount) * 0.9)
 
@@ -204,10 +202,7 @@ func _enter(new_state: State) -> void:
 	_hud.calm(state == State.CHOICE)
 	_gun_fx.set_deferred("process_mode", PROCESS_MODE_DISABLED if state in [State.PAUSED, State.CHOICE] else PROCESS_MODE_INHERIT)
 	_marker.visible = false
-	if state == State.PLAY:
-		Input.set_custom_mouse_cursor(Look.crosshair(), Input.CURSOR_ARROW, Vector2(24, 24))
-	else:
-		Input.set_custom_mouse_cursor(null)
+	Input.set_custom_mouse_cursor(Look.crosshair() if state == State.PLAY else null, Input.CURSOR_ARROW, Vector2(24, 24))
 	# Deferred, because this can run in the middle of a physics tick. The later call always wins.
 	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT if state == State.PLAY else Node.PROCESS_MODE_DISABLED)
 
@@ -268,13 +263,18 @@ func _on_skill_shown(radius: float) -> void:
 
 
 func _on_swung(hits: int) -> void:
-	if hits == 0:
-		return
-	_shake = 0.4
-	_fx.hit_stop()
+	if hits > 0:
+		_shake = 0.4
+		_fx.hit_stop()
 
 
 func _end(won: bool) -> void:
+	if not won:
+		state = State.DEAD
+		player.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+		await get_tree().create_timer(FALL_TIME).timeout
+		if state != State.DEAD:
+			return
 	_enter(State.ENDED if won else State.DEAD)
 	_menus.results.tell(won, self)
 	if won:
