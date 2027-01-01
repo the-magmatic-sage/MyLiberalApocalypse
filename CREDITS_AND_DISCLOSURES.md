@@ -10,7 +10,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Ground pictures drawn with maths in Python (`tools/textures/`), and the ground, water, mist and shadow shaders | Yes |
-| 2027-01-01 | Claude Opus 5.6 | Rebuilding 32 props and 24 vehicles after the packs below: shapes, paint and lettering written in Python (`tools/props/`) | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Rebuilding 32 props, 24 vehicles, 9 garden things and 13 plants after the packs below: shapes, paint and lettering written in Python (`tools/props/`) and GDScript (`scripts/level/plants.gd`) | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets
@@ -34,6 +34,10 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | "Generic passenger car pack" by Comrade1280 | sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5 | CC BY 4.0. **Needs credit** | Guide for our sedan, hatchback, SUV, minivan, pickup and wreck. **Rebuilt by us**, see below |
 | 2027-01-01 | "Generic civil service vehicles pack" by Comrade1280 | sketchfab.com/3d-models/generic-civil-service-vehicles-pack-8ff2a13f30914932a70c7950cfa58465 | CC BY 4.0. **Needs credit** | Guide for our patrol car, taxi, ambulance, mail van, fire truck, garbage truck, tow truck and buses. **Rebuilt by us**, see below |
 | 2027-01-01 | "Two-Wheeler Vehicles Pack Low-Poly" by SymetrikGames (symetrik_games) | sketchfab.com/3d-models/two-wheeler-vehicles-pack-low-poly-4e7fb68bdbfd42719f4ba4353abd6a16 | CC BY 4.0. **Needs credit** | Guide for our motorbike, bicycle, scooter and hoverboard. **Rebuilt by us**, see below |
+| 2027-01-01 | "Garden Tools Pack" by gozdemrl | sketchfab.com/3d-models/garden-tools-pack-a50ad526199643b4b4f74e4d5c151bf3 | CC BY 4.0. **Needs credit** | Guide for our spade, fork, rake, wheelbarrow, hose and raised bed. **Rebuilt by us**, see below |
+| 2027-01-01 | "Free Pack - Stylized Grass" by PolyOne Studio | sketchfab.com/3d-models/free-pack-stylized-grass-94d59aa1c7414a4c9fa2ea1646ab1758 | CC BY 4.0. **Needs credit** | Guide for our four kinds of grass. **Rebuilt by us**, see below |
+| 2027-01-01 | "Low Poly Stylized Plants Pack Free" by Red_Ilya | sketchfab.com/3d-models/low-poly-stylized-plants-pack-free-c276a92902c64aa7bd25cc22e411b733 | CC BY 4.0. **Needs credit** | Guide for our fern, hosta and agave. **Rebuilt by us**, see below |
+| 2027-01-01 | "Realistic fir trees pack (LODS, gameready)" by LOLIPOP (lolipop_1707) | sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7 | CC BY 4.0. **Needs credit** | Guide for our three sizes of fir. **Rebuilt by us**, see below |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture and on the props |
 
 ### Credit to show in the game's credits
@@ -43,6 +47,10 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 > Props based on "Old | Street | Fences | Pack" by Erroratten, "Post-Apocalyptic objects" by sam, "PS1 Style objects pack" by AlbertPP, "Street Objects Pack 2 [Revamped]" by Paul Cheeseburger (after "Street Asset Pack" by vmatthew), "Compass" by Balen96, "Leather journal" by Jeant_220 and "Map with compass" by denoises (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
 
 > Cars and service vehicles based on "Generic passenger car pack" and "Generic civil service vehicles pack" by Comrade1280, two-wheelers based on "Two-Wheeler Vehicles Pack Low-Poly" by SymetrikGames (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
+
+> Garden things and plants based on "Garden Tools Pack" by gozdemrl, "Free Pack - Stylized Grass" by PolyOne Studio, "Low Poly Stylized Plants Pack Free" by Red_Ilya and "Realistic fir trees pack" by LOLIPOP (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
+
+What we changed on the garden things and plants: all shapes, colours and lettering are new. The plants are made in code from a few bent leaves, with no pictures; the firs are star-shaped skirts of branches. None of the packs' files or pictures are in the game.
 
 What we changed on the vehicles: every shape was built again from simple parts, with the packs as the guide for which types there are and how big they are; new colours, wear, invented departments and jokes. None of the packs' files or pictures are in the game. No real makes, agencies, red cross or star of life. The construction vehicles are our own designs.
 
@@ -59,6 +67,7 @@ No music or sound yet.
 | 2027-01-01 | "Zombie Scream" by Juangamer (Sketchfab) | Marked CC BY, but its own page compares it to Call of Duty, and its material is called "WorldWar_zombie_material". We can't trust that the uploader owns it |
 | 2027-01-01 | Citizen NPC Pack 1 by 00amza (Sketchfab) | Marked CC BY, but the author's profile lists "Ripping and Sorting" as a service and another upload offers "assets of any game". The faces are also photo-like, and the jam bars real people's likenesses |
 | 2027-01-01 | "City Construction Vehicle Pack" by EnvisionArts (Sketchfab) | Marked CC BY, but its materials are named after real truck makers and come in game-file formats from several places, so it does not look like the uploader's own work. Our construction vehicles are our own designs |
+| 2027-01-01 | "Stylized Plant Pack" by Marbles studio (Sketchfab) | Marked CC BY, but its own description says "Free for Personal Projects". The two do not agree, so we made our daisies, poppies and roses without it |
 | 2027-01-01 | "Zombie" by DJMaesen (Sketchfab) | CC BY. Not needed: one clip, no clothes, and the pxltiger model moves better |
 | 2027-01-01 | Polyart Zombies by Denys Almaral (Sketchfab) | Engelbert sent it as a reference. Its licence bans sharing the files, and it is tagged "noai". Looked at only; nothing copied |
 | 2027-01-01 | Terrain3D | Its docs say the Compatibility renderer is not fully supported |

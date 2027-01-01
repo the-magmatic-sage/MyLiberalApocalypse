@@ -83,3 +83,12 @@ func test_every_objective_can_still_be_reached(t: Node) -> void:
 	t.check(open - seen.size() < 60, "%d metres of open ground are walled in" % (open - seen.size()))
 	level.queue_free()
 	await t.get_tree().process_frame
+
+
+func test_plants_stay_low_and_light(t: Node) -> void:
+	for id: String in Plants.KINDS:
+		for version in 3:
+			var mesh := Plants.mesh(id, version)
+			t.check(mesh.get_faces().size() / 3 <= 400, "%s has too many triangles" % id)
+			if id in Plants.LOW_ONES:
+				t.check(mesh.get_aabb().end.y < 0.9, "%s is %.1f m high and could hide the hero" % [id, mesh.get_aabb().end.y])

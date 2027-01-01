@@ -478,7 +478,8 @@ def run(makers, out, credit):
     side = 256
     while side * side < need: side *= 2
     print("sheet", side)
-    props, sheet, bumps = pack(props, side)
+    try: props, sheet, bumps = pack(dict(props), side)
+    except StopIteration: props, sheet, bumps = pack(dict(props), side * 2)
     write(out, props, sheet, bumps, credit, whole)
     if not whole:
         sheet.save(out.replace(".glb", "_colour.png"), optimize=True)

@@ -1,4 +1,5 @@
 """Builds the cars, bikes and construction vehicles into assets/models/vehicles.glb and its two pictures.
+The garden things (garden.py) share their sheet, because there was room.
 
     python3 tools/props/make_vehicles.py [names] [--out file.glb]
 
@@ -12,6 +13,7 @@ import numpy as np
 from make_props import (CONCRETE, CREAM, INK, NAVY, PLUM, RUST, STEEL, TEAL, WOOD, YELLOW, V, blob, both, box, disc, fbm,
                         front, grain, lathe, letters, mix, noise, prism, rgb, run, rusty, spread, top, tube)
 from solid import polygon
+from garden import GARDEN
 
 WHITE, GLASS, RUBBER, CHROME, TAIL = "ece9e4", "1c3340", "2a2830", "c3c8cc", "9c2f2a"
 LIME, LEAF, BLUE, AMBER = "c3c64a", "5d8a5c", "3f74c4", "f0962e"
@@ -506,7 +508,7 @@ def camper():
 
 
 VEHICLES = [sedan, hatchback, suv, minivan, pickup, wreck, mixer, dump_truck, excavator, forklift, police, taxi, ambulance, mail_van, fire_truck, garbage_truck, tow_truck, school_bus, city_bus, motorbike, bicycle, scooter, hoverboard, camper]
-CREDIT = "Our own models and paint. Cars and service vehicles after Comrade1280, two-wheelers after SymetrikGames (CC BY 4.0, Sketchfab)"
+CREDIT = "Our own models and paint. Cars and service vehicles after Comrade1280, two-wheelers after SymetrikGames, garden tools after gozdemrl (CC BY 4.0, Sketchfab)"
 
 if __name__ == "__main__":
-    run(VEHICLES, "assets/models/vehicles.glb", CREDIT)
+    run(VEHICLES + GARDEN, "assets/models/vehicles.glb", CREDIT)

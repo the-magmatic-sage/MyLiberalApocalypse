@@ -31,6 +31,7 @@ var terrain: Terrain
 
 var _nav: Nav
 var _stone := Mason.new()
+var _plants := Plants.new()
 var _light := Mason.new()
 var _rng := RandomNumberGenerator.new()
 ## Things Larry can break: area on the ground, its body and its look.
@@ -81,6 +82,8 @@ func _ready() -> void:
 		_sign(Vector2(row[0], row[1]), row[2])
 	_clutter(Clutter.PLACES.get(id, []) + _parked(map["cars"]))
 	add_child(_stone.finish())
+	for view in _plants.finish():
+		add_child(view)
 	add_child(_light.finish(true, LIT))
 	terrain.seal()
 	for row: Array in map["lawn_hedges"]:
@@ -177,6 +180,11 @@ func _clutter(rows: Array) -> void:
 				_shadow(Props.area(name_, at, turn), size.z)
 		elif Props.LOOSE.has(name_):
 			terrain.shade_round(at, Props.LOOSE[name_].x, Props.LOOSE[name_].y)
+		if name_ == "raised_bed":
+			for i in 5:
+				_plants.add(["hosta", "daisies", "roses", "poppies", "fern"][(i + int(at.y)) % 5 if at.y > 0 else i], Vector3(at.x - 0.76 + i * 0.38, 0.26, at.y + 0.12 * (i % 2)), i, 0.7)
+		if name_ == "flower_pot":
+			_plants.add(["roses", "agave", "daisies"][absi(int(at.y)) % 3], Vector3(at.x, 0.3, at.y), turn, 0.75)
 		if name_ == "barricade":
 			terrain.light(at, 2.6, 0.5)
 	for view in props.finish():
@@ -206,12 +214,8 @@ func _shadow(area: Rect2, height: float) -> void:
 	terrain.shade_box(area, height)
 
 
-func _tuft(at: Vector2, tint: Color, size := 1.0) -> void:
-	var colour := Color(tint, Mason.LEAF)
-	var low := terrain.relief(at)
-	for i in 3:
-		var lean := Vector2.from_angle(_rng.randf() * TAU) * 0.16 * size
-		_stone.tri(Vector3(at.x - 0.09 * size, low, at.y), Vector3(at.x + lean.x, low + 0.38 * size, at.y + lean.y), Vector3(at.x + 0.09 * size, low, at.y), colour.lightened(0.1 * i))
+func _plant(id: String, at: Vector2, size := 1.0) -> void:
+	_plants.add(id, Vector3(at.x, terrain.relief(at), at.y), _rng.randf() * TAU, size)
 
 
 func _lay_ground() -> void:
@@ -237,7 +241,7 @@ func _lay_ground() -> void:
 	for i in 900:
 		var at := Vector2(_rng.randf_range(-half, half), _rng.randf_range(-half, half))
 		if _is_lawn(at):
-			_tuft(at, Color("a39a58") if i % 3 else Color("6f7f3e"), _rng.randf_range(0.7, 1.4))
+			_plant(["grass", "grass", "grass_dry", "grass", "grass_tall"][i % 5], at, _rng.randf_range(0.7, 1.15))
 	for i in 260:
 		# Scrub and stones on the orange dirt outside the walls.
 		var at := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(half, half + 26)
@@ -245,7 +249,7 @@ func _lay_ground() -> void:
 			if i % 4 == 0:
 				_stone.ball(Vector3(at.x, 0.1 + terrain.relief(at), at.y), Vector3(0.6, 0.35, 0.5) * _rng.randf_range(0.5, 1.6), Color("9c6a48"), 6, 4)
 			else:
-				_tuft(at, Color("8d8a4c"), 1.8)
+				_plant(["agave", "grass_dry", "grass_dry", "grass_blue"][i % 4], at, _rng.randf_range(1.0, 1.7))
 
 
 func _is_lawn(at: Vector2) -> bool:
@@ -268,9 +272,13 @@ func _garden(row: Array) -> void:
 		_stone.box(seat + Vector3(0, 0.3, -0.4), Vector3(0.7, 0.5, 0.12), [Color("e8e2d2"), Color("5f8a8c")][i], 0.3 * out)
 	for i in 26:
 		var spot := Vector2(x + _rng.randf_range(-1.2, 7.5) * signf(house.position.x), z + _rng.randf_range(-15, 15))
-		_tuft(spot, Color("88a957"), 1.1)
-		if i % 4 == 0:
-			_stone.ball(Vector3(spot.x, 0.25, spot.y), Vector3.ONE * 0.11, [Color("f2f0ea"), Color("ffd78a"), Color("b9a3d6")][i % 3], 5, 4)
+		_plant(["grass_tall", "hosta", "daisies", "grass", "fern", "poppies"][i % 6], spot, _rng.randf_range(0.8, 1.15))
+	# A bed along the front of the house, open at the door.
+	var front := house.position.x - 0.5 if house.position.x > 0.0 else house.end.x + 0.5
+	for i in 11:
+		var along := i - 5.0
+		if absf(along) > 1.5:
+			_plant(["roses", "hosta", "fern"][i % 3], Vector2(front, z + along), _rng.randf_range(0.85, 1.05))
 
 
 func _street() -> void:
@@ -426,6 +434,9 @@ func _prickly_pear(at: Vector2) -> void:
 
 
 func _pond(at: Vector2, radius: float) -> void:
+	for i in 28:
+		var spot := at + Vector2.from_angle(i * TAU / 28.0) * (radius + _rng.randf_range(0.9, 1.4))
+		_plant(["grass_tall", "fern", "grass_blue", "grass_tall", "hosta", "grass_blue"][i % 6], spot, _rng.randf_range(0.8, 1.1))
 	var reach := floori(radius)
 	for y in range(-reach, reach):
 		var width := floorf(sqrt(radius * radius - (y + 0.5) ** 2))

@@ -38,12 +38,21 @@ const PLACES := {
 		# What is left on the road. The garbage truck came for the bulk waste and never finished.
 		["garbage_truck", -28.5, -4.0, 0], ["bin_bag", -28.0, -8.9, 20], ["bin_bag", -29.0, -9.3, 110], ["tow_truck", -28.5, 20.6, 0],
 		["mail_van", 28.7, 3.4, 0], ["wreck", 28.5, -16.2, 172], ["dump_truck", 28.5, 20.8, 180], ["taxi", 20.2, 28.5, -92],
-		["police", 5.6, -28.6, 86], ["ambulance", -20.2, -28.4, 90],
+		["police", 5.6, -28.6, 86], ["ambulance", -24.8, -28.4, 90],
 		# The pond was due to be replaced by a car park.
 		["excavator", 17.6, -12.2, -90], ["rubble", 12.6, -12.6, 0], ["rubble", 13.4, -14.4, 80], ["forklift", 20.6, -7.4, 200],
 		["cone", 13.2, -9.6, 0], ["cone", 16.4, -9.0, 50], ["cone", 15.8, -15.8, 20], ["blocks", 21.3, -14.6, 90],
 		# Two wheels.
 		["motorbike", 35.4, 7.2, 96], ["motorbike", -35.2, 46.4, -84, 0.0, Color("e0902f")], ["bicycle", -31.3, -3.6, 8], ["bicycle", 31.3, -3.4, 176, 0.0, Color("c9b48a")],
 		["bicycle", -12.4, 23.5, 92, 0.0, Color("7a4a78")], ["scooter", -21.8, 31.2, 20], ["scooter", -21.0, 31.1, 14, 0.0, Color("7a4a78")], ["scooter", -20.1, 31.3, 30], ["hoverboard", 31.2, 6.4, 70],
+		# Gardening, stopped in the middle.
+		["raised_bed", -49.6, -24.6, 0], ["spade", -48.0, -24.0, 30], ["watering_can", -47.7, -25.1, 200], ["gnome", -43.2, -23.2, 20],
+		["raised_bed", -49.6, -6.4, 0], ["raised_bed", -49.6, -4.2, 0], ["wheelbarrow", -47.0, -5.4, 120], ["garden_fork", -50.9, -2.9, 0], ["hose", -43.4, 1.6, 90],
+		["raised_bed", -49.4, 43.6, 0], ["rake", -47.2, 43.0, 70], ["flower_pot", -42.6, 37.0, 0], ["flower_pot", -42.7, 36.2, 60],
+		["raised_bed", 49.6, -38.6, 0], ["raised_bed", 49.6, -36.4, 0], ["hose", 44.0, -35.0, -60], ["watering_can", 47.8, -37.0, 20], ["gnome", 43.2, -41.0, -20],
+		["raised_bed", 49.4, 9.2, 0], ["spade", 47.7, 9.6, -40], ["rake", 47.4, 8.0, 20],
+		["raised_bed", 49.6, 27.4, 0], ["raised_bed", 49.6, 29.6, 0], ["wheelbarrow", 47.0, 28.6, -110], ["garden_fork", 50.9, 31.0, 0],
+		["gnome", 46.0, 31.6, -10], ["gnome", 46.5, 31.9, 25], ["gnome", 45.5, 31.9, -35],
+		["flower_pot", -31.6, -37.4, 0], ["flower_pot", -31.6, 2.4, 0], ["flower_pot", 31.6, 2.2, 40], ["flower_pot", 31.6, 36.4, 0], ["gnome", 31.6, -36.6, -60],
 	],
 }

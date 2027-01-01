@@ -19,7 +19,7 @@ const SOLID := {
 	"ambulance": Vector3(1.15, 2.7, 2.6), "mail_van": Vector3(1.05, 2.7, 2.2), "garbage_truck": Vector3(1.3, 3.8, 2.9), "tow_truck": Vector3(1.3, 3.75, 2.5),
 	"fire_truck": Vector3(1.3, 3.75, 2.6), "school_bus": Vector3(1.25, 4.2, 2.8), "city_bus": Vector3(1.3, 4.5, 2.9), "mixer": Vector3(1.3, 3.75, 3.0),
 	"dump_truck": Vector3(1.3, 3.7, 2.6), "excavator": Vector3(1.3, 2.4, 2.6), "forklift": Vector3(0.7, 1.75, 2.2),
-	"motorbike": Vector3(0.4, 1.1, 1.0), "bicycle": Vector3(0.3, 0.9, 0.9),
+	"motorbike": Vector3(0.4, 1.1, 1.0), "bicycle": Vector3(0.3, 0.9, 0.9), "wheelbarrow": Vector3(0.36, 0.9, 0.75), "raised_bed": Vector3(1.07, 0.55, 0.45),
 }
 ## Taller than a person and closed all round, so it stops shots as well as feet.
 const WALLS := ["ambulance", "mail_van", "garbage_truck", "fire_truck", "school_bus", "city_bus"]
@@ -33,6 +33,8 @@ const LOOSE := {
 	"gas_bottle": Vector2(0.27, 1.1), "bin_bag": Vector2(0.38, 0.6), "traffic_drum": Vector2(0.3, 1.0), "cone": Vector2(0.15, 0.7),
 	"carton": Vector2(0.4, 0.45), "computer": Vector2(0.45, 0.75), "bucket": Vector2(0.23, 0.4), "first_aid": Vector2(0.28, 0.45),
 	"rubble": Vector2(0.8, 0.3), "scooter": Vector2(0.35, 0.6), "hoverboard": Vector2(0.3, 0.2),
+	"hose": Vector2(0.4, 0.1), "watering_can": Vector2(0.18, 0.4), "spade": Vector2(0.12, 0.9), "garden_fork": Vector2(0.12, 0.9), "rake": Vector2(0.15, 0.1),
+	"flower_pot": Vector2(0.2, 0.35), "gnome": Vector2(0.15, 0.7),
 }
 
 static var _meshes: Dictionary[String, Mesh] = {}
