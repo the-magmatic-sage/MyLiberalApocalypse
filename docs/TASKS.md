@@ -33,6 +33,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 - [ ] Prologue and The Supervisor, four story cards, radio bulletins
 - [ ] Premium Plaza, Chip Premium III (both bodies), The New World Odor, ending, credits
+- [ ] Only if everything above is done: Overtime, The Merger, Gus Premium
 - [ ] **Gate:** start to credits, fast run of 32 minutes or more. No new features after this
 
 ## M5: polish and submit (January 22 to 29)

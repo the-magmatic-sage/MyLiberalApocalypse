@@ -189,6 +189,17 @@ Timed holds and objective phases set the floor. Check both columns by playing. I
 
 After the credits, if time allows, unlock Overtime: same missions, more zombies, two Current Things at once.
 
+### Ten bosses
+
+The story has eight boss fights. Overtime adds two, built from models and attacks that already exist, for ten in total. The streamer's four mini-bosses and his dog have their own name cards but count as part of his fight.
+
+| Overtime boss | Where | The rule to learn | Reuses |
+| --- | --- | --- | --- |
+| The Merger | Start of Overtime Mission 1 | The Supervisor and Lawnmower Larry charge at the same time. Make them crash into each other | Both mini-bosses, unchanged |
+| Gus Premium | End of Overtime Mission 4 | Chip's subscription copy of Gus. He carries the weapon you have equipped, so he changes with your loot. His gun overheats too: hit him while it cools | Gus's model in gold, and the player's weapons |
+
+Each drops one Goated or Cursed item. Neither is needed to finish the game, so both are built last.
+
 ## Changes since the design was posted
 
 | Date | Change | By |
@@ -199,3 +210,4 @@ After the credits, if time allows, unlock Overtime: same missions, more zombies,
 | 2027-01-01 | Gus is a 150 IQ giga chad, not a man with one braincell. He keeps the forklift, the Stoicism and the immunity. His numbers do not change | Engelbert |
 | 2027-01-01 | The story no longer says the elites targeted liberals. The first victims, and the horde, are called Free Thinkers. "Liberal" stays in the title only | Engelbert asked for innuendo instead; the name is proposed by Claude |
 | 2027-01-01 | The Apology Tour is cut to save about 1.5 days. The last of the streamer's four mini-bosses drops the Apology Cannon. Mission 3 is about one minute shorter | Engelbert |
+| 2027-01-01 | Ten boss fights in total: eight in the story, and two in Overtime made from existing parts | Engelbert asked for ten for replayability; the two bosses are proposed by Claude |
