@@ -14,13 +14,38 @@ uniform float veins : hint_range(0.0, 2.0) = 1.0;
 uniform float scatter : hint_range(0.0, 2.0) = 1.0;
 uniform float transmission : hint_range(0.0, 2.0) = 1.0;
 
+// The mouth is drawn here instead of sculpted, so it can move. UV2 is the place on the face, with the mouth in the middle.
+uniform float mouth_open : hint_range(0.0, 1.0) = 0.0;
+uniform float smile : hint_range(-1.0, 1.0) = 0.0;
+uniform float smirk : hint_range(-1.0, 1.0) = 0.0;  // lifts his left corner
+uniform float mouth_width = 0.56;
+uniform vec2 lips = vec2(0.09, 0.13);  // upper and lower
+uniform vec3 lip_tint = vec3(0.78, 0.50, 0.50);
+
 varying vec3 smooth_normal;
 varying vec2 skin_and_thin;
 
-// Melanin takes blue light first and red last; blood takes green. 0.2 is Chad, 1.0 is very dark skin.
-vec3 skin_colour(float pigment, float red) {
-	vec3 taken = vec3(1.25, 1.60, 2.25) * pow(vec3(max(pigment, 0.001)), vec3(0.99, 0.751, 0.45));
-	return vec3(0.92, 0.80, 0.70) * exp(-taken - red * vec3(0.08, 0.70, 0.55));
+#include "res://shaders/skin_colour.gdshaderinc"
+
+vec4 mouth(vec2 at, vec3 flesh) {
+	float x = at.x / mouth_width;
+	float bend = max(0.0, 1.0 - x * x);
+	float y = at.y - (smile * 0.16 + 0.02) * x * x - smirk * 0.13 * smoothstep(-0.2, 1.0, x) + smile * 0.05;
+	float top = mouth_open * 0.07 * bend + 0.010 * bend;
+	float low = -mouth_open * 0.42 * sqrt(bend) - 0.010 * bend;
+	float soft = fwidth(at.y) + 0.012;
+	float inside = smoothstep(-soft, soft, top - y) * smoothstep(-soft, soft, y - low) * step(abs(x), 1.0);
+	float upper = lips.x * bend * (1.0 - 0.28 * exp(-x * x * 40.0));
+	float lower = lips.y * pow(bend, 0.8);
+	float lip = smoothstep(-soft, soft, top + upper - y) * smoothstep(-soft, soft, y - low + lower) * smoothstep(1.0, 0.9, abs(x));
+	// Round each lip a little: lighter in the middle of the lower one, darker at the line between them.
+	float fold = 1.0 - 0.35 * exp(-pow((y - 0.5 * (top + low)) / 0.03, 2.0)) + 0.14 * exp(-pow((y - low + lower * 0.5) / 0.04, 2.0));
+	vec3 colour = flesh * mix(vec3(1.0), lip_tint * fold, lip * 0.9);
+	vec3 dark = vec3(0.10, 0.02, 0.02);
+	float teeth = smoothstep(-soft, soft, y - (top - 0.10)) * smoothstep(0.03, 0.15, mouth_open) * smoothstep(0.92, 0.7, abs(x));
+	float tongue = smoothstep(0.0, 0.10, low + 0.15 * bend - y) * smoothstep(0.3, 0.7, mouth_open);
+	dark = mix(mix(dark, vec3(0.45, 0.12, 0.12), tongue), vec3(0.80, 0.76, 0.68), teeth);
+	return vec4(mix(colour, dark, inside), max(inside, lip));
 }
 
 void fragment() {
@@ -32,10 +57,16 @@ void fragment() {
 	vec3 flesh = colour / PAINTED * skin_colour(melanin, blood + thin * 0.5);
 	flesh *= mix(vec3(1.0), vec3(0.62, 0.86, 0.98), min(vein * (1.0 - 0.7 * melanin), 1.0));
 	ALBEDO = mix(colour, flesh, skin);
+	float wet = 0.0;
+	if (abs(UV2.x) < 1.0 && abs(UV2.y) < 0.9) {
+		vec4 drawn = mouth(UV2, flesh / max(flesh.r, 0.001) * max(flesh.r, 0.12));
+		ALBEDO = mix(ALBEDO, drawn.rgb, drawn.a);
+		wet = drawn.a;
+	}
 	smooth_normal = NORMAL;
 	skin_and_thin = vec2(skin, thin * (1.0 - 0.6 * melanin));
 	NORMAL_MAP = texture(normal_map, UV).rgb;
-	ROUGHNESS = clamp(surface.g, mix(0.2, 0.5, skin), 1.0);
+	ROUGHNESS = mix(clamp(surface.g, mix(0.2, 0.5, skin), 1.0), 0.38, wet);
 	SPECULAR = mix(0.35, 0.5, skin);
 }
 

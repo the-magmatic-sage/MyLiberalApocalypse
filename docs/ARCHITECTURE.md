@@ -6,13 +6,13 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
 | `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (test ground), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
-| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement), `hero_look` (skin and eyes; each hero sets their own melanin and iris), `hero_cloth` (loose cloth that collides with hips and legs), `forearm_twist` (shares a wrist's turn with the forearm) |
+| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement), `hero_look` (skin, eyes, and hats or packs as models of their own; each hero sets their own melanin and iris), `hero_face` (blinks, glances, habits, and faces for shooting, shouting and pain), `hero_cloth` (loose cloth that collides with hips and legs; each hero has a cut), `forearm_twist` (shares a wrist's turn with the forearm) |
 | `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
 | `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `choice` (level-up cards), `roster` (character select) |
-| `assets/models/` | Models and their textures, made by `tools/sculpt/` |
+| `assets/models/` | Models and their textures, made by `tools/sculpt/`. `anatomy.py` holds the body and each hero's measurements, `heroes.py` their faces and clothes, `make_hero.py` bakes them, `check_shape.py` measures them |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
 | `tests/` | `runner` and `test_*.gd` |

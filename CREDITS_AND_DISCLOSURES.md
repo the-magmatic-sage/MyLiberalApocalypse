@@ -7,7 +7,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | Date (Manila) | Tool | Used for | In the final game? |
 | --- | --- | --- | --- |
 | 2027-01-01 | Claude Opus 5.6 | Code, placeholder shapes, tests, build scripts, documents | Yes |
-| 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement, and the skin, eye and cloth code | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Sculpting the six heroes and the nail gun in Python code (`tools/sculpt/`), their skeletons, faces and full-body IK movement, and the skin, eye and cloth code | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
@@ -19,6 +19,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
 | 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting tool only. Not in the ZIP |
 | 2027-01-01 | xatlas, fast-simplification, trimesh | PyPI | MIT | Sculpting tool only. Not in the ZIP |
+| 2027-01-01 | OpenCV (opencv-python-headless) | PyPI | Apache 2.0 | Suggested by Engelbert. Measures the heroes' outlines in `tools/sculpt/check_shape.py`. Not in the ZIP |
 | 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting tool only. Not in the ZIP |
 
 | 2027-01-01 | "Zombie" by pxltiger | sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf | CC BY 4.0 (creativecommons.org/licenses/by/4.0). **Needs credit wherever the game is shown or shared** | Base for the crowd. **We changed it**, see below |
@@ -38,6 +39,9 @@ No music or sound yet.
 | --- | --- | --- |
 | 2027-01-01 | "Zombie Scream" by Juangamer (Sketchfab) | Marked CC BY, but its own page compares it to Call of Duty, and its material is called "WorldWar_zombie_material". We can't trust that the uploader owns it |
 | 2027-01-01 | Citizen NPC Pack 1 by 00amza (Sketchfab) | Marked CC BY, but the author's profile lists "Ripping and Sorting" as a service and another upload offers "assets of any game". The faces are also photo-like, and the jam bars real people's likenesses |
+| 2027-01-01 | Vest Armor Holster LowPoly GameReady Pack by 00amza (Sketchfab) | Engelbert sent it as a reference. Marked CC BY, but by the same author as the Citizen NPC Pack. The seven pieces look like they come from different games, and the material names read like in-game gear tiers. This is strong suspicion, not proof. Nothing copied; Chad's gear is our own design |
+| 2027-01-01 | GarmentCode by Maria Korosteleva | Suggested by Engelbert. MIT. It drapes sewing patterns on a desktop graphics card and has no code that runs in a browser game. Our own cloth does the physics. Nothing copied |
+| 2027-01-01 | UniRig by VAST-AI-Research | Suggested by Engelbert. Needs an NVIDIA graphics card with 8 GB, and would name and place bones its own way, which our movement, guns and ragdolls can't use. Nothing copied |
 | 2027-01-01 | "Zombie" by DJMaesen (Sketchfab) | CC BY. Not needed: one clip, no clothes, and the pxltiger model moves better |
 | 2027-01-01 | Polyart Zombies by Denys Almaral (Sketchfab) | Engelbert sent it as a reference. Its licence bans sharing the files, and it is tagged "noai". Looked at only; nothing copied |
 | 2027-01-01 | Terrain3D | Its docs say the Compatibility renderer is not fully supported |

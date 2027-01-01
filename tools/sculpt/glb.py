@@ -10,7 +10,7 @@ def split(m):
     return m[:3, 3], Rotation.from_matrix(m[:3, :3] / s).as_quat(), s
 
 
-def write(path, v, n, uv, f, weights, names, parents, rest, colour, normal=None, clips=None, credit=None):
+def write(path, v, n, uv, f, weights, names, parents, rest, colour, normal=None, clips=None, credit=None, uv2=None):
     """`rest` holds world matrices per joint; `clips` is {name: (seconds, [world matrices per frame])}."""
     data, views, access = bytearray(), [], []
 
@@ -41,6 +41,8 @@ def write(path, v, n, uv, f, weights, names, parents, rest, colour, normal=None,
     best = np.where(w4 > 0, best, 0)
     attributes = {"POSITION": put(F(v), "VEC3", 5126, 34962, True), "NORMAL": put(F(n), "VEC3", 5126, 34962), "TEXCOORD_0": put(F(uv), "VEC2", 5126, 34962),
                   "JOINTS_0": put(best.astype(np.uint16), "VEC4", 5123, 34962), "WEIGHTS_0": put(F(w4), "VEC4", 5126, 34962)}
+    if uv2 is not None:
+        attributes["TEXCOORD_1"] = put(F(uv2), "VEC2", 5126, 34962)
     index = put(f.astype(np.uint32).ravel(), "SCALAR", 5125, 34963)
     clean = []
     for m in rest:  # bones without size keep the solver simple

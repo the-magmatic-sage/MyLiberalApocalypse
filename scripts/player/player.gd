@@ -11,8 +11,8 @@ signal companion_fired(from: Vector2, to: Vector2)
 signal skill_shown(radius: float)
 
 const CRIT_DAMAGE := 2.0
-## Heroes with a real model. The others are box figures until theirs is made.
-const SCULPTED: Array[String] = ["chad"]
+## Heroes with a real model. Any other would be a box figure.
+const SCULPTED: Array[String] = ["chad", "dot", "mark", "roxy", "aleika", "red"]
 
 var swarm: Swarm
 var boosts := Boosts.new()
@@ -70,6 +70,8 @@ func become(id: String) -> void:
 	for old in companions:
 		old.queue_free()
 	body = HeroBody.new() if id in SCULPTED else null
+	if body:
+		body.model = "res://assets/models/%s.glb" % id
 	_figure = body if body else Shapes.hero(id)
 	_figure.add_child(Shapes.ring(Color(character["colour"] as String)))
 	add_child(_figure)

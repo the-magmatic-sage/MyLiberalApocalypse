@@ -43,6 +43,7 @@ var _time := 0.0
 var _grips: Dictionary[String, Transform3D] = {}
 var _rest: Dictionary[String, Transform3D] = {}
 var look: HeroLook
+var face: HeroFace
 
 
 func _ready() -> void:
@@ -66,8 +67,12 @@ func _ready() -> void:
 	ik = FullBodyIK.attach(skeleton)
 	ik.posing.connect(_pose)
 	skeleton.add_child(ForearmTwist.new())
-	look = HeroLook.new(skeleton, load(model.trim_suffix(".glb") + "_surface.png"))
-	add_child(HeroCloth.new(skeleton))
+	var hero := model.get_file().trim_suffix(".glb")
+	look = HeroLook.new(skeleton, model.trim_suffix(".glb"))
+	face = HeroFace.new(skeleton, look, hero)
+	add_child(face)
+	if HeroCloth.CUTS.has(hero):
+		add_child(HeroCloth.new(skeleton, hero))
 
 
 ## Where shots leave the gun, in world space.
@@ -77,6 +82,7 @@ func muzzle() -> Vector3:
 
 func kick() -> void:
 	_kick = 1.0
+	face.show_face(HeroFace.SHOOT, 0.3)
 
 
 func wind_up(seconds: float) -> void:
@@ -86,6 +92,7 @@ func wind_up(seconds: float) -> void:
 func swing() -> void:
 	_windup = 0.0
 	_swing = 1.0
+	face.show_face(HeroFace.SHOUT, 0.45)
 
 
 func _pose(skeleton: Skeleton3D, delta: float) -> void:

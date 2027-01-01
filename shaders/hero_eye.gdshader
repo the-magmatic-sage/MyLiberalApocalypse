@@ -10,6 +10,13 @@ uniform float pupil : hint_range(0.1, 0.8) = 0.36;
 // Where he looks, in the same units as UV.
 uniform vec2 gaze = vec2(0.0);
 uniform float seed = 3.0;
+// Eyelids in the hero's own skin: 0 is wide open, 1 is shut.
+uniform float lid : hint_range(0.0, 1.0) = 0.1;
+uniform float lower_lid : hint_range(0.0, 1.0) = 0.0;
+uniform float lashes : hint_range(0.0, 1.0) = 0.3;
+uniform float melanin = 0.2;
+uniform float blood = 0.6;
+#include "res://shaders/skin_colour.gdshaderinc"
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7)) + seed) * 43758.5453);
@@ -46,8 +53,15 @@ void fragment() {
 	vec3 ball = mix(white, vec3(0.72, 0.22, 0.18), veiny * 0.45);
 	ball *= 1.0 - 0.30 * smoothstep(0.55, 1.05, abs(UV.y));  // shade from the eyelids
 	ALBEDO = mix(colour, ball, smoothstep(0.94, 1.06, r));
-	ROUGHNESS = 0.08;
-	SPECULAR = 0.6;
+	float arch = 1.0 - 0.32 * UV.x * UV.x / 2.4;
+	float upper_edge = mix(1.05, -0.72, lid) * arch;
+	float lower_edge = mix(-1.05, -0.45, max(lower_lid, lid * 0.45)) * arch;
+	float covered = max(smoothstep(-0.03, 0.03, UV.y - upper_edge), smoothstep(-0.03, 0.03, lower_edge - UV.y));
+	float line = smoothstep(0.05 + 0.22 * lashes, 0.02, UV.y - upper_edge) * step(upper_edge, UV.y);
+	ALBEDO *= 1.0 - 0.45 * smoothstep(upper_edge - 0.45, upper_edge, UV.y);  // the lid's own shadow
+	ALBEDO = mix(ALBEDO, skin_colour(melanin, blood) * 0.55 * (1.0 - 0.9 * line * smoothstep(0.0, 0.1, lashes)), covered);
+	ROUGHNESS = mix(0.08, 0.6, covered);
+	SPECULAR = mix(0.6, 0.4, covered);
 	// The far side of a wet eye always catches some light: one small fixed glint keeps it alive.
-	EMISSION = vec3(0.9) * smoothstep(0.16, 0.10, length(UV - vec2(0.24, 0.30)));
+	EMISSION = vec3(0.9) * smoothstep(0.16, 0.10, length(UV - vec2(0.24, 0.30))) * (1.0 - covered);
 }

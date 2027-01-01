@@ -1,15 +1,19 @@
 class_name HeroCloth
 extends MeshInstance3D
-## The loose hem of Chad's vest: a back panel and two front flaps that swing, drag and slide off his body.
+## Loose cloth on a hero: Chad's vest hem, Aleika's apron, the skirt of Roxy's jacket. It swings, drags and slides off the body.
 ## Points with springs between them, pushed out of capsules that follow the bones. Simple enough for one thread.
 
 const ROWS := 4
-## Each panel: first angle, last angle, columns. 0 is his front, 90 his left. The gaps leave room for hat and hammer.
-const PANELS: Array[Vector3] = [Vector3(17, 50, 3), Vector3(310, 343, 3), Vector3(128, 232, 6)]
-const TOP := 1.09
-const LENGTH := 0.27
-## Half width and half depth of the vest at the top of the hem, and how much wider the hem is.
-const WAIST := Vector2(0.222, 0.174)
+## panels: first angle, last angle, columns; 0 is the front, 90 the left. top and length in metres. waist: half width and depth there.
+## hips, seat and thigh: how thick the body is under it.
+const CUTS := {
+	"chad": {"panels": [Vector3(20, 52, 3), Vector3(308, 340, 3), Vector3(128, 232, 6)], "top": 1.10, "length": 0.25, "waist": Vector2(0.200, 0.160),
+		"hips": 0.150, "seat": 0.130, "thigh": 0.115, "colour": "ff7410", "band": "f2f7b8", "band_at": Vector2(0.52, 0.76)},
+	"aleika": {"panels": [Vector3(-58, 58, 7)], "top": 1.005, "length": 0.44, "waist": Vector2(0.186, 0.140),
+		"hips": 0.152, "seat": 0.096, "thigh": 0.114, "colour": "3f86dd", "band": "2f6cba", "band_at": Vector2(0.0, 0.05)},
+	"roxy": {"panels": [Vector3(3, 88, 5), Vector3(272, 357, 5), Vector3(104, 256, 7)], "top": 1.045, "length": 0.23, "waist": Vector2(0.172, 0.126),
+		"hips": 0.146, "seat": 0.120, "thigh": 0.110, "colour": "f1efe6", "band": "dcd8cc", "band_at": Vector2(0.90, 0.95)},
+}
 const FLARE := 0.045
 const STEP := 1.0 / 60.0
 const PASSES := 2
@@ -20,16 +24,14 @@ const CARRIED := 0.75
 const THICKNESS := 0.014
 ## Further than this in one step is a jump, not a move, so the cloth starts again.
 const JUMP := 1.5
-## Bone at one end, its offset, bone at the other end, its offset, radius.
-const BODY: Array[Array] = [
-	["Hips", Vector3(0.085, 0.02, 0.0), "Hips", Vector3(-0.085, 0.02, 0.0), 0.157],
-	["LeftUpperLeg", Vector3.ZERO, "LeftLowerLeg", Vector3.ZERO, 0.108],
-	["RightUpperLeg", Vector3.ZERO, "RightLowerLeg", Vector3.ZERO, 0.108],
-]
-
 var rig: Skeleton3D
+var _cut: Dictionary
+## Bone at one end, its offset, bone at the other end, its offset, radius.
+var _body: Array[Array] = []
 var _now := PackedVector3Array()
 var _before := PackedVector3Array()
+## Which way each point faces when he stands still.
+var _facing := PackedVector3Array()
 var _rest := PackedVector3Array()
 var _links := PackedInt32Array()
 var _lengths := PackedFloat32Array()
@@ -46,23 +48,30 @@ var _left_over := 0.0
 var _sheet := ArrayMesh.new()
 
 
-func _init(on: Skeleton3D) -> void:
+func _init(on: Skeleton3D, hero := "chad") -> void:
 	rig = on
+	_cut = CUTS[hero]
+	var wide: float = _cut["hips"]
+	_body = [["Hips", Vector3(wide * 0.2, 0, 0), "Hips", Vector3(-wide * 0.2, 0, 0), wide * 0.9],
+		["Hips", Vector3(wide * 0.42, -0.03, -0.055), "Hips", Vector3(-wide * 0.42, -0.03, -0.055), _cut["seat"]]]
+	for side: String in ["Left", "Right"]:
+		_body.append([side + "UpperLeg", Vector3.ZERO, side + "LowerLeg", Vector3.ZERO, _cut["thigh"]])
 	top_level = true
 	mesh = _sheet
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/hero_cloth.gdshader")
-	paint.set_shader_parameter("colour", Color("ff7410"))
-	paint.set_shader_parameter("band", Color("f2f7b8"))
+	paint.set_shader_parameter("colour", Color(_cut["colour"] as String))
+	paint.set_shader_parameter("band", Color(_cut["band"] as String))
+	paint.set_shader_parameter("band_at", _cut["band_at"])
 	material_override = paint
-	for panel in PANELS:
+	for panel: Vector3 in _cut["panels"]:
 		_add_panel(deg_to_rad(panel.x), deg_to_rad(panel.y), int(panel.z))
 	_now.resize(_rest.size())
 	_spine = rig.find_bone("Spine")
-	for part in BODY:
+	for part in _body:
 		_bones.append_array([rig.find_bone(part[0]), rig.find_bone(part[2])])
 		_radii.append(float(part[4]) + THICKNESS)
-	_ends.resize(BODY.size() * 2)
+	_ends.resize(_body.size() * 2)
 
 
 func _ready() -> void:
@@ -95,8 +104,9 @@ func _add_panel(from: float, to: float, columns: int) -> void:
 		var down := row / float(ROWS - 1)
 		for column in columns:
 			var angle := lerpf(from, to, column / float(columns - 1))
-			var wide := WAIST + Vector2.ONE * FLARE * down
-			_rest.append(Vector3(sin(angle) * wide.x, TOP - LENGTH * down, cos(angle) * wide.y))
+			var wide: Vector2 = _cut["waist"] + Vector2.ONE * FLARE * down
+			_rest.append(Vector3(sin(angle) * wide.x, _cut["top"] - _cut["length"] * down, cos(angle) * wide.y))
+			_facing.append(Vector3(sin(angle), 0, cos(angle)))
 			_uvs.append(Vector2(angle * 0.2, down))
 			var i := first + row * columns + column
 			_above.append(i - columns if row > 0 else -1)
@@ -123,9 +133,9 @@ func _follow() -> void:
 	var place := rig.global_transform
 	var hold := place * rig.get_bone_global_pose(_spine) * rig.get_bone_global_rest(_spine).affine_inverse()
 	var size := place.basis.get_scale().x
-	for k in BODY.size():
-		_ends[k * 2] = place * (rig.get_bone_global_pose(_bones[k * 2]) * (BODY[k][1] as Vector3))
-		_ends[k * 2 + 1] = place * (rig.get_bone_global_pose(_bones[k * 2 + 1]) * (BODY[k][3] as Vector3))
+	for k in _body.size():
+		_ends[k * 2] = place * (rig.get_bone_global_pose(_bones[k * 2]) * (_body[k][1] as Vector3))
+		_ends[k * 2 + 1] = place * (rig.get_bone_global_pose(_bones[k * 2 + 1]) * (_body[k][3] as Vector3))
 	if _before.is_empty() or _now[0].distance_to(hold * _rest[0]) > JUMP:
 		for i in _rest.size():
 			_now[i] = hold * _rest[i]
@@ -141,7 +151,7 @@ func _follow() -> void:
 		for n in PASSES:
 			_pull(size)
 			_hang(size, -hold.basis.y.normalized())
-			_push_out(size)
+			_push_out(size, hold.basis.orthonormalized())
 	_hold_before = hold.origin
 	_draw(hold.origin)
 
@@ -179,7 +189,8 @@ func _hang(size: float, down: Vector3) -> void:
 			_now[k] = _now[up] + gap.limit_length(most)
 
 
-func _push_out(size: float) -> void:
+## The deeper a point is, the more it leaves the way it faces, so a knee lifts an apron and does not slip round it.
+func _push_out(size: float, turned: Basis) -> void:
 	for k in _radii.size():
 		var a := _ends[k * 2]
 		var line := _ends[k * 2 + 1] - a
@@ -190,7 +201,12 @@ func _push_out(size: float) -> void:
 			var out := at - a - line * clampf((at - a).dot(line) / squared, 0.0, 1.0)
 			var far := out.length_squared()
 			if far < radius * radius and far > 0.000001:
-				var moved := at + out * (radius / sqrt(far) - 1.0)
+				far = sqrt(far)
+				var way := out / far
+				var lift := turned * _facing[i]
+				lift -= line * (lift.dot(line) / squared)
+				way = (way + lift * 3.0 * (1.0 - far / radius)).normalized()
+				var moved := at - out + way * radius
 				_now[i] = moved
 				_before[i] = _before[i].lerp(moved, 0.25)  # Rubbing on him slows it down.
 	for i in _pinned:
