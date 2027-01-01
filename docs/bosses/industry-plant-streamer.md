@@ -39,7 +39,7 @@ They are vain, loud comic villains in full theatrical costume: high collars, lon
 
 - **Shared attack, the Swoop:** a red line on the floor for 0.8 s, then a dive along it. Dodge and they land stuck for 1.5 s.
 - **Entrances:** Callout and Count Me In open the fight, which teaches the block early. Boycott drops in when the first one falls, Megaphona when the second falls.
-- **Defeat:** they burst into a cloud of leaflets and bats made of paper.
+- **Defeat:** they burst into a cloud of leaflets and bats made of paper. The last one to fall drops the **Apology Cannon**.
 
 | Speaker | Lines |
 | --- | --- |
@@ -151,4 +151,4 @@ Hits do 15 to 25 of Gus's 100 health. No single hit should do more than 30.
 
 ## Time budget
 
-A major boss was planned at 2 minutes. This one is 3, so Mission 3 goes from 11 to 12 minutes and a first run from 55 to 56. The fastest-run column stays the same until someone plays it.
+A major boss was planned at 2 minutes. This one is 3, which added a minute to Mission 3. Cutting The Apology Tour took about a minute back, so Mission 3 is 11 minutes and a first run is 55. The fastest-run column stays the same until someone plays it.

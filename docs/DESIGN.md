@@ -10,7 +10,7 @@ It is 2045. You are Gus, a 150 IQ giga chad who drives a forklift by choice. She
 
 - Single-player, top-down 3D horde looter shooter
 - Look: a bootleg action-figure set from a late-night toy commercial
-- Length: about 56 minutes for a first run, never under 35
+- Length: about 55 minutes for a first run, never under 35
 - Audience: Asmongold's viewers, who vote on a trailer first and a game second
 
 Pillars, in order:
@@ -47,7 +47,7 @@ One mission, 11 to 14 minutes:
 1. The van drops Gus off. Follow the marker to the first objective.
 2. Kill, pick up Brain Cells (XP), level up, choose one of three Bad Ideas.
 3. Finish objectives while the mob grows and the Current Thing keeps changing.
-4. Beat a mini-boss halfway and the main boss at the end.
+4. Beat a mini-boss halfway and the main boss at the end. Mission 3 has no halfway boss; its four mini-bosses open the final fight.
 5. Call the van and hold the ground for 90 seconds, the largest wave of the mission.
 6. Keep the loot. Lose the Bad Ideas.
 
@@ -159,8 +159,7 @@ Hold the button, enter a direction code, throw a beacon.
 | The Board | Major | Mission 1 | Votes on each attack. Break seats to force ties | Passive Aggressive Nail Gun |
 | Professor Tenure | Mini | Mission 2 | Mind-controls students through three chalkboards. Smash all three and he tries it on Gus, which stuns him for 10 s | Expired Coupon |
 | The Occupation | Major | Mission 2 | Twin Protesters. Lure them into fighting each other | Cursed Participation Medal |
-| The Apology Tour | Mini | Mission 3 | Fakes dying twice, apologises, then attacks | Apology Cannon |
-| Industry Plant Streamer | Major, 3 phases | Mission 3 | Replays your last attack. Starve him of content and he wilts | Cursed Gamer Chair |
+| Industry Plant Streamer | Major, 3 phases | Mission 3 | Replays your last attack. Starve him of content and he wilts | Apology Cannon from the last of his four mini-bosses, Cursed Gamer Chair from him |
 | Chip Premium III | Major | Mission 4 | Old tycoon who charges you for dodging, then mutates into a lizard zombie | Cursed Energy Drink |
 | The New World Odor | Final | Mission 4 | The elites, fused into a three-headed eldritch horror that argues over causes | Odor Eater |
 
@@ -170,7 +169,7 @@ Each boss has its own arena, clear warnings, a name card and a health bar with p
 - **Mission 1, Pleasant Acres (11 min, dusk):** a gated suburb. Ring road around a pond, six back gardens. Destroy three inflatable lawn mascots that broadcast the cause. Teaches loot, Bad Ideas, Petitioners, Screechers, Hall Monitors. The Board is three zombies fused into one committee table; raised hands show the coming attack, and ties stun them.
 - **Mission 2, Unlearning University (12 min, night):** a long quad with a library, canteen and lecture hall, and shortcuts that open. Carry a stolen brain scanner to three buildings: no shooting while carrying, but it can be thrown. Teaches Fact Checkers and Lantern Bearers. The Occupation's two Protesters buff each other when close and fight when lured into one barricade.
   - **Professor Tenure:** controls up to 12 students at once, shown by violet spiral eyes. _Pop Quiz:_ they line up on a red line for 1 s, then charge along it. _Group Project:_ they form a wall around a chalkboard for 4 s, and only one of them does any work. Each smashed board frees a third of them. With none left he stares into Gus's mind, meets 150 IQ and total calm, loses the debate and is stunned for 10 s. Then the boards return. He never takes control away from the player.
-- **Mission 3, Influencer Hills (12 min, neon):** terraces up to a mansion, then a live studio with a moving stage. Smash four ring-light towers while an audience meter votes on hazards. Teaches Doomposters. The Industry Plant Streamer is a huge bearded man with a tiny head who grows out of a corporate flowerpot. First come his four vampire-like fan club leaders, then his cyborg dog, then him. Full design: `docs/bosses/industry-plant-streamer.md`.
+- **Mission 3, Influencer Hills (11 min, neon):** terraces up to a mansion, then a live studio with a moving stage. Smash four ring-light towers while an audience meter votes on hazards. Teaches Doomposters. The Industry Plant Streamer is a huge bearded man with a tiny head who grows out of a corporate flowerpot. First come his four vampire-like fan club leaders, then his cyborg dog, then him. Full design: `docs/bosses/industry-plant-streamer.md`.
 - **Mission 4, Premium Plaza (14 min, dawn):** a flooded financial district. Three rooftops linked by cranes, ending at a golden superyacht wedged in a skyscraper. Cut three anchor chains while the Current Thing changes every 40 seconds.
   - **Chip Premium III:** a 97-year-old tycoon in a captain's hat who sponsored the outbreak, bought its naming rights and sells the cure as a subscription. There is no cure. _Free Trial:_ he fires invoices from a hovering deck chair. Losing, he takes his own Premium dose without reading the side effects, and over 6 s mutates into a huge lizard zombie, still in the hat. _Your Trial Has Expired:_ he fights with his tail; signs lock dodge, then heavy swing. Pay with floor coins or break the sign.
   - **The New World Odor:** the Steering Committee, the secret society behind it all, fused into one colossal eldritch horror in torn ceremonial robes, with an eye in a pyramid on its chest. Its heads are The Chair, The Vice Chair and The Other Chair. It wants to rule the world and has never finished a meeting. Its stink carries whatever the heads argue about, and that argument is the Current Thing. _Opening Remarks:_ the loudest head's cause takes effect. _Any Other Business:_ two causes at once; lure two heads into the same spot to stun the body for 5 s. _Motion to Devour:_ the deck tilts; ring three bells to open its mouth, then fire everything.
@@ -181,10 +180,10 @@ Each boss has its own arena, clear warnings, a name card and a health bar with p
 | Prologue | 4 | 2 |
 | Mission 1 | 11 | 7 |
 | Mission 2 | 12 | 8 |
-| Mission 3 | 12 | 7 |
+| Mission 3 | 11 | 7 |
 | Mission 4 | 14 | 10 |
 | Van stops | 3 | 1 |
-| **Total** | **56** | **35** |
+| **Total** | **55** | **35** |
 
 Timed holds and objective phases set the floor. Check both columns by playing. If a fast run is under 32 minutes, lengthen holds.
 
@@ -199,3 +198,4 @@ After the credits, if time allows, unlock Overtime: same missions, more zombies,
 | 2027-01-01 | New story: global elites released the disease in 2040, it spreads by bite, and Gus is immune through will and Stoicism. New common enemy, the Screecher. Professor Tenure mind-controls students. Chip Premium III starts human and mutates into a lizard zombie. The New World Odor is now the elites, not a crashed alien | Engelbert asked for these; details proposed by Claude |
 | 2027-01-01 | Gus is a 150 IQ giga chad, not a man with one braincell. He keeps the forklift, the Stoicism and the immunity. His numbers do not change | Engelbert |
 | 2027-01-01 | The story no longer says the elites targeted liberals. The first victims, and the horde, are called Free Thinkers. "Liberal" stays in the title only | Engelbert asked for innuendo instead; the name is proposed by Claude |
+| 2027-01-01 | The Apology Tour is cut to save about 1.5 days. The last of the streamer's four mini-bosses drops the Apology Cannon. Mission 3 is about one minute shorter | Engelbert |
