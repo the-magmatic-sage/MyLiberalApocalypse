@@ -5,13 +5,14 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | Path | Holds |
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
-| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (test ground), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
+| `scripts/core/` | `main` (moves between title, hero select, fight, break and results), `showcase` (light, and the live picture behind the title), `settings` (saved options), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (test ground), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
 | `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement) |
 | `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
-| `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `choice` (level-up cards), `roster` (character select) |
+| `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `citizen_markers` (badges over citizens), `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
+| `assets/fonts/` | Passion One and Barlow Condensed, with their licences |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/` |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
 | `scripts/audio/` | `sfx` (plays effects, autoload `Sfx`), `sound_table` (loudness and limits), `game_sounds` (listens to the fight) |
@@ -47,6 +48,14 @@ One `Player` script for all. `become(id)` reads a row of `data/characters.json`:
 `GameSounds` connects to signals and watches the run, so fight code has no audio in it. Every button clicks by itself. Effects use the `Sfx` bus, or `Master` while that bus does not exist. Big moments call `duck(seconds)` on the group `music`.
 
 Names ending in a number are versions of one sound, picked at random. To add a sound: a recipe in `tools/sound/`, then a row in `sound_table`.
+
+## Menus and display
+
+The look is a hardware-store clearance flyer: ink, cream paper, price stickers and hazard tape. Take colours, fonts and shapes from `Look`, never from a new number. Panels draw themselves and redraw only when what they show has changed.
+
+`Main._enter(state)` closes every screen and shows what the state needs. A new menu extends `GameScreen`, builds itself in `_build()` and sets `first` to the button that Enter or A should press. Menus send signals up; only `Main` changes the state. Settings show a volume slider for each audio bus that exists.
+
+When a source is added to `CREDITS_AND_DISCLOSURES.md`, add it to `credits_screen.gd` too, without a link.
 
 ## Rules
 

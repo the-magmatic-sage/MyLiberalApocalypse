@@ -10,6 +10,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes every sound effect from maths. No recordings, samples or sound-generating AI model | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Design, drawing code and text of every menu and the fight display | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets
@@ -17,6 +18,8 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | Date | Name | Source | Licence | Used for |
 | --- | --- | --- | --- | --- |
 | 2027-01-01 | Godot Engine 4.7.2 | godotengine.org | MIT. Show its licence text in the credits | Engine, web template, default font |
+| 2027-01-01 | Passion One Black, by Fontstage | Google Fonts, through npm: @fontsource/passion-one | SIL Open Font License 1.1. Its licence ships in the ZIP | Headings and numbers in every menu |
+| 2027-01-01 | Barlow Condensed Bold and ExtraBold Italic, by The Barlow Project Authors | Google Fonts, through npm: @fontsource/barlow-condensed | SIL Open Font License 1.1. Its licence ships in the ZIP | All other text |
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
 | 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting tool only. Not in the ZIP |
 | 2027-01-01 | numpy, scipy | PyPI | BSD | Sound effect maker only. Not in the ZIP |

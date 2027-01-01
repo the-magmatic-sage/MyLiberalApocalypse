@@ -13,6 +13,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 - [x] Brain Cells, levels, eleven Gains (stat boosts)
 - [x] Character select with all six heroes, as box figures
 - [x] Citizens to rescue, paid in Brain Cells
+- [x] Every menu and the fight display in one style: title, hero select, level-up, break, settings, results, credits
 - [ ] Four Bad Ideas, one fusion
 - [x] Sounds: shots, hits, siren, and the rest of the fight. Effects for loot, call-ins and bosses are made and wait for those features
 - [ ] **Gate:** in grey boxes, do you want another round?
@@ -41,7 +42,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 ## M5: polish and submit (January 22 to 29)
 
-- [ ] Balance, sound mix, options (volume, shake, flashes)
+- [ ] Balance, sound mix, check the options screen (volume, shake, flashes) with real sound
 - [ ] Trailer, 60+ seconds with 35 unedited, captured January 23 to 26
 - [ ] January 27, 1:59 PM: freeze. Full timed playthrough and ZIP check
 - [ ] January 27, evening: submit. A changed ZIP needs a new scan, so the spare day is for reviews only
