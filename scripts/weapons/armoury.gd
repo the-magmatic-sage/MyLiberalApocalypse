@@ -14,6 +14,8 @@ static var carried: Array[String] = []
 static var fitted: Dictionary[String, Dictionary] = {}
 ## Gun id -> main and second colour. A missing gun has its factory paint.
 static var painted: Dictionary[String, Array] = {}
+## Hero id -> what they swing. A missing hero swings their own.
+static var swung: Dictionary[String, String] = {}
 
 
 static func ids() -> Array:
@@ -79,6 +81,10 @@ static func carry(slot: int, id: String) -> void:
 	carried[slot] = id
 
 
+static func melee(hero: String) -> String:
+	return swung.get(hero, Melee.OWN[hero])
+
+
 ## The gun's numbers with its attachments counted in.
 static func stats(id: String, with := parts(id)) -> Dictionary:
 	var row := Db.row("weapons", id).duplicate()
@@ -101,6 +107,7 @@ static func reset() -> void:
 	carried.assign(Db.table("player")["weapons"])
 	fitted.clear()
 	painted.clear()
+	swung.clear()
 
 
 ## Anything in the file that this version does not know is dropped.
@@ -113,6 +120,10 @@ static func load_saved() -> void:
 		var id := str(file.get_value("carried", str(slot), carried[slot]))
 		if id in ids():
 			carry(slot, id)
+	for hero: String in Melee.OWN:
+		var arm := str(file.get_value("swung", hero, ""))
+		if arm in Melee.ALL:
+			swung[hero] = arm
 	for id: String in ids():
 		for slot: String in slots(id):
 			var part := str(file.get_value("fitted", "%s %s" % [id, slot], ""))
@@ -127,6 +138,8 @@ static func load_saved() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
+	for hero in swung:
+		file.set_value("swung", hero, swung[hero])
 	for slot in carried.size():
 		file.set_value("carried", str(slot), carried[slot])
 	for id in fitted:

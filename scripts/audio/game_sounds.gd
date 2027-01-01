@@ -30,7 +30,7 @@ func _ready() -> void:
 	_player = _game.player
 	_player.shot.connect(_on_shot)
 	_player.winding_up.connect(Sfx.play.bind("swing_windup"))
-	_player.swung.connect(func(hits: int) -> void: Sfx.play("swing_hit" if hits > 0 else "swing_miss"))
+	_player.swung.connect(_on_swung)
 	_player.dodged.connect(Sfx.play.bind("dodge"))
 	_player.hurt.connect(Sfx.play.bind("hurt"))
 	_player.crit.connect(func(at: Vector2, _amount: float) -> void: Sfx.play("crit", at))
@@ -134,6 +134,12 @@ func _tick_crowd(delta: float) -> void:
 			return one != null and one.mood == Citizens.Mood.FREE)
 		if not scared.is_empty():
 			Sfx.play("citizen_help", (scared.pick_random() as Citizens.Citizen).at)
+
+
+func _on_swung(hits: int) -> void:
+	Sfx.play("swing_miss" if hits == 0 else "swing_hit")
+	if hits > 0:
+		Sfx.play(_player.figure.melee.sound())
 
 
 func _on_shot(ends: PackedVector2Array) -> void:

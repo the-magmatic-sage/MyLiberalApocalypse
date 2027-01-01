@@ -32,7 +32,10 @@ func _ready() -> void:
 	player.set_physics_process(false)
 	camera.fov = 34.0
 	var args := OS.get_cmdline_user_args()
-	if "sheet" in args:
+	if "swing" in args:
+		await _swings(args)
+		get_tree().quit()
+	elif "sheet" in args:
 		await _sheets(args)
 		get_tree().quit()
 	else:
@@ -117,3 +120,28 @@ func _snap(sheet: Image, cell: int) -> void:
 	var shot := get_viewport().get_texture().get_image()
 	shot.convert(Image.FORMAT_RGB8)
 	sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, SIZE), Vector2i(cell % 4 * SIZE.x, floori(cell / 4.0) * SIZE.y))
+
+
+## "-- swing FOLDER [hero ...]": one picture per hero with the moments of a heavy swing.
+func _swings(args: PackedStringArray) -> void:
+	get_window().size = SIZE
+	get_window().content_scale_size = SIZE
+	RenderingServer.render_loop_enabled = false
+	_take("rifle", [])
+	for hero: String in args.slice(args.find("swing") + 2):
+		var all: Array = Melee.ALL.keys() if hero == "chad" else [Melee.OWN[hero]]
+		for melee: String in all:
+			Armoury.swung[hero] = melee
+			player.become(hero)
+			turn = 0.5
+			var sheet := Image.create_empty(SIZE.x * 4, SIZE.y * 2, false, Image.FORMAT_RGB8)
+			for frame in 30:
+				await get_tree().process_frame
+			player.figure.wind_up(0.35)
+			for cell in 8:
+				for frame in [6, 8, 7, 3, 3, 3, 6, 10][cell]:
+					await get_tree().process_frame
+				if cell == 2:
+					player.figure.swing()
+				await _snap(sheet, cell)
+			sheet.save_png("%s/%s_%s.png" % [args[args.find("swing") + 1], hero, melee])

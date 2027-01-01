@@ -23,6 +23,8 @@ var _carry: Array[Button] = []
 var _try: Button
 var _plain := Look.label(30, Look.PAPER, Look.SLANT)
 var _factory: Button
+var _melee: Button
+var _swing_in := 0.0
 
 
 func _build() -> void:
@@ -58,6 +60,8 @@ func _build() -> void:
 		var button := menu_button("CARRY AS %d" % (slot + 1), _carry_as.bind(slot), 36)
 		Look.place(root, button, Vector2(0.5, 1), Rect2(-450 + slot * 262, -168, 250, 56))
 		_carry.append(button)
+	_melee = menu_button("", turn_melee, 32)
+	Look.place(root, _melee, Vector2(0.5, 1), Rect2(-450, -236, 512, 56))
 	_try = menu_button("HOLD TO FIRE", func() -> void: pass, 36)
 	Look.place(root, _try, Vector2(0.5, 1), Rect2(-450, -100, 272, 56))
 	var load_up := menu_button("RELOAD", func() -> void: _player.weapon().reload(), 36)
@@ -102,8 +106,30 @@ func turn(slot: String) -> void:
 	_explain(slot)
 
 
+## The next thing for the heavy swing. The hero swings it at once, to show it.
+func turn_melee() -> void:
+	var all := Melee.ALL.keys()
+	var hero := _player.hero
+	Armoury.swung[hero] = all[(all.find(_player.figure.melee.id) + 1) % all.size()]
+	_player.figure.arm(Melee.new(Armoury.melee(hero)))
+	_refresh(false)
+	_hint.text = Melee.ALL[Armoury.melee(hero)][1]
+	swing()
+
+
+func swing() -> void:
+	_swing_in = float(Db.table("player")["swing"]["windup"])
+	_player.winding_up.emit()
+	_player.figure.wind_up(_swing_in)
+
+
 func _process(delta: float) -> void:
 	super(delta)
+	if _swing_in > 0.0:
+		_swing_in -= delta
+		if _swing_in <= 0.0:
+			_player.figure.swing()
+			_player.swung.emit(0)
 	if visible and _player:
 		_player.practise(delta, is_ready() and _try.button_pressed)
 
@@ -115,6 +141,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		turned += (event as InputEventMouseMotion).relative.x * DRAG
 	elif event.is_action_pressed("reload"):
 		_player.weapon().reload()
+	elif event.is_action_pressed("swing") and _swing_in <= 0.0:
+		swing()
 	elif event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		leave()
@@ -150,6 +178,7 @@ func _refresh(rebuild: bool) -> void:
 		var part: String = Armoury.fitted.get(gun, {}).get(slot, "")
 		var row: Dictionary = Db.row("attachments", part) if part != "" else {}
 		_slots[slot].text = "%s:  %s" % [SLOT_NAMES[slot], "%s (%s)" % [row["name"], row["kind"]] if part != "" else "Empty"]
+	_melee.text = "SWING:  %s" % Melee.title(_player.figure.melee.id).to_upper()
 	_plain.visible = fits.is_empty()
 	var paint := Armoury.paint(gun)
 	for i in _paints.size():

@@ -205,10 +205,32 @@ def laser_loop():
     return looped(hum * (1 + 0.15 * np.sin(2 * np.pi * 7 * t)) + band(noise(1.7), 3000, 7000) * 0.05, 1.5)
 
 
+def melee_clang():
+    """A hammer head: a bell with a short temper."""
+    pitch = rand(0.92, 1.08)
+    return mix((ring(0.5, [640 * pitch, 1510 * pitch, 2480 * pitch, 3870 * pitch], 7, 0.03), 0, 0.9), (clack(0.5, 0.1, 1.4), 0, 1.2))
+
+
+def melee_crack():
+    """Hard wood on a hard head."""
+    pitch = rand(0.9, 1.1)
+    wood = ring(0.12, [520 * pitch, 1180 * pitch, 1730 * pitch], 12, 0.15)
+    return drive(mix((wood, 0, 1.2), (high(noise(0.015), 1800) * decay(0.015, 0.0002, 6), 0, 1.3), (sweep(0.1, 300, 90) * decay(0.1, 0.001, 7), 0, 0.9)), 2.2)
+
+
+def melee_chop():
+    """A blade: a thin ring of steel, then something like a cabbage."""
+    pitch = rand(0.93, 1.07)
+    steel = ring(0.3, [2950 * pitch, 4480 * pitch, 7100 * pitch], 8, 0.02)
+    wet = band(noise(0.13), 300, 2200) * decay(0.13, 0.004, 5) * (0.6 + 0.4 * np.sin(np.arange(size(0.13)) * 0.011))
+    return mix((steel, 0, 0.35), (drive(wet, 2.5), 0.012, 1.2), (sweep(0.1, 210, 70) * decay(0.1, 0.001, 6), 0.01, 0.9))
+
+
 SOUNDS = {recipe.__name__: (recipe, versions) for recipe, versions in (
     (shot_pistol, 4), (shot_smg, 4), (shot_carbine, 4), (shot_rifle, 4), (shot_lmg, 4), (shot_shotgun, 3), (shot_sniper, 2),
     (shot_launcher, 2), (shot_quiet, 4), (shot_quiet_heavy, 3), (tail_light, 2), (tail_heavy, 2), (mag_out, 2), (mag_in, 2),
     (rack, 2), (belt, 1), (cover_open, 1), (cover_close, 1), (shell_in, 3), (grenade_in, 2), (cylinder_open, 1), (cylinder_close, 1),
     (break_open, 1), (break_close, 1), (dry_click, 1), (case_brass, 4), (case_shell, 2), (mag_drop, 2), (laser_on, 1), (laser_loop, 1),
+    (melee_clang, 3), (melee_crack, 3), (melee_chop, 3),
 )}
 LOOPS = ("laser_loop",)

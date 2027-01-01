@@ -55,6 +55,7 @@ Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The ot
 - The player's rigs are replaced whenever the guns change. Listen to `guns_changed` and connect to the new ones, as `GunFx` does.
 - A gun's model has nodes for its moving parts and `at_` markers for the grip, muzzle, sight and so on. Make them with `python3 tools/guns/make_guns.py FOLDER_WITH_THE_PACK`, then `tools/guns/silhouettes.py` for the small pictures. The pack itself stays out of the repo.
 - Paint: the alpha of each corner's colour says who paints it (see `shaders/gun.gdshader`).
+- `Melee` is what the right hand swings on a heavy swing, while the left takes the gun along. It is looks and sound only: all seven hit by the `swing` numbers in `data/player.json`. Its list, and what each hero brings, is at the top of `melee.gd`; `Armoury.swung` keeps the player's choice. Remake the models with `python3 tools/guns/make_melee.py FOLDER_WITH_THE_PACKS`.
 - Look at a gun up close with `tools/rigs/gun_room.tscn`.
 
 ## Sound effects

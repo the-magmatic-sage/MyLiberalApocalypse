@@ -26,6 +26,7 @@ const SCULPTED: Array[String] = ["chad"]
 
 var swarm: Swarm
 var boosts := Boosts.new()
+var hero := ""
 var character: Dictionary = {}
 var companions: Array[Companion] = []
 var skill: Skill
@@ -78,6 +79,7 @@ func _ready() -> void:
 
 ## Starts over as this character, without any Gains.
 func become(id: String) -> void:
+	hero = id
 	character = Db.row("characters", id)
 	boosts.clear()
 	for stat: String in character["bonuses"]:
@@ -91,6 +93,7 @@ func become(id: String) -> void:
 	figure = body if body else BoxBody.new(id)
 	figure.add_child(Shapes.ring(Color(character["colour"] as String)))
 	take_guns()
+	figure.arm(Melee.new(Armoury.melee(id)))
 	add_child(figure)
 	companions.clear()
 	var row: Dictionary = character.get("companions", {})

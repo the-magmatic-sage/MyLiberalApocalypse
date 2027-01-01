@@ -7,6 +7,7 @@ const PARTS: Array = [
 	["A GAME BY", "Engelbert"],
 	["CROWD MODEL", "Zombie crowd and citizens based on \"Zombie\" by pxltiger (Sketchfab),\nlicensed under CC BY 4.0. Changed by us."],
 	["GUN MODELS", "Guns based on \"Weapon Pack\" by OBUR Games (Sketchfab),\nlicensed under CC BY 4.0. Changed by us."],
+	["MELEE MODELS", "Based on \"Melee Weapons Pack\" by MadeByYeshe, \"PSX Melee Pack\" by IIShazlyII,\n\"Retro / PSX-like Horror Melee Weapons Pack\" by turnip_liker and \"Egyptian Weapons\"\nby Kelisei Ventura (Sketchfab), licensed under CC BY 4.0. Changed by us."],
 	["FONTS", "Passion One, by Fontstage\nBarlow Condensed, by The Barlow Project Authors\nBoth under the SIL Open Font License 1.1"],
 	["MADE WITH AI", "Code, models, menus and tests: Claude\nProject brief: a Google AI tool"],
 	["ENGINE", "Godot Engine"],

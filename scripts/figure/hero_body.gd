@@ -17,6 +17,8 @@ const CHAIN := 0.09
 const MOST_DROP := 0.3
 ## Every hero is right-handed: the gun sits this far to the right of its sculpted place.
 const RIGHT_SIDE := Vector3(-0.2, 0, 0)
+## Shoulder to wrist.
+const ARM := 0.6
 ## Ragdoll parts that place bones, and those whose far end a hand or foot follows.
 const FALL_BONES: Dictionary[int, String] = {0: "Hips", 1: "UpperChest", 2: "Head"}
 const FALL_ENDS: Dictionary[int, String] = {4: "LeftHand", 6: "RightHand", 8: "LeftFoot", 10: "RightFoot"}
@@ -26,6 +28,7 @@ var model := "res://assets/models/chad.glb"
 var ik: FullBodyIK
 var feet := Footwork.new()
 var _grip: BoneAttachment3D
+var _fist: BoneAttachment3D
 var _rig: GunRig
 var _pace := 0.0
 var _hip_turn := 0.0
@@ -55,11 +58,8 @@ func _ready() -> void:
 	var skeleton: Skeleton3D = figure.find_children("*", "Skeleton3D", true, false)[0]
 	for bone in skeleton.get_bone_count():
 		_rest[skeleton.get_bone_name(bone)] = skeleton.get_bone_global_rest(bone)
-	_grip = BoneAttachment3D.new()
-	_grip.bone_name = "Weapon"
-	skeleton.add_child(_grip)
-	if _rig == null:
-		_rig = GunRig.new("nail_gun")
+	_grip = _holder(skeleton, "Weapon")
+	_rig = _rig if _rig else GunRig.new("nail_gun")
 	_grip.add_child(_rig)
 	for hand in FullBodyIK.HANDS:
 		var fingers := _rest[hand].origin - _rest[hand.replace("Hand", "LowerArm")].origin
@@ -72,11 +72,19 @@ func _ready() -> void:
 	if walker:
 		feet.skip = [walker.get_rid()]
 	_facing = global_rotation.y
+	_fist = _holder(skeleton, "RightHand")
+	arm(Melee.new(melee.id if melee else "hammer"))
 	ik = FullBodyIK.attach(skeleton)
 	ik.posing.connect(_pose)
 
 
-## Where shots leave the gun, in world space.
+func _holder(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:
+	var holder := BoneAttachment3D.new()
+	holder.bone_name = bone
+	skeleton.add_child(holder)
+	return holder
+
+
 func muzzle() -> Vector3:
 	return _rig.muzzle()
 
@@ -94,12 +102,21 @@ func kick() -> void:
 	weight.shove(-Vector2(global_basis.z.x, global_basis.z.z) * 0.55)
 
 
+func arm(with: Melee) -> void:
+	super(with)
+	(_fist if _fist else self as Node).add_child(melee)
+	if _fist:  # The hand bone's own way of pointing is taken out again, so the handle lies in the palm.
+		melee.transform = Melee.wrist(Transform3D.IDENTITY, _hands["RightHand"]).affine_inverse()
+
+
 func wind_up(seconds: float) -> void:
+	super(seconds)
 	_windup = seconds
 	_windup_time = maxf(seconds, 0.01)
 
 
 func swing() -> void:
+	super()
 	_windup = 0.0
 	_swing = 1.0
 
@@ -150,19 +167,27 @@ func _hold_gun(skeleton: Skeleton3D) -> void:
 	var lag := _gun_lag.value
 	var tilt := Basis(Vector3.UP, lag.y + _chain(4) * 0.2) * Basis(Vector3.RIGHT, lag.z)
 	# The spine's turn is given back here, so the gun still points at the aim.
-	_rig.hands_off = weight.airborne() or _windup > 0.0 or _swing > 0.0
+	melee.step(get_process_delta_time())
+	var aside := smoothstep(0.0, 1.0, melee.busy)
+	_rig.hands_off = weight.airborne() or aside > 0.0
 	var offset := _rig.gun_offset()
 	var back := Basis(_rig.spine().get_rotation_quaternion().inverse())
 	tilt = back * tilt * offset.basis
-	skeleton.set_bone_pose_rotation(skeleton.find_bone("Weapon"), tilt.get_rotation_quaternion())
 	var held := _rest["Weapon"].origin - _rest["UpperChest"].origin + RIGHT_SIDE + offset.origin
-	skeleton.set_bone_pose_position(skeleton.find_bone("Weapon"), back * (held + Vector3(lag.x, lag.z, 0) * 0.15))
+	var gun := Transform3D(tilt.orthonormalized(), back * (held + Vector3(lag.x, lag.z, 0) * 0.15))
+	if aside > 0.0:
+		gun = gun.interpolate_with(Melee.gun_aside(_rig.grip("LeftHand").origin), aside)
+	skeleton.set_bone_pose_rotation(skeleton.find_bone("Weapon"), gun.basis.get_rotation_quaternion())
+	skeleton.set_bone_pose_position(skeleton.find_bone("Weapon"), gun.origin)
 	var weapon := skeleton.get_bone_global_pose(skeleton.find_bone("Weapon"))
 	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))
 	for hand in FullBodyIK.HANDS:
 		ik.targets[hand].transform = weapon * _wrist(hand)
 		var elbow := Vector3(0.75 if hand == "LeftHand" else -0.75, -0.45, -0.15)
 		ik.poles[hand].position = chest * elbow
+	if aside > 0.0:
+		var wrist := chest.translated_local(_rest["RightUpperArm"].origin - _rest["UpperChest"].origin) * Melee.wrist(melee.hand(ARM), _hands["RightHand"])
+		ik.targets["RightHand"].transform = ik.targets["RightHand"].transform.orthonormalized().interpolate_with(wrist.orthonormalized(), aside)
 
 
 func _wrist(hand: String) -> Transform3D:

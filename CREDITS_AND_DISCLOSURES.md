@@ -30,14 +30,21 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 
 | 2027-01-01 | "Zombie" by pxltiger | sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf | CC BY 4.0 (creativecommons.org/licenses/by/4.0). **Needs credit wherever the game is shown or shared** | Base for the crowd. **We changed it**, see below |
 | 2027-01-01 | "Weapon Pack" parts 1 to 10 by OBUR Games | Sketchfab, sent by Engelbert as ten files | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for nine guns. **We changed them**, see below |
+| 2027-01-01 | "Melee Weapons Pack" by MadeByYeshe | sketchfab.com/3d-models/melee-weapons-pack-54f29dd015264e0989720a80e4dff718, sent by Engelbert | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for the baseball bat. **We changed it**, see below |
+| 2027-01-01 | "PSX Melee Pack" by IIShazlyII | sketchfab.com/3d-models/psx-melee-pack-e5890f1be09b44babc2c683f0f8d81ab, sent by Engelbert | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for the fire axe, baton and machete. **We changed it**, see below |
+| 2027-01-01 | "Retro / PSX-like Horror Melee Weapons Pack" by turnip_liker | sketchfab.com/3d-models/retro-psx-like-horror-melee-weapons-pack-79cae670d515469a947617d18e5a6c89, sent by Engelbert | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for the hammer and cleaver. **We changed it**, see below |
+| 2027-01-01 | "Egyptian Weapons" by Kelisei Ventura (frankestudios71) | sketchfab.com/3d-models/egyptian-weapons-3f04f9a7f9eb4ebabefea13a6b3d6cef, sent by Engelbert | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for the khopesh. **We changed it**, see below |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture |
 
 ### Credit to show in the game's credits
 
 > Zombie crowd and citizens based on "Zombie" by pxltiger (Sketchfab), licensed under CC BY 4.0. Changed by us.
 > Guns based on "Weapon Pack" by OBUR Games (Sketchfab), licensed under CC BY 4.0. Changed by us.
+> Melee weapons based on "Melee Weapons Pack" by MadeByYeshe, "PSX Melee Pack" by IIShazlyII, "Retro / PSX-like Horror Melee Weapons Pack" by turnip_liker and "Egyptian Weapons" by Kelisei Ventura (Sketchfab), licensed under CC BY 4.0. Changed by us.
 
 What we changed on the guns: nine of them split into moving parts with new pivots, fewer triangles, proportions and sizes, our own paint zones and shader instead of the original materials, a new pistol magazine, and our own silencer, muzzle brake, sights, grip, laser sight, shells and grenades. Real gun names are not used.
+
+What we changed on the melee weapons: seven picked out of the packs, laid straight, thickened and given bigger heads to read from high above, far fewer triangles on the detailed ones, our own flat colors with clean edges instead of the original textures, and our own nails in the bat (`tools/guns/make_melee.py`). The packs themselves are not in the repository.
 
 What we changed on the crowd: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed. The uninfected citizens use the same bodies with human skin, clean clothes and our own stand, walk, panic and cower moves.
 
