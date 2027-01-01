@@ -1,151 +1,118 @@
 class_name Hud
 extends CanvasLayer
-## Health, heat, objective, Current Thing banner, cards and the speed readout.
+## The display during a fight. Each corner is its own panel; this puts them together.
 
-var _health := _bar(Color(0.3, 0.85, 0.4))
-var _cells := _bar(Color(1.0, 0.45, 0.72))
-var _level := _label(28)
-var _gains := _label(24)
-var _heat := _bar(Color(1.0, 0.55, 0.15))
-var _weapon := _label(26)
-var _skill := _label(26)
-var _objective := _label(30)
-var _countdown := _label(28)
-var _banner := _label(72)
-var _opening := _label(30)
-var _speed := _label(24)
-var _saved := _label(26)
+var _life := LifePanel.new()
+var _thing := ThingPanel.new()
+var _job := JobPanel.new()
+var _kill := KillPanel.new()
+var _gear := GearPanel.new()
 var _markers := CitizenMarkers.new()
-var _card := _label(40)
-var _shade := ColorRect.new()
-var _banner_left := 0.0
+var _speed := Look.label(24)
+var _pain := TextureRect.new()
+var _hurt := 0.0
+var _clock := 0.0
 
 
 func _ready() -> void:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var root := Look.sheet()
 	add_child(root)
+	_pain.texture = _red_edges()
+	_pain.stretch_mode = TextureRect.STRETCH_SCALE
+	_pain.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_pain)
 	root.add_child(_markers)
-	_place(root, _health, Vector2(0, 0), Rect2(40, 40, 380, 30))
-	_place(root, _level, Vector2(0, 0), Rect2(40, 78, 380, 36))
-	_place(root, _gains, Vector2(0, 0), Rect2(40, 122, 380, 150))
-	_place(root, _cells, Vector2(0, 0), Rect2(0, 0, 0, 16))
-	_cells.anchor_right = 1.0
-	_place(root, _skill, Vector2(1, 1), Rect2(-760, -164, 720, 36))
-	_place(root, _weapon, Vector2(1, 1), Rect2(-420, -120, 380, 36))
-	_place(root, _heat, Vector2(1, 1), Rect2(-420, -74, 380, 30))
-	_place(root, _objective, Vector2(1, 0), Rect2(-760, 36, 720, 44))
-	_place(root, _saved, Vector2(1, 0), Rect2(-760, 82, 720, 40))
-	_place(root, _countdown, Vector2(0.5, 0), Rect2(-400, 30, 800, 40))
-	_place(root, _banner, Vector2(0.5, 0), Rect2(-800, 76, 1600, 90))
-	_place(root, _opening, Vector2(0.5, 0), Rect2(-800, 172, 1600, 44))
-	_place(root, _speed, Vector2(0, 1), Rect2(40, -130, 900, 90))
-	_shade.color = Color(0.06, 0.05, 0.12, 0.82)
-	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(_shade)
-	_card.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(_card)
-	_card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_saved.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_gains.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_skill.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
-
-
-func show_card(text: String) -> void:
-	_card.text = text
-	_card.visible = true
-	_shade.visible = true
-
-
-func hide_card() -> void:
-	_card.visible = false
-	_shade.visible = false
+	Look.place(root, _life, Vector2(0, 0), Rect2(36, 30, 600, 300))
+	Look.place(root, _job, Vector2(1, 0), Rect2(-466, 30, 440, 210))
+	Look.place(root, _gear, Vector2(1, 1), Rect2(-760, -230, 730, 210))
+	Look.place(root, _kill, Vector2(0, 1), Rect2(40, -270, 700, 250))
+	root.add_child(_thing)
+	_thing.anchor_right = 1.0
+	_thing.offset_top = 28
+	_thing.offset_bottom = 128
+	_speed.add_theme_constant_override("outline_size", 8)
+	_speed.add_theme_color_override("font_outline_color", Look.INK)
+	Look.place(root, _speed, Vector2(0, 0.5), Rect2(40, 60, 900, 90))
+	for item: Control in root.get_children():
+		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func show_banner(cause: Dictionary) -> void:
-	_banner.text = cause["banner"]
-	_opening.text = cause["opening"]
-	_banner_left = 6.0
+	_thing.announce(cause)
 
 
 func clear_banner() -> void:
-	_banner_left = 0.0
+	_thing.clear()
+	_hurt = 0.0
 
 
-func refresh(player: Player, mission: Mission, levels: Levels, next_cause: float, delta: float) -> void:
-	_health.max_value = player.max_health()
-	_health.value = player.health
-	_refresh_levels(levels)
-	var weapon := player.weapon()
-	_heat.value = weapon.heat / weapon.heat_capacity() * 100.0
-	_weapon.text = "%s%s" % [weapon.stats["name"], "  JAMMED" if weapon.locked_for > 0.0 else ""]
-	var skill := player.skill
-	_skill.text = "R   %s   %s" % [skill.row["name"], "READY" if skill.wait <= 0.0 else str(ceili(skill.wait))]
-	_skill.modulate = Color(0.6, 1.0, 0.65) if skill.wait <= 0.0 else Color(0.7, 0.7, 0.8)
-	_objective.text = "%s  %d / %d" % [mission.objective()["text"], int(mission.progress), int(mission.goal())]
-	_countdown.text = "New Current Thing in %d" % ceili(next_cause)
-	_banner_left = maxf(0.0, _banner_left - delta)
-	_banner.visible = _banner_left > 0.0
-	_opening.visible = _banner_left > 0.0
+## Behind the level-up cards only the quiet panels stay.
+func calm(quiet: bool) -> void:
+	_thing.visible = not quiet
+	if quiet:
+		_hurt = 0.0
 
 
-func show_citizens(citizens: Citizens, hero: Vector2, playing: bool) -> void:
+func show_hurt() -> void:
+	_hurt = 1.0
+
+
+func refresh(player: Player, mission: Mission, levels: Levels, causes: CauseDirector, kills: int, delta: float) -> void:
+	_clock += delta
+	_life.refresh(player, levels, delta)
+	_thing.refresh(causes, delta)
+	_kill.refresh(kills, delta)
+	_gear.refresh(player, delta)
+	_hurt = maxf(0.0, _hurt - delta * 2.5)
+	var low := player.health <= player.max_health() * 0.3
+	var glow := 0.55 + (0.2 * sin(_clock * 6.0) if Settings.flashes else 0.0) if low else 0.0
+	_pain.modulate.a = maxf(glow, _hurt * (0.9 if Settings.flashes else 0.35))
+	_pain.visible = _pain.modulate.a > 0.01
+
+
+func show_citizens(citizens: Citizens, mission: Mission, hero: Vector2, playing: bool) -> void:
 	_markers.visible = playing
 	_markers.refresh(citizens, hero)
-	_saved.text = "Citizens saved  %d" % citizens.saved_count
+	_job.refresh(mission, citizens.saved_count)
 
 
-func _refresh_levels(levels: Levels) -> void:
-	_cells.max_value = levels.needed()
-	_cells.value = levels.cells
-	_level.text = "LEVEL %d" % levels.level
-	var lines := PackedStringArray()
-	for id in levels.owned:
-		lines.append("%s %d" % [Db.row("boosts", "boosts")[id]["name"], levels.owned[id]])
-	_gains.text = "\n".join(lines)
-
-
-func show_speed(text: String) -> void:
+func show_speed(text: String, testing: bool) -> void:
+	_speed.visible = testing or Settings.show_speed
 	_speed.text = text
 
 
+static func _red_edges() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	fade.colors = PackedColorArray([Color(Look.RED, 0.0), Color(Look.RED, 0.0), Color(Look.RED, 0.85)])
+	var picture := GradientTexture2D.new()
+	picture.gradient = fade
+	picture.width = 128
+	picture.height = 128
+	picture.fill = GradientTexture2D.FILL_RADIAL
+	picture.fill_from = Vector2(0.5, 0.5)
+	picture.fill_to = Vector2(1.0, 1.0)
+	return picture
+
+
+# Plain pieces other screens may use until they have their own look.
+
 static func _place(root: Control, item: Control, anchor: Vector2, rect: Rect2) -> void:
-	root.add_child(item)
-	item.anchor_left = anchor.x
-	item.anchor_right = anchor.x
-	item.anchor_top = anchor.y
-	item.anchor_bottom = anchor.y
-	item.offset_left = rect.position.x
-	item.offset_top = rect.position.y
-	item.offset_right = rect.end.x
-	item.offset_bottom = rect.end.y
+	Look.place(root, item, anchor, rect)
 
 
 static func _label(size: int) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.1))
+	var label := Look.label(size, Look.PAPER, Look.PLAIN, HORIZONTAL_ALIGNMENT_CENTER)
+	label.add_theme_color_override("font_outline_color", Look.INK)
 	label.add_theme_constant_override("outline_size", 10)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
 
 
 static func _bar(colour: Color) -> ProgressBar:
 	var bar := ProgressBar.new()
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = colour
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.05, 0.04, 0.1, 0.75)
-	bar.add_theme_stylebox_override("fill", fill)
-	bar.add_theme_stylebox_override("background", back)
+	bar.add_theme_stylebox_override("fill", Look.slab(colour, 0.25))
+	bar.add_theme_stylebox_override("background", Look.slab(Look.INK, 0.25))
 	bar.show_percentage = false
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return bar
