@@ -47,7 +47,7 @@ func test_crits_follow_their_chance(t: Node) -> void:
 	for i in 4000:
 		if player._rolled(10.0) > 15.0:
 			crits += 1
-	t.check(absf(crits / 4000.0 - 0.1) < 0.03, "Dot should crit about 10%% of the time, got %d" % crits)
+	t.check(absf(crits / 4000.0 - 0.15) < 0.03, "Dot should crit about 15%% of the time, got %d" % crits)
 	player.free()
 
 
@@ -61,7 +61,7 @@ func test_aleika_eats_and_kevin_comes_prepared(t: Node) -> void:
 	t.check(game.player.health == 58.0, "the 20th kill should heal 8")
 	game.start("kevin")
 	await _frames(t, 40)
-	t.check(game.state == Main.State.CHOICE and game.levels.rerolls == 4, "Kevin should open with a choice")
+	t.check(game.state == Main.State.CHOICE and game.levels.rerolls == 2, "Kevin should open with a choice")
 	game._choice.pick(0)
 	t.check(game.state == Main.State.PLAY and game.levels.level == 1, "the free Gain should not cost a level")
 	await _close(t, game)
@@ -96,12 +96,27 @@ func test_skills_do_their_job_once_per_cooldown(t: Node) -> void:
 				t.check(game.player.health == 50.0 and game.player.boosts.bonus("damage") > damage, "the meal should heal and empower")
 			"kevin":
 				t.check(game.player.companions.size() == 2 and game.player.companions[0].active, "two temps should report")
+				t.check(game.player.boosts.bonus("damage") > damage, "leading should make Kevin stronger")
 		for i in 60 * 11:
 			game.player.skill.tick(1.0 / 60.0)
 		t.check(is_equal_approx(game.player.boosts.bonus("damage"), damage), "%s's boost should end" % id)
 		t.check(is_equal_approx(game.player.boosts.bonus("move_speed"), speed), "%s's speed should end" % id)
 		if id == "kevin":
 			t.check(not game.player.companions[0].active, "the temps should clock out")
+		await _close(t, game)
+
+
+func test_marksmen_shoot_further(t: Node) -> void:
+	for id: String in ["chad", "dot"]:
+		var game := await _game(t, id)
+		game.swarm.clear()
+		game.swarm.spawn("follower", Vector2(0, 21))
+		game.player.aim = Vector2(0, 1)
+		var reached := 0
+		for i in 40:
+			game.player._fire()
+			reached = maxi(reached, game.swarm.last_hits)
+		t.check((reached > 0) == (id == "dot"), "%s at 21 m hit %d" % [id, reached])
 		await _close(t, game)
 
 

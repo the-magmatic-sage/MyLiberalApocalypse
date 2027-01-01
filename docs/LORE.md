@@ -57,22 +57,23 @@ Pick one on the title screen. Everyone plays the same missions, and the story is
 
 | Hero | Who | Why immune | Look, for the model |
 | --- | --- | --- | --- |
-| **Dot**, 24, The Courier | Latina. Delivers packages all day for Parcel Panic, an invented company, and goes to community college at night | The disease needs five free minutes of her attention. She has a midterm, a shift and 140 stops | Teal uniform and cap, long dark ponytail, a parcel backpack, running shoes |
+| **Dot**, 24, The Courier | Latina. Former army private and the best shot in her platoon. Delivers packages all day for Parcel Panic, an invented company, and goes to community college at night | The disease needs five free minutes of her attention. She has a midterm, a shift and 140 stops | Teal uniform and cap, long dark ponytail, a parcel backpack, running shoes |
 | **John**, 28, The Night Shift | Southeast Asian. Night-shift tech support for a company he has never seen in daylight | Causes trend in the daytime. He was asleep. He has also muted every notification | Violet hoodie, big white headset, black hair, tired eyes, an energy drink. A small white help desk drone circles him |
 | **Roxy**, 27, The Champion | African American karate champion, undefeated | Nobody has ever talked her into anything. The disease bowed and left | White karate uniform with a pink belt and headband, natural hair in a high bun, athletic build |
 
 | **Aleika**, 30, The Sous Chef | Persian immigrant. Runs the line in a busy kitchen | She escaped a regime that told everyone what to think. She knows the first sign, and she is not doing that twice | White chef's jacket, red apron and neckerchief, tall chef's hat, dark hair tied back |
-| **Kevin**, 34, The Intern | Former army sergeant, then a college graduate, now an unpaid intern at a corporate firm | After twelve years of briefings, no message gets through | Blue office shirt, red tie, intern badge, old olive rucksack, perfect posture, close-cropped hair |
+| **Kevin**, 34, The Intern | Former army captain, then a college graduate, now an unpaid intern at a corporate firm | After twelve years of briefings, no message gets through | Blue office shirt, red tie, intern badge, old olive rucksack, perfect posture, close-cropped hair |
 
 - Dot: "You were not home. So I let myself in."
+- Dot: "Left the army a private. Left the range undefeated."
 - John: "Have you tried turning the apocalypse off and on again?"
 - Roxy: "I have a belt for this."
 - Aleika: "Behind you. Sharp." (a real kitchen call)
-- Kevin: "I have led forty people under fire. Today I am in charge of the stapler."
+- Kevin: "I have led a hundred people under fire. Today I am in charge of the stapler."
 
 **Jokes are about the job, never about ethnicity.** No accents played for laughs, no food or immigration jokes. All six are competent heroes.
 
-**Aleika's escape is serious, and never the punchline.** The game says "a regime" and does not name a country, religion, government or armed group. Her jokes come from the kitchen. Kevin's come from the office, never from his service, and he wears no real unit badges. Parcel Panic must not resemble a real delivery company's logo, uniform or colours.
+**Aleika's escape is serious, and never the punchline.** The game says "a regime" and does not name a country, religion, government or armed group. Her jokes come from the kitchen. Kevin's and Dot's come from their jobs now. Their service is respected, and neither wears real unit badges. Parcel Panic must not resemble a real delivery company's logo, uniform or colours.
 
 ## The villains
 

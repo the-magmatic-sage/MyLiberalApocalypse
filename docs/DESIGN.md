@@ -81,11 +81,11 @@ Choose one before the run. Numbers live in `data/characters.json`. The numbers a
 | Hero | Build | Always on | Skill (R) | Cooldown | Trade-off |
 | --- | --- | --- | --- | --- | --- |
 | Chad, 32, construction worker | Strength | Heavy swing does 40% more | **Brute Strength:** ground punch, 90 damage within 5 m, huge knockback | 12 s | None |
-| Dot, 24, courier and student | Dexterity | +10% move speed, 10% crit chance | **Rush Order:** 5 s of +20% speed, +30% fire rate, +25% crit chance | 16 s | -20% health |
+| Dot, 24, ex-private, courier and student | Dexterity | Marksman: 15% crit chance, half the spread, +25% range. +10% move speed | **Rush Order:** 5 s of +20% speed, +30% fire rate, +20% crit chance | 16 s | -20% health |
 | John, 28, night-shift tech support | Intelligence | A help desk bot that shoots by itself, +25% pickup radius | **Have You Tried Turning It Off:** zombies within 8 m stop for 3 s | 16 s | -10% health |
 | Roxy, 27, karate champion | Strength and dexterity | Dodge is a flying kick, 25 damage. 15% shorter dodge wait | **Roundhouse:** four spins of 30 damage within 3 m | 10 s | None |
 | Aleika, 30, sous chef | Strength and intelligence | Every 20th kill heals 8, +10% health | **Order Up:** heals 30, then 8 s of +30% damage and -20% damage taken | 18 s | -5% move speed |
-| Kevin, 34, ex-sergeant and intern | Dexterity and intelligence | Starts with a free Gain and two extra rerolls | **Fall In:** two temps fight beside him for 10 s | 20 s | None |
+| Kevin, 34, ex-captain and intern | Dexterity and intelligence | Marksman: 8% crit chance, 30% less spread, +10% range. Starts with a free Gain | **Fall In:** two temps fight beside him for 10 s. Leadership: +20% fire rate and +15% damage for him and the temps meanwhile | 20 s | None |
 
 **No hero is locked to a weapon.** As in Path of Exile 2, anyone can use anything they find, and the skill is what sets a hero apart. A skill uses the same caps as Gains, so a boost never goes past them.
 

@@ -216,12 +216,14 @@ func _update_swing(delta: float) -> void:
 
 func _fire() -> void:
 	var stats := weapon().stats
-	var half := deg_to_rad(float(stats["spread_degrees"])) * 0.5
+	var marksman: Dictionary = character.get("marksman", {})
+	var half := deg_to_rad(float(stats["spread_degrees"])) * 0.5 * float(marksman.get("spread", 1.0))
+	var reach := float(stats["range"]) * float(marksman.get("range", 1.0))
 	var ends := PackedVector2Array()
 	for i in int(stats["pellets"]):
 		var direction := aim.rotated(_rng.randf_range(-half, half))
 		var amount := _rolled(float(stats["damage"]))
-		var end := swarm.damage_ray(flat(), direction, float(stats["range"]),
+		var end := swarm.damage_ray(flat(), direction, reach,
 			amount, float(stats["knockback"]), int(stats["pierce"]))
 		ends.append(end)
 		if swarm.last_hits > 0 and amount > boosts.raised(float(stats["damage"]), "damage"):

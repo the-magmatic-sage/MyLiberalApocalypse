@@ -34,6 +34,7 @@ func use() -> bool:
 		return false
 	wait = float(row["wait"])
 	_left = float(row.get("seconds", 0.0))
+	_add_bonuses(1.0)
 	match row["kind"]:
 		"blast":
 			_pulses = int(row["pulses"])
@@ -42,8 +43,6 @@ func use() -> bool:
 			_hero.swarm.stun(_hero.flat(), _radius(), _left)
 			_hero.skill_shown.emit(_radius())
 		"buff":
-			for stat: String in row["bonuses"]:
-				_hero.boosts.add(stat, float(row["bonuses"][stat]))
 			_hero.heal(float(row.get("heal", 0.0)))
 			_hero.skill_shown.emit(2.0)
 		"summon":
@@ -62,13 +61,17 @@ func _blast() -> void:
 
 
 func _end() -> void:
-	match row["kind"]:
-		"buff":
-			for stat: String in row["bonuses"]:
-				_hero.boosts.add(stat, -float(row["bonuses"][stat]))
-		"summon":
-			for companion in _hero.companions:
-				companion.active = false
+	_add_bonuses(-1.0)
+	if row["kind"] == "summon":
+		for companion in _hero.companions:
+			companion.active = false
+
+
+## Any skill that lasts can also raise stats until it ends.
+func _add_bonuses(direction: float) -> void:
+	var bonuses: Dictionary = row.get("bonuses", {})
+	for stat: String in bonuses:
+		_hero.boosts.add(stat, float(bonuses[stat]) * direction)
 
 
 func _radius() -> float:

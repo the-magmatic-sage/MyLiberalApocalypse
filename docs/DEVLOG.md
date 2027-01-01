@@ -14,4 +14,4 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert asked for innuendo instead of naming liberals as the target. The horde is now called Free Thinkers.
 - Engelbert asked for stat boosts like Vampire Survivors, Megabonk and zombie survivors games. Built with Claude: Brain Cells, levels, and ten Gains on level-up cards with rarities, rerolls and caps.
 - Engelbert renamed Gus to Chad. Entries above keep the old name.
-- Engelbert chose six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin. Built with Claude: character select, their skills, critical hits, and box figures. Engelbert asked that no hero is locked to a weapon, and for active skills: brute strength for Chad, a summon for Kevin, cooking for Aleika.
+- Engelbert chose six playable heroes: Chad, Dot, John, Roxy, Aleika and Kevin. Built with Claude: character select, their skills, critical hits, and box figures. Engelbert asked that no hero is locked to a weapon, and for active skills: brute strength for Chad, a summon for Kevin, cooking for Aleika. Dot became a former private and marksman, and Kevin a former officer with leadership and marksman bonuses.
