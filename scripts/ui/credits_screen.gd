@@ -8,9 +8,13 @@ const PARTS: Array = [
 	["CROWD MODEL", "Zombie crowd and citizens based on \"Zombie\" by pxltiger (Sketchfab),\nlicensed under CC BY 4.0. Changed by us."],
 	["GUN MODELS", "Guns based on \"Weapon Pack\" by OBUR Games (Sketchfab),\nlicensed under CC BY 4.0. Changed by us."],
 	["MELEE MODELS", "Based on \"Melee Weapons Pack\" by MadeByYeshe, \"PSX Melee Pack\" by IIShazlyII,\n\"Retro / PSX-like Horror Melee Weapons Pack\" by turnip_liker and \"Egyptian Weapons\"\nby Kelisei Ventura (Sketchfab), licensed under CC BY 4.0. Changed by us."],
+	["PROPS", "Based on \"Old | Street | Fences | Pack\" by Erroratten, \"Post-Apocalyptic objects\" by sam,\n\"PS1 Style objects pack\" by AlbertPP, \"Street Objects Pack 2 [Revamped]\" by Paul Cheeseburger\n(after \"Street Asset Pack\" by vmatthew), \"Compass\" by Balen96, \"Leather journal\" by Jeant_220\nand \"Map with compass\" by denoises (Sketchfab), licensed under CC BY 4.0. Rebuilt by us."],
+	["VEHICLES", "Based on \"Generic passenger car pack\" and \"Generic civil service vehicles pack\" by Comrade1280\nand \"Two-Wheeler Vehicles Pack Low-Poly\" by SymetrikGames (Sketchfab),\nlicensed under CC BY 4.0. Rebuilt by us."],
+	["HOUSES AND GARDENS", "Based on \"Garden Tools Pack\" by gozdemrl, \"Free Pack - Stylized Grass\" by PolyOne Studio,\n\"Low Poly Stylized Plants Pack Free\" by Red_Ilya, \"Realistic fir trees pack\" by LOLIPOP\nand \"US town suburb\" by FUD-UJEP (Sketchfab), licensed under CC BY 4.0. Rebuilt by us."],
+	["MUSIC", "Original, written for this game.\nInstruments: FluidR3 GM, copyright 2000-2002, 2008 Frank Wen, MIT licence"],
 	["GUN AND IMPACT SOUNDS", "Cut and layered by us from recordings in the public domain (CC0) on Freesound, by\nFilmmakersManual, _Linus_Sebastian, qubodup, Kodack, Clutvh, MATRIXXX_, unfa, brianhanson2nd,\nmorganpurkis, TampaJoey, Dredile, sentryx86, rammbostein, JohnDelayniKIng, j1987,\ndustboxednorth, leo153, bellick and RoyalRose"],
 	["FONTS", "Passion One, by Fontstage\nBarlow Condensed, by The Barlow Project Authors\nBoth under the SIL Open Font License 1.1"],
-	["MADE WITH AI", "Code, models, menus and tests: Claude\nProject brief: a Google AI tool"],
+	["MADE WITH AI", "Code, models, music, menus and tests: Claude\nProject brief: a Google AI tool"],
 	["ENGINE", "Godot Engine"],
 ]
 const LAST := "No real people, parties or armadillos were used in this game.\nEvery resemblance is a coincidence, and it should apologise."

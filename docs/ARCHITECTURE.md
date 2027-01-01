@@ -24,7 +24,8 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `assets/fonts/` | Passion One and Barlow Condensed, with their licences |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/` |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet, and `motion_room.tscn` (F6) to watch movement up close on bumpy ground |
-| `scripts/audio/` | `sfx` (plays effects, autoload `Sfx`), `sound_table` (loudness and limits), `game_sounds` (listens to the fight) |
+| `scripts/audio/` | `sfx` (plays effects, autoload `Sfx`), `sound_table` (loudness and limits), `game_sounds` (listens to the fight), `music` (crossfades, fight layer, stings, ducking), `conductor` (listens to `main` and picks the track) |
+| `assets/audio/` | Music, stings and ambience, made by `tools/music/` |
 | `assets/audio/sfx/` | Sound effects, made by `tools/sound/` |
 | `assets/ground/` | Ground pictures, made by `tools/textures/make_ground.py` |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
@@ -76,7 +77,7 @@ Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The ot
 
 ## Supply crates
 
-`Chests` drops up to four crates in a run: after 20 kills, after each objective, and every 70 kills more. Standing next to one opens it. `Finds` decides what is inside as the run starts, so that `Chests` can build those guns before the fight. `Progress` keeps what was found and the Aura Coins; always go through it. The two starter guns and each hero's own melee weapon are free, everything else has to be found. Anything can be tried at the bench, but `Armoury.drop_locked()` keeps what was not found from coming along. The crate model comes from `tools/guns/make_crate.py`.
+`Chests` drops up to four crates in a run: after 20 kills, after each objective, and every 70 kills more. Going back to a checkpoint does not bring new ones. Standing next to one opens it. `Finds` decides what is inside as the run starts, so that `Chests` can build those guns before the fight. `Progress` keeps what was found and the Aura Coins; always go through it. The two starter guns and each hero's own melee weapon are free, everything else has to be found. Anything can be tried at the bench, but `Armoury.drop_locked()` keeps what was not found from coming along. The crate model comes from `tools/guns/make_crate.py`.
 
 `Figure.looking` is the place the hero's head turns to. `Gunplay.aim()` sets it to the point under the cursor.
 
@@ -130,6 +131,12 @@ Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` p
 - **Crowd:** `CrowdFrames` stores each point's movement once and copies it out at load, because the mesh repeats points at paint seams
 - **Pictures:** the camera shows about 65 pixels per metre at 1080p. A prop sheet needs no more than twice that; set `process/size_limit` in its `.import` and keep the large original in Git
 - **Mirror:** the crowd is on layer 2, so the pond does not draw it a second time
+
+## Music
+
+`Main` owns `music`. `Conductor.scene_for` picks the mission track: the boss track while `mission.fighting` is true, the last stand from the final hold onwards, Texas otherwise. Anything loud calls `get_tree().call_group("music", "duck", seconds)`. Volume settings belong on the buses Music, Ambience, Sfx and Voice; `music` only fades its own players.
+
+Music streams instead of using the browser's sample playback, which unpacks whole songs at once and does not loop them cleanly. The 200 ms web audio buffer covers slow frames. Sound effects keep sample playback, so the buffer does not delay them.
 
 ## Rules
 

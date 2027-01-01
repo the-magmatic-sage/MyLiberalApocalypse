@@ -68,7 +68,7 @@ func test_results_lead_on(t: Node) -> void:
 
 func test_credits_name_every_source_without_links(t: Node) -> void:
 	var text := str(CreditsScreen.PARTS) + CreditsScreen.LAST + Engine.get_license_text()
-	for source: String in ["pxltiger", "CC BY 4.0", "Changed by us", "Passion One", "Barlow Condensed", "Godot", "Claude"]:
+	for source: String in ["pxltiger", "OBUR Games", "Erroratten", "Comrade1280", "FUD-UJEP", "Frank Wen", "CC BY 4.0", "Changed by us", "Passion One", "Barlow Condensed", "Godot", "Claude"]:
 		t.check(text.contains(source), "credits should name %s" % source)
 	for link: String in ["http", "www.", ".com", ".org"]:
 		t.check(not text.contains(link), "credits must not show a link: %s" % link)

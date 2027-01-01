@@ -1,43 +1,48 @@
 class_name BossBar
 extends Control
-## A boss's name card and health bar. Plain on purpose: the UI redesign will restyle it.
+## A boss's name card and health bar, under the Current Thing. The bottom of the screen belongs to the guns and the kill count.
 
 const WIDTH := 760.0
 
-var _name := Hud._label(44)
-var _line := Hud._label(26)
-var _bar := Hud._bar(Color(0.92, 0.28, 0.3))
+var _name := ""
+var _line := ""
+var _share := 1.0
 var _phases := 1
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	offset_top = 146
+	offset_bottom = 290
 	mouse_filter = MOUSE_FILTER_IGNORE
-	Hud._place(self, _name, Vector2(0.5, 1), Rect2(-500, -196, 1000, 54))
-	Hud._place(self, _line, Vector2(0.5, 1), Rect2(-500, -142, 1000, 34))
-	Hud._place(self, _bar, Vector2(0.5, 1), Rect2(-WIDTH / 2, -98, WIDTH, 30))
-	_bar.max_value = 1.0
-	_bar.step = 0.0
-	_bar.draw.connect(_draw_marks)
 	visible = false
 
 
 func open(boss_name: String, line: String, phases: int) -> void:
-	_name.text = boss_name
-	_line.text = line
+	_name = boss_name
+	_line = line
 	_phases = phases
-	_bar.value = 1.0
+	_share = 1.0
 	visible = true
+	queue_redraw()
 
 
 func set_share(share: float) -> void:
-	_bar.value = share
+	_share = share
+	queue_redraw()
 
 
 func close() -> void:
 	visible = false
 
 
-func _draw_marks() -> void:
+func _draw() -> void:
+	var left := (size.x - WIDTH) * 0.5
+	Look.write(self, _name.to_upper(), Vector2(left, 0), 52, Look.PAPER, Look.LOUD, WIDTH, HORIZONTAL_ALIGNMENT_CENTER, 10)
+	var bar := Rect2(left, 62, WIDTH, 30)
+	draw_style_box(Look.slab(Look.INK, 0.2, Look.PAPER, 4), bar.grow(6))
+	if _share > 0.0:
+		draw_style_box(Look.slab(Look.RED, 0.2), Rect2(bar.position, Vector2(WIDTH * _share, bar.size.y)))
 	for i in range(1, _phases):
-		_bar.draw_rect(Rect2(_bar.size.x * i / _phases - 2, 0, 4, _bar.size.y), Color.WHITE)
+		draw_rect(Rect2(left + WIDTH * i / _phases - 2, 62, 4, 30), Look.PAPER)
+	Look.write(self, _line, Vector2(left, 100), 28, Look.TAPE, Look.SLANT, WIDTH, HORIZONTAL_ALIGNMENT_CENTER, 8)

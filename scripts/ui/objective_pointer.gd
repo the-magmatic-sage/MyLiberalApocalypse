@@ -4,7 +4,9 @@ extends Control
 
 const GOLD := Color(1.0, 0.82, 0.25)
 const EDGE := 90.0
-const TOP := 190.0
+## Room for the panels in the corners.
+const TOP := 260.0
+const BOTTOM := 260.0
 
 var _goal := Vector2.INF
 var _hero := Vector2.ZERO
@@ -30,7 +32,7 @@ func _draw() -> void:
 	var at := camera.unproject_position(head)
 	if camera.is_position_behind(head):
 		at = Vector2(size.x - at.x, size.y)
-	var inside := Rect2(EDGE, TOP, size.x - EDGE * 2, size.y - EDGE - TOP)
+	var inside := Rect2(EDGE, TOP, size.x - EDGE * 2, size.y - BOTTOM - TOP)
 	var point := Vector2.DOWN
 	if not Rect2(Vector2.ZERO, size).grow(-40).has_point(at):
 		# The ground direction stays right however far away the goal is.
@@ -41,5 +43,4 @@ func _draw() -> void:
 	draw_colored_polygon(shape, GOLD)
 	shape.append(shape[0])
 	draw_polyline(shape, Color(0.1, 0.07, 0.16), 4.0, true)
-	draw_string(ThemeDB.fallback_font, at + Vector2(-60, -28 if point.y > -0.3 else 54), "%d m" % roundi(_goal.distance_to(_hero)),
-		HORIZONTAL_ALIGNMENT_CENTER, 120, 26, GOLD)
+	Look.write(self, "%d m" % roundi(_goal.distance_to(_hero)), at + Vector2(-60, -62 if point.y > -0.3 else 30), 30, GOLD, Look.LOUD, 120, HORIZONTAL_ALIGNMENT_CENTER, 8)

@@ -17,6 +17,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Ground pictures drawn with maths in Python (`tools/textures/`), and the ground, water, mist and shadow shaders | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Rebuilding 32 props, 24 vehicles, 9 garden things and 13 plants after the packs below: shapes, paint and lettering written in Python (`tools/props/`) and GDScript (`scripts/level/plants.gd`) | Yes |
 | 2027-01-02 | Claude Opus 5.6 | Size and speed work: stochastic ground tiling, smaller crowd and prop files, automatic resolution, size report. The tiling follows published methods by Heitz and Neyret (2018) and Mikkelsen (2022); the code is our own | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Writing the music, stings and ambience as notes and sound code (`tools/music/`). No AI music generator was used | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets
@@ -55,6 +56,10 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | "Realistic fir trees pack (LODS, gameready)" by LOLIPOP (lolipop_1707) | sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7 | CC BY 4.0. **Needs credit** | Guide for our three sizes of fir. **Rebuilt by us**, see below |
 | 2027-01-01 | "US town suburb" by FUD-UJEP (333DDD-oficial) | sketchfab.com/3d-models/us-town-suburb-486e7337538441d39a9ebc0a958c67b7 | CC BY 4.0. **Needs credit** | Guide for the roof shapes and garages of our houses. **Rebuilt by us**: it is a drone scan of real homes, so we copied none of them |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture and on the props |
+| 2027-01-01 | FluidR3 GM by Frank Wen | Debian package fluid-soundfont-gm 3.1 | MIT. Show the notice below | The sampled instruments in the music (brass, strings, choir, drums and others). The library itself is not in the ZIP |
+| 2027-01-01 | FluidSynth | fluidsynth.org | LGPL-2.1 | Plays the notes when rendering music. Not in the ZIP |
+| 2027-01-01 | mido, soundfile, pyloudnorm | PyPI | MIT, BSD, MIT | Music tool only. Not in the ZIP |
+| 2027-01-01 | FFmpeg (libvorbis) | ffmpeg.org | LGPL/GPL | Saves the music as OGG. Not in the ZIP |
 
 ### Credit to show in the game's credits
 
@@ -65,6 +70,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 > Props based on "Old | Street | Fences | Pack" by Erroratten, "Post-Apocalyptic objects" by sam, "PS1 Style objects pack" by AlbertPP, "Street Objects Pack 2 [Revamped]" by Paul Cheeseburger (after "Street Asset Pack" by vmatthew), "Compass" by Balen96, "Leather journal" by Jeant_220 and "Map with compass" by denoises (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
 > Cars and service vehicles based on "Generic passenger car pack" and "Generic civil service vehicles pack" by Comrade1280, two-wheelers based on "Two-Wheeler Vehicles Pack Low-Poly" by SymetrikGames (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
 > Garden things and plants based on "Garden Tools Pack" by gozdemrl, "Free Pack - Stylized Grass" by PolyOne Studio, "Low Poly Stylized Plants Pack Free" by Red_Ilya and "Realistic fir trees pack" by LOLIPOP, houses on "US town suburb" by FUD-UJEP (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
+> Music instruments: FluidR3 GM, copyright 2000-2002, 2008 Frank Wen, MIT licence.
 
 What we changed on the guns: nine of them split into moving parts with new pivots, fewer triangles, proportions and sizes, our own paint zones and shader instead of the original materials, a new pistol magazine, and our own silencer, muzzle brake, sights, grip, laser sight, shells and grenades. Real gun names are not used.
 
@@ -78,7 +84,9 @@ What we changed on the melee weapons: seven picked out of the packs, laid straig
 
 What we changed on the crowd: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed. The uninfected citizens use the same bodies with human skin, clean clothes and our own stand, walk, panic and cower moves.
 
-Gun, reload, casing, explosion, crate and melee sounds are cut and layered by us from CC0 recordings (see above). All other sound effects are our own, made in code. No music yet.
+Gun, reload, casing, explosion, crate and melee sounds are cut and layered by us from CC0 recordings (see above). All other sound effects are our own, made in code.
+
+All music and ambience is original, written for this game on January 1, 2027.
 
 ## Rejected
 

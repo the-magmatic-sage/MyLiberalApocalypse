@@ -28,12 +28,12 @@ func tell(won: bool, game: Main) -> void:
 	# Lighter after a win, so the sunrise shows.
 	_cover.color.a = 0.3 if won else 0.72
 	var hero: String = game.player.character["name"]
-	_head.text = "SUNRISE" if won else "%s HAS BEEN" % hero.to_upper()
-	_line.text = "%s turns the radio off." % hero if won else "reasoned with."
+	_head.text = game.mission.row.get("ending", "SUNRISE") if won else "%s HAS BEEN" % hero.to_upper()
+	_head.add_theme_font_size_override("font_size", Look.fit(_head.text, Look.LOUD, 130, 1000))
+	_line.text = (game.mission.row.get("ending_line", "%s turns the radio off.") as String) % hero if won else "reasoned with."
 	_line.add_theme_font_size_override("font_size", 54 if won else 84)
 	(first as Button).text = "WORK AGAIN" if won else "TRY AGAIN"
-	# Mission 1 brings checkpoints. The button says so once Main has them.
-	if not won and game.has_method("has_checkpoint") and game.call("has_checkpoint"):
+	if not won and game.has_checkpoint():
 		(first as Button).text = "BACK TO THE CHECKPOINT"
 	_slip.title = "SHIFT COMPLETE" if won else "SHIFT ENDED EARLY"
 	_slip.lines = [

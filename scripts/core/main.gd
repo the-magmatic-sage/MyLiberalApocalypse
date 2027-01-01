@@ -24,6 +24,7 @@ var chests := Chests.new(self)
 var coins := AuraCoins.new()
 ## Aura Coins picked up in this run. They are saved whenever the fight stops.
 var purse := 0
+var music := Music.new()
 var kills := 0
 var stress := 0
 
@@ -66,7 +67,7 @@ func _ready() -> void:
 	player.swarm = swarm
 	_gun_fx = GunFx.new(player, swarm, _fx)
 	for node: Node in [swarm, stage, citizens, cells, coins, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
-			GameSounds.new(self), GunSounds.new(player, _gun_fx)]:
+			GameSounds.new(self), GunSounds.new(player, _gun_fx), music, Conductor.new(self)]:
 		add_child(node)
 	_hud.add_child(_boss_bar)
 	_hud.add_child(_pointer)
