@@ -16,7 +16,14 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), light)
 	var wide := size.y * 0.9
 	var x := -size.y
+	# All stripes in one go. One call per stripe cost hundreds of draw calls for a full-screen banner.
+	var points := PackedVector2Array()
+	var order := PackedInt32Array()
 	while x < size.x:
-		Look.shape(self, PackedVector2Array([Vector2(x, size.y), Vector2(x + wide, size.y),
-			Vector2(x + wide + size.y, 0), Vector2(x + size.y, 0)]), dark)
+		var first := points.size()
+		points.append_array([Vector2(x, size.y), Vector2(x + wide, size.y), Vector2(x + wide + size.y, 0), Vector2(x + size.y, 0)])
+		for corner: int in [0, 1, 2, 0, 2, 3]:
+			order.append(first + corner)
 		x += wide * 2.0
+	if not points.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), order, points, PackedColorArray([dark]))
