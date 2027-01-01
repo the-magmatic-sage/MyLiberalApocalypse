@@ -18,7 +18,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 - [ ] Walls and a flow field so zombies walk around them
 - [ ] Layout, mascots, checkpoints, 90-second extraction
-- [ ] Petitioner, Hall Monitor, Lawnmower Larry, The Board
+- [ ] Petitioner, Hall Monitor, Screecher, Lawnmower Larry, The Board
 - [ ] Loot packs, three slots, saving, the van screen, Forklift Drop
 - [ ] First real models, following the art direction
 - [ ] **Gate:** two people from outside the jam Discord play it
@@ -26,13 +26,13 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 ## M3: missions 2 and 3 (January 12 to 18)
 
 - [ ] The Protester, remaining enemies, causes, Bad Ideas and call-ins
-- [ ] Unlearning University, Professor Tenure, The Occupation
+- [ ] Unlearning University, Professor Tenure (boards first, then mind control), The Occupation
 - [ ] Influencer Hills, The Apology Tour, Industry Plant Streamer (phase 3 first, then 1, then 2)
 
 ## M4: the end (January 19 to 21)
 
-- [ ] Prologue and The Supervisor
-- [ ] Premium Plaza, Chip Premium III, The New World Odor, ending, credits
+- [ ] Prologue and The Supervisor, four story cards, radio bulletins
+- [ ] Premium Plaza, Chip Premium III (both bodies), The New World Odor, ending, credits
 - [ ] **Gate:** start to credits, fast run of 32 minutes or more. No new features after this
 
 ## M5: polish and submit (January 22 to 29)

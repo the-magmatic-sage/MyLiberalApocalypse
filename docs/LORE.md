@@ -1,0 +1,65 @@
+# Story
+
+The short version lives in `DESIGN.md` section 1. This file has the rest: who did it, why the cause keeps changing, and how the game tells the player.
+
+Source: Engelbert's lore idea, January 1, 2027. Names, jokes and the joining logic are proposed by Claude.
+
+## What happened
+
+1. **2040.** The richest and worst people alive form the **Steering Committee**, a secret society with an eye-in-a-pyramid logo and terrible minutes. They want a New World Order: one planet, no arguing, everyone obeys.
+2. They make **Mad Cause Disease**, a brain disease in the spirit of mad cow. It switches off every thought except the cause you are told to care about.
+3. They test it on **liberals first**, hidden in free oat milk. Not because liberals deserve it, but because they already turn up, care loudly and bring their own signs. The Committee stole that and left only the shouting. Everyone else was scheduled for phase two, which is still awaiting approval.
+4. It spreads by **bite**. Anyone who is not immune turns into a hyper, mindless liberal zombie, whatever they believed that morning. Plumbers, bikers and one very surprised senator are in the horde.
+5. **2045.** The cities are gone. Gus is still clocking in.
+
+## Why the cause keeps changing
+
+The plan needed one order, broadcast to every infected brain. The Committee has three heads and has never agreed on one. Each time a head wins the argument, the order changes and the whole horde switches. **That argument is the Current Thing.**
+
+The order travels in the Committee's stink. The lawn mascots in Mission 1 and the ring lights in Mission 3 pump it out, which is why Gus smashes them. In Mission 4 the Committee is panicking, so the cause changes every 40 seconds instead of 60.
+
+## Why Gus is immune
+
+Mad Cause Disease needs two braincells to start an argument. Gus has one. It is fully occupied by the only audiobook in his forklift, a course on Stoicism he has played every shift for five years.
+
+So it is sheer will, Stoicism and one braincell at once. Bites hurt him. They never turn him.
+
+Gus says little, and says it calmly. Lines are written for the game, not quoted from a book or translation:
+
+- "I can't control the horde. I can control the forklift."
+- "This too is a Tuesday."
+- "The obstacle is the way. I'm driving through it."
+- "I have one thought, and it's fine."
+
+## The villains
+
+| Who | Part in the story |
+| --- | --- |
+| **The New World Odor** | The Committee itself. Its three members took their own Premium dose and fused into one eldritch horror. It still wants to rule the world. It still cannot finish a meeting |
+| **Chip Premium III** | The Committee's 97-year-old sponsor. He bought the naming rights and sells a cure by subscription. There is no cure. He mutates when he takes his own product without reading the side effects |
+| **Professor Tenure** | Ran the campus trial. He learned to steer infected students with his lectures |
+| **Industry Plant Streamer** | Grown by the Committee's sponsors to keep people watching |
+| **Everyone else** | Infected, and still doing their old job |
+
+## How the player learns it
+
+No cutscenes. Nothing here stops play for more than 20 seconds.
+
+| When | How | Length |
+| --- | --- | --- |
+| Start | Four toy-commercial cards: 2040, the oat milk, the bite, Gus | 20 s |
+| Van stops | One radio bulletin each. The host is cheerful and slowly being bitten | 10 s each |
+| Professor Tenure | He tries to control Gus and finds one braincell | In the fight |
+| Chip Premium III | He takes the Premium dose on screen | 6 s |
+| Ending | The signal dies. The horde blinks, goes quiet and asks where its shoes are. Then the radio announces a new Current Thing, and Gus turns it off | 20 s |
+
+The ending matters: the zombies were people, and Gus gave them their own opinions back. That works because nobody dies on screen. Beaten zombies pop apart like cheap toys, and in the ending they snap back together.
+
+## Keep it satire
+
+- **The Committee did it.** Infected people are victims of the villains. Never say or imply that liberals deserved it, or that killing them is good because of their views.
+- **Mock the slogan, the bandwagon and the boss.** Never ethnicity, nationality, religion, sex, sexuality, disability or a real illness.
+- **The Committee is not a real group.** Invented monsters only. No real people, families, companies or organizations.
+- **Do not use the word "Cabal" or "globalist" in the game or trailer.** Both are common code words in antisemitic conspiracy theories. "Steering Committee", "New World Odor" and the eye-in-a-pyramid carry the same joke.
+- **Leave out the pictures that go with those theories:** tentacles gripping a globe, puppet strings, bankers and gold coins for the Committee, drinking blood, hooked noses, religious symbols or clothing.
+- **Chip becomes a lizard because of the dose.** He was never secretly one. "The elites are secret lizards" is a real conspiracy theory with the same baggage.
