@@ -9,11 +9,10 @@ const PAINT := {
 	"road": Color("3f4049"), "walk": Color("cdbf9f"), "drive": Color("9c9384"),
 	"terrace": Color("b98d6c"), "garden": Color("7d8c4b"),
 }
-const HOUSES := {"cream": Color("dcc89c"), "sand": Color("d3b88c"), "rose": Color("d8bfa0")}
-const ROOFS := {"cream": Color("8f5a48"), "sand": Color("5f8a8c"), "rose": Color("8f5a48")}
 ## Height of the shadow of things that can break.
 const BREAKABLE := 1.1
 const CARS := {"teal": Color("3d8f92"), "cream": Color("e4dcc4"), "plum": Color("7a4a78")}
+const DRIVES := ["pickup", "suv", "hatchback", "sedan", "minivan", "hatchback"]  # what is parked, in the order of the map's cars
 const HEDGE := Color("47703a", 0.5)  # 0.5 is Mason.LEAF
 const GLOW := Color("ffc46a")
 ## How far over white lamps and windows shine. Everything over white blooms.
@@ -30,6 +29,7 @@ var terrain: Terrain
 
 var _nav: Nav
 var _stone := Mason.new()
+var _plants := Plants.new()
 var _light := Mason.new()
 var _rng := RandomNumberGenerator.new()
 ## Things Larry can break: area on the ground, its body and its look.
@@ -48,8 +48,14 @@ func _init(new_id: String, nav: Nav) -> void:
 func _ready() -> void:
 	_rng.seed = 2045  # The same weeds every time.
 	_lay_ground()
+	var houses := Houses.new(_stone, _light, terrain)
+	var seen := []
 	for row: Array in map["houses"]:
-		_house(row)
+		var area := _area(row)
+		_stand(area, 3.0, Nav.Kind.TALL)
+		_shadow(area, 3.3)
+		houses.build(area, row[4], row[5] == "east", row[4] in seen)
+		seen.append(row[4])
 	_clubhouse(_area(map["clubhouse"]))
 	_gatehouse(_area(map["gatehouse"]))
 	for row: Array in map["walls"]:
@@ -71,8 +77,6 @@ func _ready() -> void:
 		_tree(Vector2(row[0], row[1]))
 	for row: Array in map["cacti"]:
 		_prickly_pear(Vector2(row[0], row[1]))
-	for row: Array in map["cars"]:
-		_car(Vector2(row[0], row[1]), CARS[row[2]])
 	for row: Array in map["houses"]:
 		_garden(row)
 	_street()
@@ -80,8 +84,10 @@ func _ready() -> void:
 	_tower(Vector2(map["tower"][0], map["tower"][1]))
 	for row: Array in map["signs"]:
 		_sign(Vector2(row[0], row[1]), row[2])
-	_clutter(Clutter.PLACES.get(id, []))
+	_clutter(Clutter.PLACES.get(id, []) + _parked(map["cars"]))
 	add_child(_stone.finish())
+	for view in _plants.finish():
+		add_child(view)
 	add_child(_light.finish(true, LIT))
 	terrain.seal()
 	for row: Array in map["lawn_hedges"]:
@@ -162,12 +168,12 @@ func _clutter(rows: Array) -> void:
 		var at := Vector2(row[1], row[2])
 		var turn := deg_to_rad(row[3])
 		var low: float = row[4] if row.size() > 4 else 0.0
-		props.add(name_, Vector3(at.x, low, at.y), turn)
+		props.add(name_, Vector3(at.x, low, at.y), turn, row[5] if row.size() > 5 else Color.TRANSPARENT)
 		if low > 0.0:
 			continue
 		if Props.SOLID.has(name_):
 			var size: Vector3 = Props.SOLID[name_]
-			_nav.block(Props.area(name_, at, turn), Nav.Kind.LOW)
+			_nav.block(Props.area(name_, at, turn), Nav.Kind.TALL if name_ in Props.WALLS else Nav.Kind.LOW)
 			var body := _body(Rect2(-size.x, -size.y, size.x * 2.0, size.y * 2.0), size.z)
 			body.position += Vector3(at.x, 0, at.y)
 			body.rotation.y = turn
@@ -178,10 +184,24 @@ func _clutter(rows: Array) -> void:
 				_shadow(Props.area(name_, at, turn), size.z)
 		elif Props.LOOSE.has(name_):
 			terrain.shade_round(at, Props.LOOSE[name_].x, Props.LOOSE[name_].y)
+		if name_ == "raised_bed":
+			for i in 5:
+				_plants.add(["hosta", "daisies", "roses", "poppies", "fern"][(i + int(at.y)) % 5 if at.y > 0 else i], Vector3(at.x - 0.76 + i * 0.38, 0.26, at.y + 0.12 * (i % 2)), i, 0.7)
+		if name_ == "flower_pot":
+			_plants.add(["roses", "agave", "daisies"][absi(int(at.y)) % 3], Vector3(at.x, 0.3, at.y), turn, 0.75)
 		if name_ == "barricade":
 			terrain.light(at, 2.6, 0.5)
 	for view in props.finish():
 		add_child(view)
+
+
+## The cars in the drives, nose to the road or to the house.
+func _parked(cars: Array) -> Array:
+	var rows := []
+	for i in cars.size():
+		var car: Array = cars[i]
+		rows.append([DRIVES[i % DRIVES.size()], car[0], car[1], 90.0 if (car[0] < 0) == (i % 3 > 0) else -90.0, 0.0, CARS[car[2]]])
+	return rows
 
 
 func _slab(area: Rect2, bottom: float, height: float, colour: Color) -> void:
@@ -198,12 +218,8 @@ func _shadow(area: Rect2, height: float) -> void:
 	terrain.shade_box(area, height)
 
 
-func _tuft(at: Vector2, tint: Color, size := 1.0) -> void:
-	var colour := Color(tint, Mason.LEAF)
-	var low := terrain.relief(at)
-	for i in 3:
-		var lean := Vector2.from_angle(_rng.randf() * TAU) * 0.16 * size
-		_stone.tri(Vector3(at.x - 0.09 * size, low, at.y), Vector3(at.x + lean.x, low + 0.38 * size, at.y + lean.y), Vector3(at.x + 0.09 * size, low, at.y), colour.lightened(0.1 * i))
+func _plant(id: String, at: Vector2, size := 1.0) -> void:
+	_plants.add(id, Vector3(at.x, terrain.relief(at), at.y), _rng.randf() * TAU, size)
 
 
 func _lay_ground() -> void:
@@ -229,7 +245,7 @@ func _lay_ground() -> void:
 	for i in 900:
 		var at := Vector2(_rng.randf_range(-half, half), _rng.randf_range(-half, half))
 		if _is_lawn(at):
-			_tuft(at, Color("a39a58") if i % 3 else Color("6f7f3e"), _rng.randf_range(0.7, 1.4))
+			_plant(["grass", "grass", "grass_dry", "grass", "grass_tall"][i % 5], at, _rng.randf_range(0.7, 1.15))
 	for i in 260:
 		# Scrub and stones on the orange dirt outside the walls.
 		var at := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(half, half + 26)
@@ -237,7 +253,7 @@ func _lay_ground() -> void:
 			if i % 4 == 0:
 				_stone.ball(Vector3(at.x, 0.1 + terrain.relief(at), at.y), Vector3(0.6, 0.35, 0.5) * _rng.randf_range(0.5, 1.6), Color("9c6a48"), 6, 4)
 			else:
-				_tuft(at, Color("8d8a4c"), 1.8)
+				_plant(["agave", "grass_dry", "grass_dry", "grass_blue"][i % 4], at, _rng.randf_range(1.0, 1.7))
 
 
 func _is_lawn(at: Vector2) -> bool:
@@ -260,9 +276,13 @@ func _garden(row: Array) -> void:
 		_stone.box(seat + Vector3(0, 0.3, -0.4), Vector3(0.7, 0.5, 0.12), [Color("e8e2d2"), Color("5f8a8c")][i], 0.3 * out)
 	for i in 26:
 		var spot := Vector2(x + _rng.randf_range(-1.2, 7.5) * signf(house.position.x), z + _rng.randf_range(-15, 15))
-		_tuft(spot, Color("88a957"), 1.1)
-		if i % 4 == 0:
-			_stone.ball(Vector3(spot.x, 0.25, spot.y), Vector3.ONE * 0.11, [Color("f2f0ea"), Color("ffd78a"), Color("b9a3d6")][i % 3], 5, 4)
+		_plant(["grass_tall", "hosta", "daisies", "grass", "fern", "poppies"][i % 6], spot, _rng.randf_range(0.8, 1.15))
+	# A bed along the front of the house, open at the door.
+	var front := house.position.x - 0.5 if house.position.x > 0.0 else house.end.x + 0.5
+	for i in 11:
+		var along := i - 5.0
+		if absf(along) > 1.5:
+			_plant(["roses", "hosta", "fern"][i % 3], Vector2(front, z + along), _rng.randf_range(0.85, 1.05))
 
 
 func _street() -> void:
@@ -299,28 +319,6 @@ func _dashes(area: Rect2) -> void:
 		var along := i * 4.0 - 1.0
 		_flat(Rect2(area.position.x + along, middle.y - 0.1, 1.8, 0.2) if wide
 			else Rect2(middle.x - 0.1, area.position.y + along, 0.2, 1.8), 0.045, Color("d9c98a"), Terrain.Kind.ROAD_PAINT)
-
-
-func _house(row: Array) -> void:
-	var area := _area(row)
-	var wall: Color = HOUSES[row[4]]
-	_stand(area, 3.0, Nav.Kind.TALL)
-	_slab(area, 0, 0.5, wall.darkened(0.3))
-	_slab(area.grow(-0.05), 0.5, 2.3, wall)
-	_shadow(area, 3.3)
-	_stone.roof(area.grow(0.5), 2.7, 1.5, Color(ROOFS[row[4]], Mason.METAL))
-	_seams(area.grow(0.5), 2.7, 1.5, Color(ROOFS[row[4]], Mason.METAL))
-	_stone.box(Vector3(area.get_center().x + 1.5, 3.2, area.get_center().y - 2.0), Vector3(0.8, 1.4, 0.8), Color(wall.darkened(0.35), Mason.BRICK))
-	# The door and lit windows face the road; the south side faces the camera.
-	var side := -1.0 if row[5] == "west" else 1.0
-	var front := area.get_center().x + side * area.size.x * 0.5
-	_stone.box(Vector3(front, 0, area.get_center().y), Vector3(0.3, 2.1, 1.1), Color("3d5f63"))
-	for z: float in [-3.8, 3.8]:
-		_light.box(Vector3(front, 1.1, area.get_center().y + z), Vector3(0.16, 1.0, 1.5), GLOW)
-		terrain.light(Vector2(front + side * 0.8, area.get_center().y + z), 2.6, 0.7)
-	for x: float in [-2.2, 2.2]:
-		_light.box(Vector3(area.get_center().x + x, 1.1, area.end.y), Vector3(1.5, 1.0, 0.16), GLOW)
-		terrain.light(Vector2(area.get_center().x + x, area.end.y + 0.8), 2.6, 0.7)
 
 
 ## Standing seams of a metal roof, on its two long slopes.
@@ -417,19 +415,10 @@ func _prickly_pear(at: Vector2) -> void:
 		_stone.ball(base + Vector3(fruit[0], fruit[1], 0.05), Vector3.ONE * 0.13, Color("c2447a"), 6, 4)
 
 
-func _car(at: Vector2, colour: Color) -> void:
-	_stand(Rect2(at - Vector2(2.5, 1.2), Vector2(5, 2.4)), 1.4, Nav.Kind.LOW)
-	var base := Vector3(at.x, 0, at.y)
-	_shadow(Rect2(at - Vector2(2.25, 0.95), Vector2(4.5, 1.9)), 1.2)
-	_stone.box(base + Vector3(0, 0.4, 0), Vector3(4.5, 0.65, 1.9), colour)
-	_stone.box(base + Vector3(-0.3, 1.05, 0), Vector3(2.4, 0.6, 1.6), Color("2b3140"))
-	_stone.box(base + Vector3(-0.3, 1.6, 0), Vector3(2.1, 0.08, 1.5), colour)
-	for x: float in [-1.5, 1.5]:
-		for z: float in [-0.9, 0.9]:
-			_stone.box(base + Vector3(x, 0, z), Vector3(0.75, 0.7, 0.3), Color("22222a"))
-
-
 func _pond(at: Vector2, radius: float) -> void:
+	for i in 28:
+		var spot := at + Vector2.from_angle(i * TAU / 28.0) * (radius + _rng.randf_range(0.9, 1.4))
+		_plant(["grass_tall", "fern", "grass_blue", "grass_tall", "hosta", "grass_blue"][i % 6], spot, _rng.randf_range(0.8, 1.1))
 	var reach := floori(radius)
 	for y in range(-reach, reach):
 		var width := floorf(sqrt(radius * radius - (y + 0.5) ** 2))

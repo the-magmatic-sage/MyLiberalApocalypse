@@ -38,7 +38,7 @@ def unwrap(v, n, f, size):
 
 
 def bake(parts, size, warp=None, soft=.012, dirt=1., seed=0):
-    """Returns vertices, normals, tangents, uv (0 to 1, v runs down), faces, colour and normal pictures."""
+    """Returns vertices, normals, tangents, uv (0 to 1, v runs down), faces, colour and normal pictures, tinted vertices."""
     v, n, f, who = join(parts)
     vm, idx, uv = unwrap(v, n, f, size)
     key = {tuple(sorted(t)): w for t, w in zip(f, who)}
@@ -152,15 +152,18 @@ def bake(parts, size, warp=None, soft=.012, dirt=1., seed=0):
         v = warp(v.astype(float)).astype(np.float32)
         n = np.einsum("nij,nj->ni", np.linalg.inv(J).transpose(0, 2, 1), n); n /= np.linalg.norm(n, axis=1, keepdims=True)
         t = np.einsum("nij,nj->ni", J, t); t -= n * (t * n).sum(1, keepdims=True); t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9
-    return v, n, np.concatenate([t, hand[:, None]], 1), uv, f, colour, picture(bent * .5 + .5)
+    tint = np.zeros(len(v), np.float32)
+    tint[f.ravel()] = np.repeat([parts[w].tint for w in who], 3)
+    return v, n, np.concatenate([t, hand[:, None]], 1), uv, f, colour, picture(bent * .5 + .5), tint
 
 
 def pack(props, side):
     """Places square tiles, biggest first. `props` is {name: bake result}."""
     sheet, bumps = np.zeros((side, side, 4), np.uint8), np.full((side, side, 3), (128, 128, 255), np.uint8)
-    free = [(0, 0, side)]
+    big = max(p[5].shape[0] for p in props.values())
+    free = [(0, 0, side)] if side % big == 0 else [(x, y, big) for y in range(0, side - big + 1, big) for x in range(0, side - big + 1, big)]
     for name in sorted(props, key=lambda k: (-props[k][5].shape[0], k)):
-        v, n, t, uv, f, colour, bump = props[name]
+        v, n, t, uv, f, colour, bump, tint = props[name]
         s = colour.shape[0]
         free.sort(key=lambda a: (a[2], a[1], a[0]))
         x, y, room = next(a for a in free if a[2] >= s)
@@ -169,7 +172,7 @@ def pack(props, side):
             room //= 2
             free += [(x + room, y, room), (x, y + room, room), (x + room, y + room, room)]
         sheet[y:y + s, x:x + s], bumps[y:y + s, x:x + s] = colour, bump
-        props[name] = (v, n, t, (uv * s + (x, y)) / side, f)
+        props[name] = (v, n, t, (uv * s + (x, y)) / side, f, tint)
     print("room left in the sheet: %d%%" % (100 * sum(a[2] ** 2 for a in free) / side ** 2))
     return props, Image.fromarray(sheet, "RGBA"), Image.fromarray(bumps, "RGB")
 
@@ -194,10 +197,16 @@ def write(path, props, sheet, bumps, credit, whole=False):
         return {"bufferView": len(views) - 1, "mimeType": "image/png"}
     F = lambda a: np.ascontiguousarray(a, np.float32)
     meshes = []
-    for name, (v, n, t, uv, f) in props.items():
+    tinted = any(p[5].any() for p in props.values())
+    for name, (v, n, t, uv, f, tint) in props.items():
+        shade = {}
+        if tinted:  # white, with what takes paint marked in the alpha
+            c = np.full((len(v), 4), 255, np.uint8); c[:, 3] = tint * 255
+            shade = {"COLOR_0": put(c, "VEC4", 5121, 34962)}
+            access[-1]["normalized"] = True
         meshes.append({"name": name, "primitives": [{"material": 0, "indices": put(f.astype(np.uint16).ravel(), "SCALAR", 5123, 34963), "attributes": {
             "POSITION": put(F(v), "VEC3", 5126, 34962, True), "NORMAL": put(F(n), "VEC3", 5126, 34962),
-            "TANGENT": put(F(t), "VEC4", 5126, 34962), "TEXCOORD_0": put(F(uv), "VEC2", 5126, 34962)}}]})
+            "TANGENT": put(F(t), "VEC4", 5126, 34962), "TEXCOORD_0": put(F(uv), "VEC2", 5126, 34962)} | shade}]})
     paint = {"metallicFactor": 0, "roughnessFactor": .7}
     looks = {}
     if whole:

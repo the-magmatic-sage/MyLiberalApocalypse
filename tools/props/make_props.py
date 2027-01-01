@@ -459,16 +459,17 @@ SHARP = {"barricade", "sheet_fence", "power_box", "tv", "computer", "oil_drum", 
 
 
 def build(job):
-    i, scale = job
-    parts, size, more = PROPS[i]()
-    return PROPS[i].__name__, bake(parts, size * scale * (2 if PROPS[i].__name__ in SHARP else 1), seed=i * 7, **more)
+    make, scale, seed = job
+    parts, size, more = make()
+    return make.__name__, bake(parts, size * scale * (2 if make.__name__ in SHARP else 1), seed=seed * 7, **more)
 
 
-if __name__ == "__main__":
+def run(makers, out, credit):
     args = sys.argv[1:]
-    out = args[args.index("--out") + 1] if "--out" in args else "assets/models/props.glb"
+    whole = "--out" in args
+    if whole: out = args[args.index("--out") + 1]
     names = [a for a in args if a != out and not a.startswith("--")]
-    jobs = [(i, 2 if "--large" in args else 1) for i, p in enumerate(PROPS) if not names or p.__name__ in names]
+    jobs = [(p, 2 if "--large" in args else 1, i) for i, p in enumerate(makers) if not names or p.__name__ in names]
     with Pool(4) as pool:
         props = dict(pool.map(build, jobs, 1))
     for name, p in props.items(): print("%-14s %4d triangles  %s" % (name, len(p[4]), " x ".join("%.2f" % a for a in np.ptp(p[0], 0))))
@@ -477,9 +478,13 @@ if __name__ == "__main__":
     side = 256
     while side * side < need: side *= 2
     print("sheet", side)
-    props, sheet, bumps = pack(props, side)
-    whole = "--out" in args
-    write(out, props, sheet, bumps, CREDIT, whole)
+    try: props, sheet, bumps = pack(dict(props), side)
+    except StopIteration: props, sheet, bumps = pack(dict(props), side * 2)
+    write(out, props, sheet, bumps, credit, whole)
     if not whole:
         sheet.save(out.replace(".glb", "_colour.png"), optimize=True)
         bumps.save(out.replace(".glb", "_bumps.png"), optimize=True)
+
+
+if __name__ == "__main__":
+    run(PROPS, "assets/models/props.glb", CREDIT)
