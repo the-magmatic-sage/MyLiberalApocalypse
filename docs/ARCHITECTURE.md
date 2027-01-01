@@ -57,7 +57,7 @@ Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` p
 
 | Effect | How it works in the Compatibility renderer |
 | --- | --- |
-| Noise, normal and roughness maps, ambient occlusion | Five tiles in two texture arrays, plus dark corners in the map picture |
+| Noise, normal and roughness maps, ambient occlusion | Five 2 m tiles in two texture arrays, never the same spot twice (see Size), plus dark corners in the map picture |
 | Soft shadows | Painted for what stands still, worked out per pixel for what moves |
 | ACES, bloom | Built into Godot's `Environment`. Anything brighter than 1.1 blooms |
 | Volumetric fog | Needs Forward+. Instead `mist_over()` takes three steps through the lowest 2.6 m of air, with shafts from the map picture |
@@ -65,7 +65,16 @@ Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` p
 | Planar reflection | `Pond` draws the scene from under the water at a third of the size, only while the pond is on screen |
 | Caustics | Two sliding noise nets on the pond's floor |
 
-`Atmosphere.set_pretty(false)` drops bloom, mist and the reflection. G does it by hand, and five seconds under 42 fps does it automatically. `Mason` colours say what a thing is made of in their alpha: `METAL`, `LEAF`, `BRICK`, or 1 for plain paint.
+`Atmosphere.set_pretty(false)` drops bloom, mist and the reflection. G does it by hand, and five seconds under 42 fps does it automatically. If it is still slow, the 3D picture is drawn at 80% and then 65% size and stretched; a step that does not help is undone. The HUD stays sharp. `Mason` colours say what a thing is made of in their alpha: `METAL`, `LEAF`, `BRICK`, or 1 for plain paint.
+
+## Size
+
+`tools/build.sh` ends with `tools/size_report.py`: the heaviest files, zipped and in graphics memory, and any file packed twice.
+
+- **Ground:** `shaders/tiling.gdshaderinc` hides repeats, so a 256-pixel tile covers 2 m. `scatter()` is stochastic tiling for grass, dirt and asphalt, 1.5 reads per picture on average. `shuffle_bricks()` and `turn_slabs()` swap whole stones for one read. New ground types should use one of the three, not a larger picture
+- **Crowd:** `CrowdFrames` stores each point's movement once and copies it out at load, because the mesh repeats points at paint seams
+- **Pictures:** the camera shows about 65 pixels per metre at 1080p. A prop sheet needs no more than twice that; set `process/size_limit` in its `.import` and keep the large original in Git
+- **Mirror:** the crowd is on layer 2, so the pond does not draw it a second time
 
 ## Rules
 

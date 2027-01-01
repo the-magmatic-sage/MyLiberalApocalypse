@@ -3,9 +3,8 @@ render_mode cull_disabled;
 // Houses, fences, hedges and everything else Mason builds. COLOR.a says what it is made of:
 // 1 = plaster or paint, 0.75 = sheet metal, 0.5 = leaves, 0.25 = brick.
 #include "res://shaders/air.gdshaderinc"
+#include "res://shaders/tiling.gdshaderinc"
 
-uniform sampler2DArray surface : filter_linear_mipmap, repeat_enable;
-uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
 
 varying vec3 spot;
 varying vec3 side;
@@ -24,14 +23,22 @@ void fragment() {
 	bool flat_top = facing.y > 0.7;
 	vec3 along = flat_top || facing.z > facing.x ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0);
 	vec3 down = flat_top ? vec3(0.0, 0.0, 1.0) : vec3(0.0, -1.0, 0.0);
-	vec2 uv = vec2(dot(spot, along), dot(spot, down)) * 0.25;
+	vec2 uv = vec2(dot(spot, along), dot(spot, down)) * TILES_PER_METRE;
 	leaf = COLOR.a > 0.4 && COLOR.a < 0.6 ? 1.0 : 0.0;
 	bool brick = COLOR.a < 0.4;
-	float layer = brick ? 4.0 : 0.0;
 	uv *= leaf > 0.5 ? 1.7 : 1.0;
-	vec4 top = texture(surface, vec3(uv, layer));
-	vec4 bump = texture(relief, vec3(uv, layer));
-	float broad = texture(noise_map, uv * 0.6).r;
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	// Plain paint and metal need neither picture.
+	vec4 top = vec4(0.5);
+	vec4 bump = vec4(0.5, 0.5, 0.85, 1.0);
+	if (brick) {
+		shuffle_bricks(uv, dx, dy, top, bump);
+	} else if (leaf > 0.5) {
+		top = textureGrad(surface, vec3(uv, 0.0), dx, dy);
+		bump = textureGrad(relief, vec3(uv, 0.0), dx, dy);
+	}
+	float broad = texture(noise_map, uv * 0.3).r;
 	vec3 paint = COLOR.rgb;
 	vec2 tilt = vec2(0.0);
 	float gloss = 0.85;

@@ -22,6 +22,8 @@ func _init(most: int, half_size: float, mesh := CrowdLook.mesh()) -> void:
 	multimesh.instance_count = most
 	multimesh.visible_instance_count = 0
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The pond's mirror draws everything on layer 1 again. The crowd would double the work of every fight there.
+	layers = Pond.GROUND_LAYER
 	# The engine cannot work out the bounds of a hand-filled buffer.
 	custom_aabb = AABB(Vector3(-half_size, 0, -half_size), Vector3(half_size * 2, 3, half_size * 2))
 

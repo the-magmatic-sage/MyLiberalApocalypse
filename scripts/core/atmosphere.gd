@@ -8,13 +8,22 @@ const SKY_LIGHT := Color("8f9fd0")
 const TOO_SLOW := 42.0
 const PATIENCE := 5.0
 
+## When that is not enough, the 3D picture is drawn smaller and stretched, step by step. Menus and text stay sharp.
+const SHARPNESS: Array[float] = [1.0, 0.8, 0.65]
+## A smaller picture that does not bring at least this much speed is undone: then drawing was not the problem.
+const WORTH_IT := 1.08
+
 static var pretty := true
+## Which step of SHARPNESS is in use. Kept between missions.
+static var step := 0
+static var _gave_up := false
 
 var sun := DirectionalLight3D.new()
 var world := Environment.new()
 
 var _outdoors := false
 var _slow_for := 0.0
+var _fps_before := 0.0
 
 
 func _init(outdoors: bool) -> void:
@@ -40,6 +49,7 @@ func _ready() -> void:
 	add_child(holder)
 	daylight()
 	set_pretty(pretty)
+	_sharpen(step)
 
 
 func daylight() -> void:
@@ -63,10 +73,41 @@ func set_pretty(on: bool) -> void:
 	RenderingServer.global_shader_parameter_set("mist", 1.0 if on and _outdoors else 0.0)
 
 
-## Call with the measured speed. Returns true when it has just given up the costly effects.
+## By hand, with G: everything back on at full sharpness, or the effects off.
+func toggle() -> void:
+	_gave_up = false
+	_fps_before = 0.0
+	_sharpen(0)
+	set_pretty(not pretty)
+
+
+## Call with the measured speed. Returns true when it has just changed how much is drawn.
 func watch(fps: float, seconds: float) -> bool:
-	_slow_for = _slow_for + seconds if pretty and fps > 0.0 and fps < TOO_SLOW else 0.0
+	if fps <= 0.0 or _gave_up:
+		return false
+	if fps >= TOO_SLOW:
+		_slow_for = 0.0
+		_fps_before = 0.0
+		return false
+	_slow_for += seconds
 	if _slow_for < PATIENCE:
 		return false
-	set_pretty(false)
+	_slow_for = 0.0
+	if pretty:
+		set_pretty(false)
+		return true
+	if _fps_before > 0.0 and fps < _fps_before * WORTH_IT:
+		_gave_up = true
+		_sharpen(step - 1)
+		return true
+	if step == SHARPNESS.size() - 1:
+		_gave_up = true
+		return false
+	_fps_before = fps
+	_sharpen(step + 1)
 	return true
+
+
+func _sharpen(to: int) -> void:
+	step = to
+	get_viewport().scaling_3d_scale = SHARPNESS[step]

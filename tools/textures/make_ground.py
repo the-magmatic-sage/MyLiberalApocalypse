@@ -1,19 +1,23 @@
 """Draws the ground's surfaces with maths: no photos, nothing downloaded. Needs numpy, scipy and Pillow.
 
-Writes three pictures to assets/ground/. Every tile repeats without a seam.
+Writes two pictures to assets/ground/. Every tile repeats without a seam.
   surface.png  five tiles on top of each other: RGB = colour multiplier (128 = unchanged), A = height
   relief.png   the same five tiles: RG = normal map, B = roughness, A = ambient occlusion of the cracks
-  noise.png    R = large patches, G = mist, B = caustics (the light net in water), A = fine noise
-Tiles, top to bottom: grass, dirt, asphalt, concrete slabs, brick paving. Each covers 4 x 4 metres.
+  noise.png    only with the word "noise" after the command, because a new one moves every worn patch
+               and stain on the map: R = large patches, G = mist, B = caustics (the light net in water), A = fine noise
+Tiles, top to bottom: grass, dirt, asphalt, one concrete slab, brick paving. Each covers 2 x 2 metres.
+They can be this small because shaders/tiling.gdshaderinc never shows the same spot twice in a row.
 """
 import pathlib
+import sys
 
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, zoom
 from scipy.spatial import cKDTree
 
-N = 512
+N = 256
+METRES = 2.0
 OUT = pathlib.Path(__file__).resolve().parents[2] / "assets/ground"
 rng = np.random.default_rng(2045)
 Y, X = np.mgrid[0:N, 0:N] / N
@@ -70,7 +74,7 @@ def grid(wide, high, gap, stagger):
     u = X * wide + (row % 2) * stagger
     column = np.floor(u).astype(int) % wide
     fx, fy = u % 1.0, (Y * high) % 1.0
-    edge = np.minimum(np.minimum(fx, 1 - fx) / wide, np.minimum(fy, 1 - fy) / high) * 4.0
+    edge = np.minimum(np.minimum(fx, 1 - fx) / wide, np.minimum(fy, 1 - fy) / high) * METRES
     return np.clip(edge / gap, 0, 1), rng.random((high, wide))[row, column]
 
 
@@ -86,31 +90,31 @@ def pack(colour, height, rough, depth, tint=(0, 0, 0)):
     return surface, relief
 
 
-soft, fine = fbm(4), fbm(32, 4)
+soft, fine = fbm(2), fbm(16, 4)
 
-height, tone = blades(15000)
+height, tone = blades(3750)
 height = gaussian_filter(height, 0.6, mode="wrap")
 grass = pack(0.24 + 0.34 * tone * (0.35 + 0.65 * height) * 1.5 + 0.06 * soft, height, 0.72 + 0.2 * (1 - height), 2.2, (0.35, 0.0, 0.2))
 
-d, which = cells(700)
-pebble = np.clip(1 - d[..., 0] * 1.9, 0, 1) ** 0.6 * (rng.random(700)[which[..., 0]] > 0.62)
-ground = unit(0.7 * fbm(6, 6) + 0.25 * fine)
+d, which = cells(175)
+pebble = np.clip(1 - d[..., 0] * 1.9, 0, 1) ** 0.6 * (rng.random(175)[which[..., 0]] > 0.62)
+ground = unit(0.7 * fbm(3, 6) + 0.25 * fine)
 height = np.clip(0.55 * ground + 0.45 * pebble, 0, 1)
 dirt = pack(0.3 + 0.3 * ground + 0.14 * pebble, height, 0.95 - 0.25 * pebble, 5.0, (0.1, 0.0, -0.1))
 
-d, which = cells(9000)
-grit = np.clip(1 - d[..., 0] * 1.3, 0, 1) * (0.5 + 0.5 * rng.random(9000)[which[..., 0]])
-wobble = cells(7)[0] + 0.25 * (fine - 0.5)[..., None]
+d, which = cells(2250)
+grit = np.clip(1 - d[..., 0] * 1.3, 0, 1) * (0.5 + 0.5 * rng.random(2250)[which[..., 0]])
+wobble = cells(3)[0] + 0.25 * (fine - 0.5)[..., None]
 crack = np.clip((wobble[..., 1] - wobble[..., 0]) / 0.03, 0, 1)
 crack = np.maximum(crack, soft > 0.5)  # Only some of the net shows, or it reads as tiles.
 height = (0.35 + 0.35 * grit + 0.3 * soft) * (0.35 + 0.65 * crack)
 asphalt = pack((0.34 + 0.26 * grit + 0.14 * soft) * (0.68 + 0.32 * crack), height, 0.92 - 0.3 * soft * grit, 3.0)
 
-joint, stone = grid(2, 2, 0.045, 0.0)
+joint, _ = grid(1, 1, 0.045, 0.0)
 height = np.clip(0.55 * joint + 0.25 * soft + 0.2 * fine, 0, 1)
-concrete = pack((0.42 + 0.1 * stone + 0.14 * (soft - 0.5) + 0.08 * (fine - 0.5)) * (0.5 + 0.5 * joint), height, 0.86 - 0.12 * soft, 4.0)
+concrete = pack((0.42 + 0.05 + 0.14 * (soft - 0.5) + 0.08 * (fine - 0.5)) * (0.5 + 0.5 * joint), height, 0.86 - 0.12 * soft, 4.0)
 
-joint, stone = grid(8, 16, 0.035, 0.5)
+joint, stone = grid(4, 8, 0.035, 0.5)
 height = np.clip(0.6 * joint * (0.8 + 0.2 * stone) + 0.3 * fine, 0, 1)
 brick = pack((0.34 + 0.26 * stone + 0.1 * (fine - 0.5)) * (0.5 + 0.5 * joint), height, 0.88 - 0.15 * stone, 3.5, (0, 0.06, 0.1))
 
@@ -125,9 +129,10 @@ def save(name, picture):
 save("surface.png", np.concatenate([t[0] for t in tiles]))
 save("relief.png", np.concatenate([t[1] for t in tiles]))
 
-S = 256
-d, _ = cells(26, S)
-net = np.clip(1 - (d[..., 1] - d[..., 0]) * 1.6, 0, 1) ** 3
-save("noise.png", np.stack([fbm(3, 5, S), fbm(4, 3, S, 0.4), gaussian_filter(net, 1, mode="wrap"), fbm(24, 3, S)], -1))
-for name in ("surface", "relief", "noise"):
+if "noise" in sys.argv:
+    S = 256
+    d, _ = cells(26, S)
+    net = np.clip(1 - (d[..., 1] - d[..., 0]) * 1.6, 0, 1) ** 3
+    save("noise.png", np.stack([fbm(3, 5, S), fbm(4, 3, S, 0.4), gaussian_filter(net, 1, mode="wrap"), fbm(24, 3, S)], -1))
+for name in ("surface", "relief"):
     print(name, (OUT / f"{name}.png").stat().st_size // 1024, "KB")

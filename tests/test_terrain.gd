@@ -71,10 +71,32 @@ func test_slow_machines_lose_the_effects(t: Node) -> void:
 	air.watch(30.0, 3.0)
 	t.check(Atmosphere.pretty, "one slow moment is not enough")
 	t.check(air.watch(30.0, 3.0) and not Atmosphere.pretty and not air.world.glow_enabled, "a machine that stays slow should lose them")
-	air.set_pretty(true)
+	var view := t.get_viewport()
+	t.check(is_equal_approx(view.scaling_3d_scale, 1.0), "the picture stays sharp at first")
+	air.watch(30.0, 5.0)
+	t.check(view.scaling_3d_scale < 1.0, "if it is still slow, the picture should get smaller")
+	air.watch(60.0, 5.0)
+	t.check(Atmosphere.step == 1, "one step that solves it is enough")
+	air.watch(30.0, 5.0)
+	t.check(Atmosphere.step == 2, "slow again later, one more step")
+	air.watch(30.5, 5.0)
+	t.check(Atmosphere.step == 1, "a step that brings no speed should be undone")
+	air.watch(20.0, 50.0)
+	t.check(Atmosphere.step == 1, "and not tried again")
+	air.toggle()
+	t.check(Atmosphere.pretty and is_equal_approx(view.scaling_3d_scale, 1.0), "G should bring everything back")
 	air.queue_free()
 	await t.get_tree().process_frame
 
 
 func test_every_shadow_fits(t: Node) -> void:
 	t.check(SoftShadows.MOST >= Swarm.MAX + 20, "there should be a shadow for every zombie and everyone else")
+
+
+func test_the_crowd_is_drawn_once(t: Node) -> void:
+	var view := SwarmView.new(4, 10.0)
+	var pond := Pond.new(Vector2.ZERO, 3.0)
+	t.add_child(pond)
+	t.check(view.layers & pond._eye.cull_mask == 0, "the pond's mirror should not draw the crowd again")
+	view.free()
+	pond.free()

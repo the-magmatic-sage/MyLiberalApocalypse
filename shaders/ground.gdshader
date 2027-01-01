@@ -2,9 +2,8 @@ shader_type spatial;
 // The ground: lawn, dirt, road, slabs and bricks in one mesh, one draw call.
 // UV2.x picks the surface: 0 lawn, 1 dirt, 2 asphalt, 3 slabs, 4 bricks, 5 road paint. COLOR tints it.
 #include "res://shaders/air.gdshaderinc"
+#include "res://shaders/tiling.gdshaderinc"
 
-uniform sampler2DArray surface : filter_linear_mipmap, repeat_enable;
-uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
 // The road colour in scripts/level/level.gd, as linear light.
 const vec3 ROAD = vec3(0.05, 0.051, 0.067);
 const vec3 DIRT = vec3(0.27, 0.16, 0.09);
@@ -21,15 +20,22 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv = world.xz * 0.25;
+	vec2 uv = world.xz * TILES_PER_METRE;
 	vec2 dx = dFdx(uv);
 	vec2 dy = dFdy(uv);
 	float layer = kind > 4.5 ? 2.0 : floor(kind + 0.5);
 	vec4 map = read_ground(world.xz);
 	float broad = texture(noise_map, world.xz * 0.019).r;
 	float patchy = texture(noise_map, world.xz * 0.083 + 0.37).r;
-	vec4 top = textureGrad(surface, vec3(uv, layer), dx, dy);
-	vec4 rough = textureGrad(relief, vec3(uv, layer), dx, dy);
+	vec4 top;
+	vec4 rough;
+	if (layer < 2.5) {
+		scatter(uv, layer, dx, dy, top, rough);
+	} else if (layer < 3.5) {
+		turn_slabs(uv, dx, dy, top, rough);
+	} else {
+		shuffle_bricks(uv, dx, dy, top, rough);
+	}
 	vec3 tint = COLOR.rgb;
 	if (kind > 4.5) {
 		// Old road paint: it has come off where the stones stick out.

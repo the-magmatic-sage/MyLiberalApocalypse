@@ -127,7 +127,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif state == State.PLAY and event.is_action_pressed("speed_test"):
 		set_stress((stress + 1) % STRESS_COUNTS.size())
 	if event.is_action_pressed("effects"):
-		_air.set_pretty(not Atmosphere.pretty)
+		_air.toggle()
 		_meter.reset()
 
 
@@ -174,7 +174,7 @@ func _process(delta: float) -> void:
 		_hud.show_speed("%.0f fps   slowest 1%%: %.0f   zombies: %d   draw calls: %d%s" % [
 			_meter.average(), _meter.low(), swarm.count,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-			("" if Atmosphere.pretty else "   effects off (G)") + ("\nSPEED TEST %d (T for next)" % STRESS_COUNTS[stress] if stress > 0 else "")])
+			("" if Atmosphere.pretty else "   effects off, sharpness %d%% (G)" % roundi(Atmosphere.SHARPNESS[Atmosphere.step] * 100.0)) + ("\nSPEED TEST %d (T for next)" % STRESS_COUNTS[stress] if stress > 0 else "")])
 
 
 func _reset() -> void:
