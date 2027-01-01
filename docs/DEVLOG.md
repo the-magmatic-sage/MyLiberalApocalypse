@@ -12,6 +12,7 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert set the story and asked for a Screecher, a mind-controlling professor, a tycoon who becomes a lizard zombie, and the elites as final boss. Written up with Claude in `LORE.md` and `DESIGN.md`.
 - Engelbert changed Gus from one braincell to a 150 IQ giga chad.
 - Engelbert asked for innuendo instead of naming liberals as the target. The horde is now called Free Thinkers.
+- Engelbert cut The Apology Tour to make room for the new enemy and bosses.
 - The box zombie is replaced by the first sculpted model, the Follower, made in code with Claude. It walks in a shader, without a skeleton.
 - Engelbert sent base zombie models from Sketchfab and asked for full-body IK on all models, with every outside model changed to fit our game and credited. The crowd is now a re-edited version of pxltiger's "Zombie", with its real walk, run and attack.
 - Engelbert renamed Gus to Chad and made him a 32-year-old construction worker. His model now has a skeleton, and full-body IK moves him in the game.
