@@ -8,6 +8,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | --- | --- | --- | --- |
 | 2027-01-01 | Claude Opus 5.6 | Code, placeholder shapes, tests, build scripts, documents | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Movement code: footsteps, body weight, hit reactions and ragdolls (`scripts/motion/`) | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes every sound effect from maths. No recordings, samples or sound-generating AI model | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Design, drawing code and text of every menu and the fight display | Yes |

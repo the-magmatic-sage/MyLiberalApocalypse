@@ -92,11 +92,11 @@ func number(at: Vector2, text: String, colour := Color(1.0, 0.86, 0.25)) -> void
 	_number_life[i] = 0.6
 
 
-func pop(at: Vector2) -> void:
+func pop(at: Vector3) -> void:
 	for n in 6:
 		var i := _next_bit
 		_next_bit = (_next_bit + 1) % BITS
-		_bit_at[i] = Vector3(at.x, 1.0, at.y)
+		_bit_at[i] = at
 		_bit_speed[i] = Vector3(randf_range(-5, 5), randf_range(3, 8), randf_range(-5, 5))
 		_bit_life[i] = randf_range(0.5, 0.9)
 		_bits.set_instance_color(i, COLOURS[n % COLOURS.size()])

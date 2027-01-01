@@ -2,7 +2,10 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // Draws the whole crowd in one call. Movement comes from a picture of every point in every frame,
 // made by tools/sculpt/make_crowd.py. Each zombie's seed picks its clothes, hair, hat and sign.
-// INSTANCE_CUSTOM: x = hit flash, y = place in the clip (0 to 1), z = clip, w = seed (0 to 1).
+// INSTANCE_CUSTOM: x = hit flash, y = place in the clip (0 to 1), z = clip + 4 x the frame it came
+// from, w = seed (0 to 1). COLOR: xy = lean in world space, z = how much of the old frame still
+// shows, w = length of a step. A fallen body has z = -1 - its row in `falls`, and y = its frame.
+// CUSTOM0: the two parts of the body a point belongs to, and the share of the second.
 uniform sampler2D positions : filter_nearest, repeat_disable;
 uniform sampler2D normals : filter_nearest, repeat_disable;
 uniform sampler2D colour_map : source_color, filter_linear_mipmap, repeat_disable;
@@ -22,6 +25,9 @@ uniform vec3 hero;
 uniform float sign_gap = 4.5;
 // The women's frames follow the men's in both pictures.
 uniform int body_frames = 76;
+
+// Where each part of each fallen body has gone: three texels per part, one row per body.
+uniform sampler2D falls : filter_nearest, repeat_disable;
 
 const int SHIRT = 1;
 const int TROUSERS = 2;
@@ -45,19 +51,51 @@ float pick(float seed, float salt) {
 	return fract(sin(seed * 91.7 + salt * 37.3) * 4375.85);
 }
 
+vec4 baked(sampler2D picture, int point, float row) {
+	return texelFetch(picture, ivec2(point, int(row + 0.5)), 0);
+}
+
+mat4 fall_of(float part, int body) {
+	int x = int(part + 0.5) * 3;
+	return transpose(mat4(texelFetch(falls, ivec2(x, body), 0), texelFetch(falls, ivec2(x + 1, body), 0),
+		texelFetch(falls, ivec2(x + 2, body), 0), vec4(0.0, 0.0, 0.0, 1.0)));
+}
+
 void vertex() {
 	float seed = INSTANCE_CUSTOM.w;
 	int kind = int(UV2.x + 0.5);
 	bool woman = pick(seed, 10.0) < women_share;
-	vec2 clip = clips[int(INSTANCE_CUSTOM.z + 0.5)];
-	clip.x += woman ? float(body_frames) : 0.0;
-	float frame = fract(INSTANCE_CUSTOM.y) * clip.y;
+	float shape = woman ? float(body_frames) : 0.0;
+	bool down = INSTANCE_CUSTOM.z < -0.5;
+	int code = down ? 0 : int(INSTANCE_CUSTOM.z + 0.5);
+	vec2 clip = down ? vec2(INSTANCE_CUSTOM.y, 1.0) : clips[code % 4];
+	clip.x += shape;
+	float frame = down ? 0.0 : fract(INSTANCE_CUSTOM.y) * clip.y;
 	float now = floor(frame);
 	float next = mod(now + 1.0, clip.y);
-	vec3 a = texelFetch(positions, ivec2(VERTEX_ID, int(clip.x + now)), 0).xyz;
-	vec3 b = texelFetch(positions, ivec2(VERTEX_ID, int(clip.x + next)), 0).xyz;
-	VERTEX = mix(a, b, frame - now);
-	NORMAL = normalize(texelFetch(normals, ivec2(VERTEX_ID, int(clip.x + now)), 0).xyz * 2.0 - 1.0);
+	VERTEX = mix(baked(positions, VERTEX_ID, clip.x + now).xyz, baked(positions, VERTEX_ID, clip.x + next).xyz, frame - now);
+	NORMAL = normalize(baked(normals, VERTEX_ID, clip.x + now).xyz * 2.0 - 1.0);
+	if (down) {
+		int body = int(-INSTANCE_CUSTOM.z - 0.5);
+		mat4 move = fall_of(CUSTOM0.x, body) * (1.0 - CUSTOM0.z) + fall_of(CUSTOM0.y, body) * CUSTOM0.z;
+		VERTEX = (move * vec4(VERTEX, 1.0)).xyz;
+		NORMAL = normalize(mat3(move) * NORMAL);
+	} else {
+		// Stride warping: the legs reach further or less far, in step with the speed.
+		VERTEX.z *= mix(1.0, COLOR.w, smoothstep(1.0, 0.45, VERTEX.y));
+		if (COLOR.z > 0.0) {
+			// The pose it was in fades out, so a change of move never snaps.
+			float old = COLOR.z * COLOR.z * (3.0 - 2.0 * COLOR.z);
+			VERTEX = mix(VERTEX, baked(positions, VERTEX_ID, float(code / 4) + shape).xyz, old);
+		}
+		// Lean and flinch: nothing at the feet, most at the head, like a reed.
+		vec2 lean = vec2(dot(MODEL_MATRIX[0].xz, COLOR.xy), dot(MODEL_MATRIX[2].xz, COLOR.xy));
+		float high = max(VERTEX.y, 0.0);
+		float curve = high * high * 0.5;
+		VERTEX.xz += lean * curve;
+		VERTEX.y -= dot(lean, lean) * curve * 0.45;
+		NORMAL = normalize(NORMAL + vec3(0.0, -dot(lean, NORMAL.xz), 0.0) * high);
+	}
 
 	flash = INSTANCE_CUSTOM.x;
 	height = UV2.y;
@@ -83,7 +121,7 @@ void vertex() {
 	}
 	bool hidden = ((kind >= FIRST_HEAD && kind < SIGN) || kind == LONG_HAIR) && kind != head;
 	if (kind == SIGN || kind == STICK) {
-		hidden = pick(seed, 8.0) > sign_share || distance(MODEL_MATRIX[3].xz, hero.xz) < sign_gap;
+		hidden = down || pick(seed, 8.0) > sign_share || distance(MODEL_MATRIX[3].xz, hero.xz) < sign_gap;
 		dye = vec3(0.55, 0.38, 0.22);
 	}
 	if (kind == SIGN && !hidden) {
@@ -115,6 +153,6 @@ void fragment() {
 		paint = texture(slogans, UV).rgb;
 		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	}
-	ALBEDO = mix(paint * COLOR.rgb, vec3(1.0), flash);
+	ALBEDO = mix(paint, vec3(1.0), flash);
 	EMISSION = vec3(flash * 0.6) + (board > 0.5 ? paint * 0.25 : vec3(0.0)) + eye_glow * glow * 1.5;
 }

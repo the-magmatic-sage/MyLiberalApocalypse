@@ -1,0 +1,50 @@
+class_name Figure
+extends Node3D
+## What the player script may ask of any hero on screen. HeroBody is the sculpted kind, BoxBody the
+## placeholder kind. Both carry their weight the same way, through BodyWeight.
+
+## Ground speed in metres per second, in world space.
+var velocity := Vector2.ZERO
+var weight := BodyWeight.new()
+var fallen := false
+
+
+## Where shots leave the gun, in world space.
+func muzzle() -> Vector3:
+	return global_position
+
+
+func kick() -> void:
+	pass
+
+
+func wind_up(_seconds: float) -> void:
+	pass
+
+
+func swing() -> void:
+	pass
+
+
+func dodge() -> void:
+	weight.jump()
+
+
+func flinch(push: Vector2) -> void:
+	weight.shove(push)
+
+
+## Knocked out. The player script is switched off at the same moment, so the figure runs on alone.
+func fall(_push: Vector2) -> void:
+	fallen = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+## World directions as the figure sees them.
+func _local(flat: Vector2) -> Vector2:
+	return flat.rotated(global_rotation.y)
+
+
+static func lean_basis(lean: Vector2) -> Basis:
+	var angle := lean.length()
+	return Basis.IDENTITY if angle < 0.001 else Basis(Vector3(lean.y, 0, -lean.x) / angle, angle)

@@ -4,6 +4,8 @@ extends Node3D
 ## Positions are flat: Vector2(x, z). Only the public functions may change rows.
 
 signal killed(at: Vector2)
+## A knocked-out zombie has finished falling and comes apart here.
+signal popped(at: Vector3)
 signal touched_player(damage: float)
 
 const MAX := 400
@@ -49,6 +51,8 @@ var _side := 0
 var _tick := 0
 var _grid_dirty := true
 var _view: SwarmView
+var _motion := CrowdMotion.new(MAX)
+var _fallen := Fallen.new()
 var _rng := RandomNumberGenerator.new()
 
 
@@ -58,10 +62,11 @@ func _init(arena_half_size := 30.0) -> void:
 		column.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
+	_fallen.popped.connect(popped.emit)
 
 
 func _ready() -> void:
-	_view = SwarmView.new(MAX, half_size)
+	_view = SwarmView.new(MAX, half_size, CrowdLook.mesh(), _fallen)
 	add_child(_view)
 
 
@@ -84,6 +89,7 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 	_seed[count] = look if look >= 0.0 else _rng.randf()
 	_hunt[count] = -1
 	_stun[count] = 0.0
+	_motion.reset(count)
 	count += 1
 	_grid_dirty = true
 	return true
@@ -91,6 +97,7 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 
 func clear() -> void:
 	count = 0
+	_fallen.clear()
 	_grid_dirty = true
 	_draw()
 
@@ -144,7 +151,7 @@ func step(delta: float, target: Vector2) -> void:
 			continue  # Switched off: frozen in place, and harmless.
 		var pace := _vel[i].length()
 		_clip[i] = CrowdLook.next_clip(_clip[i], pace, distance)
-		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) * delta, 1.0)
+		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) / _motion.warp[i] * delta, 1.0)
 		if distance < CrowdLook.REACH and not right_only:
 			_facing[i] = ahead
 		elif _vel[i].length_squared() > 0.05:
@@ -152,6 +159,8 @@ func step(delta: float, target: Vector2) -> void:
 		if (gap.length() if hunting else distance) < TOUCH:
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
+	_motion.step(delta, count, _vel, _clip, _phase)
+	_fallen.step(delta)
 	if _view:
 		_view.keep_clear(target)
 	_draw()
@@ -217,6 +226,7 @@ func _hit(i: int, amount: float, kick: Vector2) -> void:
 	_hp[i] -= amount
 	_kick[i] += kick
 	_flash[i] = 1.0
+	_motion.hit(i, kick)
 
 
 func _remove_dead() -> void:
@@ -224,6 +234,7 @@ func _remove_dead() -> void:
 		if _hp[i] > 0.0:
 			continue
 		var at := _pos[i]
+		_fallen.add(SwarmView.place(at, _facing[i]), _motion.frame_of(i), _seed[i], _kick[i], _vel[i])
 		count -= 1
 		_copy_row(count, i)
 		_grid_dirty = true
@@ -231,7 +242,7 @@ func _remove_dead() -> void:
 
 
 func _copy_row(from: int, to: int) -> void:
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _stun]:
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _stun] + _motion.columns():
 		column[to] = column[from]
 
 
@@ -286,4 +297,4 @@ func _clamped(at: Vector2) -> Vector2:
 
 func _draw() -> void:
 	if _view:
-		_view.show_rows(count, _pos, _facing, _flash, _phase, _clip, _seed)
+		_view.show_rows(count, _pos, _facing, _flash, _phase, _clip, _seed, _motion)

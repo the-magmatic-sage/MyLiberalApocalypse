@@ -37,7 +37,7 @@ var _dodge_left := 0.0
 var _dodge_dir := Vector2.ZERO
 var _safe_for := 0.0
 var _dodge_pulse := 0.0
-var _figure: Node3D
+var _figure: Figure
 var _swing_windup := 0.0
 var _swing_wait := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -73,7 +73,7 @@ func become(id: String) -> void:
 	for old in companions:
 		old.queue_free()
 	body = HeroBody.new() if id in SCULPTED else null
-	_figure = body if body else Shapes.hero(id)
+	_figure = body if body else BoxBody.new(id)
 	_figure.add_child(Shapes.ring(Color(character["colour"] as String)))
 	add_child(_figure)
 	companions.clear()
@@ -116,7 +116,7 @@ func flat() -> Vector2:
 
 ## Where shots leave the gun, seen from above.
 func muzzle() -> Vector2:
-	var at := body.muzzle() if body else _figure.global_transform * Shapes.MUZZLE
+	var at := _figure.muzzle()
 	return Vector2(at.x, at.z)
 
 
@@ -146,8 +146,10 @@ func take_damage(amount: float) -> void:
 		return
 	health = maxf(0.0, health - boosts.lowered(amount, "armour"))
 	_safe_for = float(_stats["hurt_invulnerable"])
+	_figure.flinch(-aim * 2.4)
 	hurt.emit()
 	if health <= 0.0:
+		_figure.fall(-aim * 5.0)
 		died.emit()
 
 
@@ -158,6 +160,7 @@ func start_dodge(direction: Vector2) -> bool:
 	_dodge_dir = direction.normalized()
 	_dodge_left = float(dodge["time"])
 	_dodge_pulse = 0.0
+	_figure.dodge()
 	dodge_wait = boosts.lowered(float(dodge["recovery"]), "dodge_recovery")
 	_safe_for = maxf(_safe_for, float(dodge["invulnerable"]))
 	dodged.emit()
@@ -180,9 +183,8 @@ func _update_move(delta: float) -> void:
 		flat_velocity *= 0.35
 	velocity = Vector3(flat_velocity.x, 0.0, flat_velocity.y)
 	move_and_slide()
-	if body:
-		body.velocity = flat_velocity
-		body.dodging = _dodge_left > 0.0
+	global_position.y = Ground.height(flat())
+	_figure.velocity = flat_velocity
 	rotation.y = atan2(aim.x, aim.y)
 
 
@@ -229,26 +231,13 @@ func _update_swing(delta: float) -> void:
 		_swing_windup -= delta
 		if _swing_windup <= 0.0:
 			_swing_wait = float(swing["recovery"])
-			_show_swing()
+			_figure.swing()
 			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
 				boosts.raised(float(swing["range"]), "area"), _rolled(float(swing["damage"]) * float(character.get("swing", 1.0))), float(swing["knockback"])))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
 		_swing_windup = float(swing["windup"])
 		winding_up.emit()
-		if body:
-			body.wind_up(_swing_windup)
-		else:
-			_figure.create_tween().tween_property(_figure, "rotation:y", -0.7, _swing_windup)
-
-
-## Right-handed: from the hero's right, across to the left.
-func _show_swing() -> void:
-	if body:
-		body.swing()
-		return
-	var turn := _figure.create_tween()
-	turn.tween_property(_figure, "rotation:y", 1.0, 0.12)
-	turn.tween_property(_figure, "rotation:y", 0.0, 0.2)
+		_figure.wind_up(_swing_windup)
 
 
 func _fire() -> void:
@@ -265,6 +254,5 @@ func _fire() -> void:
 		ends.append(end)
 		if swarm.last_hits > 0 and amount > boosts.raised(float(stats["damage"]), "damage"):
 			crit.emit(end, amount)
-	if body:
-		body.kick()
+	_figure.kick()
 	shot.emit(ends)
