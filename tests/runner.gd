@@ -7,6 +7,10 @@ var _name := ""
 
 
 func _ready() -> void:
+	Armoury.path = "user://test_weapons.cfg"  # Never what someone saved on this computer
+	Armoury.reset()
+	Progress.path = "user://test_progress.cfg"
+	Progress.reset()
 	var only := OS.get_cmdline_user_args()
 	var count := 0
 	for file in DirAccess.get_files_at("res://tests"):

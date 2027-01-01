@@ -7,6 +7,7 @@ const LINES := 48
 const NUMBERS := 12
 const RINGS := 4
 const RING_TIME := 0.35
+const TRACER := Color(1.0, 0.95, 0.6)
 const COLOURS: Array[Color] = [Color(0.45, 0.72, 0.42), Color(0.36, 0.33, 0.55), Color(0.9, 0.9, 0.95)]
 
 var _bits: MultiMesh
@@ -37,8 +38,6 @@ func _ready() -> void:
 	_bit_speed.resize(BITS)
 	_bit_life.resize(BITS)
 	_line_life.resize(LINES)
-	for i in LINES:
-		_lines.set_instance_color(i, Color(1.0, 0.95, 0.6))
 
 	_number_life.resize(NUMBERS)
 	for i in NUMBERS:
@@ -71,6 +70,13 @@ func _ready() -> void:
 		_rings.append(view)
 
 
+## The world holds its breath for a moment after a heavy hit.
+func hit_stop() -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(0.06, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
 ## A ring on the ground that grows to the reach of a skill.
 func ring(at: Vector2, radius: float, colour: Color) -> void:
 	var i := _next_ring
@@ -92,26 +98,27 @@ func number(at: Vector2, text: String, colour := Color(1.0, 0.86, 0.25)) -> void
 	_number_life[i] = 0.6
 
 
-func pop(at: Vector2) -> void:
+func pop(at: Vector3) -> void:
 	for n in 6:
 		var i := _next_bit
 		_next_bit = (_next_bit + 1) % BITS
-		_bit_at[i] = Vector3(at.x, 1.0, at.y)
+		_bit_at[i] = at
 		_bit_speed[i] = Vector3(randf_range(-5, 5), randf_range(3, 8), randf_range(-5, 5))
 		_bit_life[i] = randf_range(0.5, 0.9)
 		_bits.set_instance_color(i, COLOURS[n % COLOURS.size()])
 
 
-func line(from: Vector2, to: Vector2) -> void:
+func line(from: Vector2, to: Vector2, colour := TRACER, wide := 1.0, height := 1.05) -> void:
 	var i := _next_line
 	_next_line = (_next_line + 1) % LINES
 	var along := to - from
 	if along.length() < 0.5:
 		return
-	var turned := Basis(Vector3.UP, atan2(along.x, along.y)).scaled_local(Vector3(1, 1, along.length()))
+	var turned := Basis(Vector3.UP, atan2(along.x, along.y)).scaled_local(Vector3(wide, wide, along.length()))
 	var middle := (from + to) * 0.5
-	_lines.set_instance_transform(i, Transform3D(turned, Vector3(middle.x, 1.05, middle.y)))
-	_line_life[i] = 0.05
+	_lines.set_instance_transform(i, Transform3D(turned, Vector3(middle.x, height, middle.y)))
+	_lines.set_instance_color(i, colour)
+	_line_life[i] = 0.035 + 0.02 * wide
 
 
 func _process(delta: float) -> void:

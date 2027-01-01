@@ -4,8 +4,8 @@ class_name Shapes
 
 const PANTS := Color(0.2, 0.3, 0.55)
 const GUN := Color(0.15, 0.15, 0.2)
-## Where shots leave a box figure's gun. Figures face +z, so their right is -x.
-const MUZZLE := Vector3(-0.3, 1.05, 1.05)
+## Where the head turns. Everything above it moves with the head.
+const NECK := 1.42
 
 
 ## Placeholder heroes. Each has its own colour and head shape, to read from above.
@@ -61,7 +61,7 @@ static func companion(kind: String) -> MeshInstance3D:
 		return _hero(Color(0.62, 0.66, 0.74), Color(0.85, 0.68, 0.54), 0.58, [
 			[Vector3(0.48, 0.1, 0.48), Vector3(0, 1.84, 0), Color(0.5, 0.34, 0.2)],
 			[Vector3(0.22, 0.28, 0.06), Vector3(0, 1.1, 0.27), Color(0.95, 0.95, 0.95)],
-		])
+		], true)
 	return _figure([
 		[Vector3(0.42, 0.3, 0.42), Vector3.ZERO, Color(0.9, 0.9, 0.95)],
 		[Vector3(0.46, 0.1, 0.46), Vector3.ZERO, Color(0.56, 0.48, 1.0)],
@@ -94,27 +94,40 @@ static func ring(colour: Color) -> Node3D:
 	return holder
 
 
-static func _hero(shirt: Color, skin: Color, width: float, extras: Array) -> MeshInstance3D:
-	return _figure([
-		[Vector3(width, 0.75, 0.5), Vector3(0, 1.0, 0), shirt],
-		[Vector3(0.46, 0.42, 0.46), Vector3(0, 1.6, 0), skin],
+## With a gun of its own only for companions: a hero's gun and arms move, so BoxBody makes them.
+static func _hero(shirt: Color, skin: Color, width: float, extras: Array, armed := false) -> MeshInstance3D:
+	var held := [
 		[Vector3(0.18, 0.2, 1.0), Vector3(-0.3, 1.05, 0.55), GUN],
 		[Vector3(0.16, 0.16, 0.5), Vector3(-width * 0.5 - 0.04, 1.08, 0.2), skin],  # Right arm, to the trigger
 		[Vector3(0.16, 0.16, 0.85), Vector3(0.08, 1.08, 0.45), skin, -0.85],  # Left arm, across to the barrel
+	]
+	var parts := [
+		[Vector3(width, 0.75, 0.5), Vector3(0, 1.0, 0), shirt],
+		[Vector3(0.46, 0.42, 0.46), Vector3(0, 1.6, 0), skin],
 		[Vector3(0.28, 0.65, 0.3), Vector3(-0.2, 0.32, 0), PANTS],
 		[Vector3(0.28, 0.65, 0.3), Vector3(0.2, 0.32, 0), PANTS],
-	] + extras)
-
-
-static func _figure(parts: Array) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	var figure := MeshInstance3D.new()
-	figure.mesh = _merge(parts, material)
+	] + extras + (held if armed else [])
+	var above := func(part: Array) -> bool: return part[1].y > NECK
+	var figure := _figure(parts.filter(func(part: Array) -> bool: return not above.call(part)))
+	var head := _figure(parts.filter(above), Vector3(0, NECK, 0))
+	head.name = "Head"
+	figure.add_child(head)
+	figure.set_meta("skin", skin)
+	figure.set_meta("width", width)
 	return figure
 
 
-static func _merge(parts: Array, material: Material) -> ArrayMesh:
+## Built around `middle`, and put back there.
+static func _figure(parts: Array, middle := Vector3.ZERO) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	var figure := MeshInstance3D.new()
+	figure.mesh = _merge(parts, material, middle)
+	figure.position = middle
+	return figure
+
+
+static func _merge(parts: Array, material: Material, middle: Vector3) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for part: Array in parts:
@@ -127,7 +140,7 @@ static func _merge(parts: Array, material: Material) -> ArrayMesh:
 		for index: int in arrays[Mesh.ARRAY_INDEX]:
 			tool.set_color(part[2])
 			tool.set_normal(turn * normals[index])
-			tool.add_vertex(turn * points[index] + part[1])
+			tool.add_vertex(turn * points[index] + part[1] - middle)
 	tool.index()
 	tool.set_material(material)
 	return tool.commit()

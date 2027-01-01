@@ -1,0 +1,98 @@
+extends RefCounted
+## Crates: what they may hold, that it is kept, and that it reaches the hero's hands during a fight.
+
+
+func test_a_plan_never_repeats_and_runs_dry(t: Node) -> void:
+	_fresh()
+	var rng := RandomNumberGenerator.new()
+	for round in 20:
+		rng.seed = round
+		var finds := Finds.plan(40, "chad", rng)
+		t.check(finds[0].kind == "gun" and finds[0].id in Finds.FIRST, "the first crate should hold an easy gun")
+		var seen: Dictionary[String, bool] = {}
+		for find in finds:
+			if find.kind == "coins":
+				continue
+			var key := find.kind + find.id
+			t.check(not seen.has(key) and not Finds.owns(find.kind, find.id, "chad"), "%s should come once" % key)
+			seen[key] = true
+			t.check(find.onto == "" or Db.row("attachments", find.id)["slot"] in Armoury.slots(find.onto), "%s does not fit %s" % [find.id, find.onto])
+			t.check(ResourceLoader.exists("res://assets/ui/guns/%s.png" % find.id), "%s has no picture" % find.id)
+			t.check(Finds.title(find) != "" and Finds.about(find) != "", "%s has no words" % find.id)
+		var everything := 0
+		for kind in Finds.ODDS:
+			everything += Finds.missing(kind, "chad").size()
+		t.check(seen.size() == everything, "all %d things should turn up in the end, got %d" % [everything, seen.size()])
+		t.check(finds[-1].kind == "coins", "after that it should be coins")
+
+
+func test_only_finds_leave_the_bench(t: Node) -> void:
+	_fresh()
+	Armoury.carry(0, "lmg")
+	Armoury.fit("lmg", "sight", "scope")
+	Armoury.swung["dot"] = "khopesh"
+	Armoury.drop_locked()
+	t.check(Armoury.carried == (["nail_gun", "boomstick"] as Array[String]), "a gun that was not found should stay behind")
+	t.check(Armoury.parts("lmg").is_empty() and Armoury.melee("dot") == Melee.OWN["dot"], "so should the rest")
+	Progress.unlock("gun", "lmg")
+	Progress.unlock("attachment", "scope")
+	Armoury.carry(1, "lmg")
+	Armoury.fit("lmg", "sight", "scope")
+	Armoury.save()
+	Armoury.load_saved()
+	t.check(Armoury.carried[1] == "lmg" and Armoury.parts("lmg") == (["scope"] as Array[String]), "what was found should be kept")
+	_fresh()
+
+
+func test_crates_in_a_run(t: Node) -> void:
+	_fresh()
+	var game: Main = load("res://scenes/main.tscn").instantiate()
+	t.add_child(game)
+	game.start("dot")
+	game.player.invincible = true
+	await _frames(t, 2)
+	var chests := game.chests
+	t.check(chests.finds.size() == Chests.AMOUNT and chests.stage == Chests.Stage.WAITING, "a run should start without a crate")
+	chests.finds.assign([Finds.Find.new("gun", "smg"), Finds.Find.new("attachment", "silencer", "smg"),
+		Finds.Find.new("melee", "axe"), Finds.Find.new("coins")])
+	chests._forget()
+	chests._make()
+	# Saved citizens leave Brain Cells, and a level-up would stop the crates in the middle of this test.
+	game.citizens.saved.connect(func(_at: Vector2) -> void: game.cells.clear.call_deferred())
+	var coins := Progress.wealth()
+	for i in Chests.AMOUNT:
+		game.kills = chests._next_kills
+		await _frames(t, 3)
+		t.check(chests.stage == Chests.Stage.FALLING and chests.dropped == i + 1, "crate %d should fall" % i)
+		t.check(chests.at.distance_to(game.player.flat()) > Chests.TOUCH, "not on the hero's head")
+		await _frames(t, 60)
+		t.check(chests.stage == Chests.Stage.CLOSED, "it should wait for the hero")
+		game.player.global_position = Vector3(chests.at.x, 0, chests.at.y)
+		await _frames(t, 3)
+		t.check(chests.stage == Chests.Stage.OPEN and chests._card.is_up(), "standing next to it should open it")
+		game.player.global_position = Vector3.ZERO
+		if i == 0:
+			t.check(game.player.weapon().id == "smg" and game.player.rig().is_inside_tree(), "the new gun should be in hand")
+		if i == 1:
+			t.check(game.player.rig().silenced and Armoury.parts("smg") == (["silencer"] as Array[String]), "the silencer should be on it")
+		await _frames(t, 210)
+		t.check(chests.stage == Chests.Stage.WAITING, "the empty crate should go away")
+	t.check(game.player.figure.melee.id == "axe", "the axe should be the new swing")
+	t.check(Progress.wealth() == coins + Finds.COINS, "coins should be paid")
+	t.check(Finds.owns("gun", "smg") and Finds.owns("attachment", "silencer") and Finds.owns("melee", "axe"), "finds should be kept")
+	game.start("dot")
+	await _frames(t, 2)
+	t.check(game.player.weapons[0].id == "smg" and chests.dropped == 0, "the next run should start with them, and with new crates")
+	game.queue_free()
+	_fresh()
+	await _frames(t, 2)
+
+
+func _fresh() -> void:
+	Progress.reset()
+	Armoury.reset()
+
+
+func _frames(t: Node, amount: int) -> void:
+	for i in amount:
+		await t.get_tree().physics_frame

@@ -2,11 +2,10 @@ class_name Main
 extends Node3D
 ## Runs the game from the title card to the ending, and owns the speed test.
 
-enum State { TITLE, ROSTER, PLAY, CHOICE, DEAD, ENDED }
+enum State { TITLE, ROSTER, BENCH, PLAY, CHOICE, PAUSED, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
-const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge\nR skill   F swap weapon\nT speed test\n\nClick to choose your hero"
 
 var state := State.TITLE
 var player: Player
@@ -17,20 +16,22 @@ var mission: Mission
 var causes: CauseDirector
 var levels: Levels
 var cells := BrainCells.new()
+var chests := Chests.new(self)
 var kills := 0
 var stress := 0
 
 var _fx := Fx.new()
+var _gun_fx: GunFx
 var _hud := Hud.new()
 var _choice := Choice.new()
 var _roster := Roster.new()
+var _menus := Menus.new()
 var _camera := Camera3D.new()
 var _sun := DirectionalLight3D.new()
 var _world := Environment.new()
 var _marker := MeshInstance3D.new()
 var _meter := SpeedMeter.new()
 var _shake := 0.0
-var _card_age := 0.0
 var _speed_wait := 0.0
 
 
@@ -41,37 +42,48 @@ func _ready() -> void:
 	citizens = Citizens.new(swarm)
 	player = Player.new()
 	player.swarm = swarm
-	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, player, _camera]:
+	_gun_fx = GunFx.new(player, swarm, _fx)
+	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
+			GameSounds.new(self), GunSounds.new(player, _gun_fx)]:
 		add_child(node)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
+	swarm.popped.connect(_fx.pop)
 	swarm.touched_player.connect(player.take_damage)
 	citizens.saved.connect(_on_citizen_saved)
 	citizens.bitten.connect(func(at: Vector2) -> void: _fx.number(at, "ACTUALLY...", CitizenMarkers.VIOLET))
 	citizens.turned.connect(func(at: Vector2, look: float) -> void: swarm.spawn("follower", at, look))
-	player.died.connect(_on_died)
+	player.died.connect(_end.bind(false))
+	player.hurt.connect(_hud.show_hurt)
 	player.hurt.connect(func() -> void: _shake = 0.35)
-	player.shot.connect(_on_shot)
+	for source: Signal in [_gun_fx.shaken, chests.shaken]:
+		source.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
 	player.swung.connect(_on_swung)
 	player.crit.connect(func(at: Vector2, amount: float) -> void: _fx.number(at, "%d!" % roundi(amount)))
-	player.companion_fired.connect(_fx.line)
+	player.companion_fired.connect(func(from: Vector2, to: Vector2) -> void: _fx.line(from, to))
 	player.skill_shown.connect(_on_skill_shown)
 	_roster.picked.connect(start)
+	_roster.shown.connect(_show_hero)
+	_roster.closed.connect(_open_title)
+	_roster.bench.connect(_open_bench)
+	_menus.leave_bench.connect(_open_roster)
+	_menus.play.connect(_open_roster)
+	_menus.resume.connect(_enter.bind(State.PLAY))
+	_menus.restart.connect(start)
+	_menus.change_hero.connect(_open_roster)
+	_menus.quit.connect(_open_title)
 	cells.collected.connect(func(amount: int) -> void: levels.add_cells(amount))
 	_choice.picked.connect(_on_picked)
-	_choice.reroll_asked.connect(_on_reroll)
-	_reset()
-	_show_card(State.TITLE, TITLE_TEXT)
+	_choice.reroll_asked.connect(func() -> void:
+		if levels.reroll():
+			_choice.offer(levels, levels.offers()))
+	_open_title()
 
 
 func start(id := hero) -> void:
 	hero = id
-	_roster.close()
 	_reset()
-	state = State.PLAY
-	# Deferred like the line that disables Chad, so the later call always wins.
-	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
-	_hud.hide_card()
+	_enter(State.PLAY)
 
 
 func set_stress(level: int) -> void:
@@ -84,19 +96,23 @@ func set_stress(level: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if state in [State.TITLE, State.DEAD, State.ENDED] and _card_age > 0.6 and event.is_action_pressed("shoot"):
-		if state == State.DEAD:
-			start()
-		else:
-			_open_roster()
+	if state == State.PLAY and event.is_action_pressed("pause"):
+		_pause()
 	elif state == State.PLAY and event.is_action_pressed("speed_test"):
 		set_stress((stress + 1) % STRESS_COUNTS.size())
 
 
+## Looking away from the game takes a break instead of losing the run.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == State.PLAY and stress == 0:
+		_pause()
+
+
 func _physics_process(delta: float) -> void:
+	if state in [State.TITLE, State.ROSTER, State.BENCH, State.PLAY]:
+		swarm.step(delta, player.flat())
 	if state != State.PLAY:
 		return
-	swarm.step(delta, player.flat())
 	citizens.step(delta, player.flat())
 	_spawn()
 	causes.tick(delta)
@@ -109,33 +125,32 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_card_age += delta
 	_shake = maxf(0.0, _shake - delta * 1.6)
-	var jolt := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * _shake
+	if state == State.BENCH:
+		return Showcase.bench(_camera, player, _menus.bench.turned)
+	if state in [State.TITLE, State.ROSTER]:
+		return Showcase.place(_camera, player, Showcase.TITLE_SIDE if state == State.TITLE else Showcase.FILE_SIDE)
+	var jolt := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * _shake * Settings.shake
 	_camera.position = player.position + CAMERA_OFFSET + jolt
 	_camera.look_at(player.position + jolt)
 	_meter.add(delta)
-	_hud.refresh(player, mission, levels, causes.next_in, delta)
-	_hud.show_citizens(citizens, player.flat(), state == State.PLAY)
+	_hud.refresh(player, mission, levels, causes, kills, delta)
+	_hud.show_citizens(citizens, mission, player.flat(), state == State.PLAY)
 	_place_marker()
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
 		_speed_wait = 0.5
-		_hud.show_speed("%.0f fps   slowest 1%%: %.0f   zombies: %d   draw calls: %d%s" % [
-			_meter.average(), _meter.low(), swarm.count,
-			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-			"\nSPEED TEST %d (T for next)" % STRESS_COUNTS[stress] if stress > 0 else ""])
+		_hud.show_speed(_meter.describe(swarm.count, STRESS_COUNTS[stress]), stress > 0)
 
 
 func _reset() -> void:
 	mission = Mission.new("test_arena")
-	mission.finished.connect(_on_finished)
+	mission.finished.connect(_end.bind(true))
 	causes = CauseDirector.new()
 	causes.announced.connect(_hud.show_banner)
 	causes.started.connect(func(cause: Dictionary) -> void: swarm.cause = cause)
 	kills = 0
 	swarm.cause = {}
-	swarm.clear()
 	_hud.clear_banner()
 	set_stress(0)
 	player.become(hero)
@@ -143,10 +158,8 @@ func _reset() -> void:
 	var prepared: Dictionary = player.character.get("prepared", {})
 	levels.rerolls += int(prepared.get("rerolls", 0))
 	levels.waiting = int(prepared.get("gains", 0))
-	_choice.close()
 	player.position = Vector3.ZERO
-	_sun.light_color = Color(1.0, 0.95, 0.88)
-	_world.background_color = Color(0.16, 0.14, 0.26)
+	Showcase.light(_sun, _world, Color(1.0, 0.95, 0.88), Color(0.16, 0.14, 0.26))
 
 
 func _spawn() -> void:
@@ -162,7 +175,6 @@ func _spawn() -> void:
 
 func _on_killed(at: Vector2) -> void:
 	kills += 1
-	_fx.pop(at)
 	if stress == 0 and state == State.PLAY:
 		cells.drop(at)
 		mission.add_kill()
@@ -182,16 +194,61 @@ func _on_citizen_saved(at: Vector2) -> void:
 		cells.drop(at + Vector2.from_angle(TAU * i / amount) * 0.9)
 
 
+## Closes every screen, then shows what belongs to the new state.
+func _enter(new_state: State) -> void:
+	state = new_state
+	_menus.close_all()
+	_roster.close()
+	_choice.close()
+	_hud.visible = state in [State.PLAY, State.CHOICE]
+	_hud.calm(state == State.CHOICE)
+	_gun_fx.set_deferred("process_mode", PROCESS_MODE_DISABLED if state in [State.PAUSED, State.CHOICE] else PROCESS_MODE_INHERIT)
+	_marker.visible = false
+	if state == State.PLAY:
+		Input.set_custom_mouse_cursor(Look.crosshair(), Input.CURSOR_ARROW, Vector2(24, 24))
+	else:
+		Input.set_custom_mouse_cursor(null)
+	# Deferred, because this can run in the middle of a physics tick. The later call always wins.
+	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT if state == State.PLAY else Node.PROCESS_MODE_DISABLED)
+
+
+func _open_title() -> void:
+	_open_showcase(State.TITLE)
+	_show_hero(hero)
+	_menus.title.open()
+
+
 func _open_roster() -> void:
-	state = State.ROSTER
-	_hud.hide_card()
+	_open_showcase(State.ROSTER)
 	_roster.open()
 
 
+func _open_bench() -> void:
+	_open_showcase(State.BENCH)
+	_show_hero(hero)
+	_menus.bench.tell(player)
+
+
+func _open_showcase(new_state: State) -> void:
+	_reset()
+	_enter(new_state)
+	Showcase.fill(swarm, _sun, _world)
+
+
+func _show_hero(id: String) -> void:
+	hero = id
+	player.become(id)
+	Showcase.pose(player)
+
+
+func _pause() -> void:
+	_enter(State.PAUSED)
+	_menus.pause.tell(self)
+
+
 func _open_choice() -> void:
-	state = State.CHOICE
-	player.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
-	_choice.open(levels, levels.offers())
+	_enter(State.CHOICE)
+	_choice.offer(levels, levels.offers())
 
 
 func _on_picked(offer: Levels.Offer) -> void:
@@ -200,22 +257,9 @@ func _on_picked(offer: Levels.Offer) -> void:
 	player.heal(float(Db.table("boosts")["rules"]["fallback_heal"]) if offer.id == "" else player.max_health() - old_max)
 	if levels.waiting > 0:
 		_open_choice()
-		return
-	_choice.close()
-	player.protect(float(Db.table("boosts")["rules"]["safe_after_pick"]))
-	state = State.PLAY
-	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
-
-
-func _on_reroll() -> void:
-	if levels.reroll():
-		_choice.open(levels, levels.offers())
-
-
-func _on_shot(ends: PackedVector2Array) -> void:
-	_shake = maxf(_shake, 0.16 if ends.size() > 1 else 0.05)
-	for end in ends:
-		_fx.line(player.muzzle(), end)
+	else:
+		player.protect(float(Db.table("boosts")["rules"]["safe_after_pick"]))
+		_enter(State.PLAY)
 
 
 func _on_skill_shown(radius: float) -> void:
@@ -227,32 +271,16 @@ func _on_swung(hits: int) -> void:
 	if hits == 0:
 		return
 	_shake = 0.4
-	Engine.time_scale = 0.05
-	await get_tree().create_timer(0.06, true, false, true).timeout
-	Engine.time_scale = 1.0
+	_fx.hit_stop()
 
 
-func _on_died() -> void:
-	_show_card(State.DEAD, "%s HAS BEEN REASONED WITH\n\n%d zombies popped     %d citizens saved\n\nClick to try again" % [(player.character["name"] as String).to_upper(), kills, citizens.saved_count])
-
-
-func _on_finished() -> void:
-	var saved := citizens.saved_count
-	var lost := citizens.lost_count
-	swarm.clear()
-	citizens.clear()
-	_sun.light_color = Color(1.0, 0.72, 0.42)
-	_world.background_color = Color(0.98, 0.62, 0.4)
-	var seconds := int(mission.elapsed)
-	_show_card(State.ENDED, "SUNRISE\n\n%s turns the radio off.\n\nTime %d:%02d     Zombies popped %d     Level %d\nCitizens saved %d     Turned %d\n\nClick to choose your hero" % [
-		player.character["name"], floori(seconds / 60.0), seconds % 60, kills, levels.level, saved, lost])
-
-
-func _show_card(new_state: State, text: String) -> void:
-	state = new_state
-	_card_age = 0.0
-	player.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
-	_hud.show_card(text)
+func _end(won: bool) -> void:
+	_enter(State.ENDED if won else State.DEAD)
+	_menus.results.tell(won, self)
+	if won:
+		Showcase.light(_sun, _world, Color(1.0, 0.72, 0.42), Color(0.98, 0.62, 0.4))
+		swarm.clear()
+		citizens.clear()
 
 
 func _place_marker() -> void:
@@ -265,19 +293,8 @@ func _place_marker() -> void:
 
 func _build_world(half: float) -> void:
 	add_child(Arena.new(half))
-	var ring := CylinderMesh.new()
-	ring.top_radius = 1.0
-	ring.bottom_radius = 1.0
-	ring.height = 0.02
-	ring.material = Arena.paint(Color(1.0, 0.8, 0.2, 0.35))
-	_marker.mesh = ring
+	_marker.mesh = Arena.disc(Color(1.0, 0.8, 0.2, 0.35))
 	add_child(_marker)
 	_sun.rotation_degrees = Vector3(-55, 35, 0)
 	add_child(_sun)
-	_world.background_mode = Environment.BG_COLOR
-	_world.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_world.ambient_light_color = Color(0.7, 0.75, 1.0)
-	_world.ambient_light_energy = 0.55
-	var holder := WorldEnvironment.new()
-	holder.environment = _world
-	add_child(holder)
+	add_child(Showcase.prepare(_world))
