@@ -32,12 +32,13 @@ func _ready() -> void:
 		var row: Dictionary = _rows[id]
 		var colour := Color(row["colour"] as String)
 		var card := Choice.card(colour)
-		Choice.line(card, CARD.x, 12, 46, row["name"], Color.WHITE)
+		Choice.line(card, CARD.x, 12, 46, "%d   %s" % [i + 1, row["name"]], Color.WHITE)
 		Choice.line(card, CARD.x, 74, 25, "%s, %d" % [row["title"], int(row["age"])], Color(0.8, 0.8, 0.9))
 		Choice.line(card, CARD.x, 110, 25, row["build"], colour)
 		Choice.line(card, CARD.x, 154, 24, row["about"], Color(0.8, 0.8, 0.9))
-		Choice.line(card, CARD.x, 246, 26, row["skill"], Color(0.6, 1.0, 0.65))
-		Choice.line(card, CARD.x, 314, 32, str(i + 1), Color.WHITE)
+		Choice.line(card, CARD.x, 232, 24, row["passive"], Color(0.6, 1.0, 0.65))
+		Choice.line(card, CARD.x, 280, 28, "R: %s" % row["skill"]["name"], colour)
+		Choice.line(card, CARD.x, 322, 22, row["skill"]["text"], Color.WHITE)
 		var column := i % COLUMNS - (COLUMNS - 1) * 0.5
 		var at := Vector2(column * (CARD.x + GAP) - CARD.x * 0.5, -370 + floori(i / float(COLUMNS)) * (CARD.y + GAP))
 		Hud._place(root, card, Vector2(0.5, 0.5), Rect2(at, CARD))

@@ -36,7 +36,7 @@ func test_johns_bot_fights_alone(t: Node) -> void:
 	await _frames(t, 90)
 	t.check(game.kills > 0, "the bot should pop a zombie on its own")
 	game.start("dot")
-	t.check(game.player.bot == null, "the bot should leave with John")
+	t.check(game.player.companions.is_empty(), "the bot should leave with John")
 	await _close(t, game)
 
 
@@ -65,6 +65,44 @@ func test_aleika_eats_and_kevin_comes_prepared(t: Node) -> void:
 	game._choice.pick(0)
 	t.check(game.state == Main.State.PLAY and game.levels.level == 1, "the free Gain should not cost a level")
 	await _close(t, game)
+
+
+func test_skills_do_their_job_once_per_cooldown(t: Node) -> void:
+	for id: String in Db.table("characters"):
+		var game := await _game(t, id)
+		game.levels.waiting = 0
+		game._choice.close()
+		game.state = Main.State.PLAY
+		game.player.process_mode = Node.PROCESS_MODE_INHERIT
+		game.player.invincible = true
+		game.swarm.clear()
+		game.player.health = 20.0
+		for x: float in [-2.0, 2.0]:
+			game.swarm.spawn("follower", Vector2(x, 0))
+		var damage := game.player.boosts.bonus("damage")
+		var speed := game.player.boosts.bonus("move_speed")
+		t.check(game.player.skill.use(), "%s should be able to use the skill" % id)
+		t.check(not game.player.skill.use(), "%s should have to wait for the next one" % id)
+		match id:
+			"chad", "roxy":
+				t.check(game.swarm.count == 0, "%s should clear the zombies close by" % id)
+			"dot":
+				t.check(game.player.boosts.bonus("move_speed") > speed, "Dot should speed up")
+			"john":
+				var from := game.swarm.position_of(0)
+				await _frames(t, 30)
+				t.check(game.swarm.position_of(0).distance_to(from) < 0.3, "John should switch zombies off")
+			"aleika":
+				t.check(game.player.health == 50.0 and game.player.boosts.bonus("damage") > damage, "the meal should heal and empower")
+			"kevin":
+				t.check(game.player.companions.size() == 2 and game.player.companions[0].active, "two temps should report")
+		for i in 60 * 11:
+			game.player.skill.tick(1.0 / 60.0)
+		t.check(is_equal_approx(game.player.boosts.bonus("damage"), damage), "%s's boost should end" % id)
+		t.check(is_equal_approx(game.player.boosts.bonus("move_speed"), speed), "%s's speed should end" % id)
+		if id == "kevin":
+			t.check(not game.player.companions[0].active, "the temps should clock out")
+		await _close(t, game)
 
 
 func test_select_screen_starts_the_picked_hero(t: Node) -> void:

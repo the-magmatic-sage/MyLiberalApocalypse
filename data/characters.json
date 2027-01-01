@@ -1,49 +1,80 @@
 {
   "chad": {
-    "name": "Chad", "age": 32, "title": "The Foreman", "build": "STRENGTH", "colour": "ff7a14",
+    "name": "Chad",
+    "age": 32,
+    "title": "The Foreman",
+    "build": "STRENGTH",
+    "colour": "ff7a14",
     "about": "Construction worker. Dropped out of college because he had finished it.",
-    "skill": "Heavy swing hits 40% harder",
     "bonuses": {},
     "swing": 1.4,
-    "favours": ["max_health", "damage", "armour", "area"]
+    "favours": ["max_health", "damage", "armour", "area"],
+    "passive": "Heavy swing hits 40% harder",
+    "skill": {"kind": "blast", "name": "Brute Strength", "text": "Punches the ground. Everyone nearby flies.", "wait": 12, "damage": 90, "radius": 5.0, "knockback": 22.0, "pulses": 1}
   },
   "dot": {
-    "name": "Dot", "age": 24, "title": "The Courier", "build": "DEXTERITY", "colour": "19c9b0",
+    "name": "Dot",
+    "age": 24,
+    "title": "The Courier",
+    "build": "DEXTERITY",
+    "colour": "19c9b0",
     "about": "Delivers packages all day. Community college all night. No time for a cause.",
-    "skill": "Faster, 10% crit chance, less health",
     "bonuses": {"move_speed": 0.1, "crit": 0.1, "max_health": -0.2},
-    "favours": ["crit", "fire_rate", "move_speed", "dodge_recovery"]
+    "favours": ["crit", "fire_rate", "move_speed", "dodge_recovery"],
+    "passive": "Faster, 10% crit chance, less health",
+    "skill": {"kind": "buff", "name": "Rush Order", "text": "5 seconds of speed, fire rate and crits.", "wait": 16, "seconds": 5, "bonuses": {"move_speed": 0.2, "fire_rate": 0.3, "crit": 0.25}}
   },
   "john": {
-    "name": "John", "age": 28, "title": "The Night Shift", "build": "INTELLIGENCE", "colour": "8f7bff",
+    "name": "John",
+    "age": 28,
+    "title": "The Night Shift",
+    "build": "INTELLIGENCE",
+    "colour": "8f7bff",
     "about": "Night-shift tech support. Slept through the whole outbreak.",
-    "skill": "A help desk bot that shoots for you",
     "bonuses": {"pickup_radius": 0.25, "max_health": -0.1},
-    "bot": {"damage": 10, "every": 0.5, "range": 9},
-    "favours": ["pickup_radius", "luck", "heat_capacity", "fire_rate"]
+    "favours": ["pickup_radius", "luck", "heat_capacity", "fire_rate"],
+    "passive": "A help desk bot that shoots for you",
+    "skill": {"kind": "freeze", "name": "Have You Tried Turning It Off", "text": "Switches nearby zombies off for 3 seconds.", "wait": 16, "seconds": 3, "radius": 8.0},
+    "companions": {"figure": "bot", "count": 1, "always": true, "height": 1.9, "damage": 10, "every": 0.5, "range": 9}
   },
   "roxy": {
-    "name": "Roxy", "age": 27, "title": "The Champion", "build": "STRENGTH + DEXTERITY", "colour": "ff4fa3",
+    "name": "Roxy",
+    "age": 27,
+    "title": "The Champion",
+    "build": "STRENGTH + DEXTERITY",
+    "colour": "ff4fa3",
     "about": "Karate champion. Undefeated in tournaments and in arguments.",
-    "skill": "Dodge is a flying kick that hurts zombies",
     "bonuses": {"dodge_recovery": 0.15},
     "dodge_hit": {"damage": 25, "radius": 1.4, "knockback": 9.0, "pulses": 3},
-    "favours": ["dodge_recovery", "move_speed", "damage", "armour"]
-   },
+    "favours": ["dodge_recovery", "move_speed", "damage", "armour"],
+    "passive": "Dodge is a flying kick",
+    "skill": {"kind": "blast", "name": "Roundhouse", "text": "Four spinning kicks in a row.", "wait": 10, "damage": 30, "radius": 3.0, "knockback": 4.0, "pulses": 4, "every": 0.22}
+  },
   "aleika": {
-    "name": "Aleika", "age": 30, "title": "The Sous Chef", "build": "STRENGTH + INTELLIGENCE", "colour": "e5383b",
+    "name": "Aleika",
+    "age": 30,
+    "title": "The Sous Chef",
+    "build": "STRENGTH + INTELLIGENCE",
+    "colour": "e5383b",
     "about": "Escaped a regime that told everyone what to think. Not doing that twice.",
-    "skill": "A hot meal every 20 kills heals 8",
     "bonuses": {"max_health": 0.1, "move_speed": -0.05},
     "meal": {"kills": 20, "heal": 8},
-    "favours": ["area", "max_health", "heat_capacity", "damage"]
+    "favours": ["area", "max_health", "heat_capacity", "damage"],
+    "passive": "Every 20 kills heals 8",
+    "skill": {"kind": "buff", "name": "Order Up", "text": "Cooks a meal: heals 30, then 8 seconds of power.", "wait": 18, "seconds": 8, "heal": 30, "bonuses": {"damage": 0.3, "armour": 0.2}}
   },
   "kevin": {
-    "name": "Kevin", "age": 34, "title": "The Intern", "build": "DEXTERITY + INTELLIGENCE", "colour": "5fa8ff",
+    "name": "Kevin",
+    "age": 34,
+    "title": "The Intern",
+    "build": "DEXTERITY + INTELLIGENCE",
+    "colour": "5fa8ff",
     "about": "Ex-military NCO with a degree. Now fetches coffee for people he outranks.",
-    "skill": "Starts with a Gain and two extra rerolls",
     "bonuses": {},
     "prepared": {"gains": 1, "rerolls": 2},
-    "favours": ["fire_rate", "crit", "luck", "heat_capacity"]
+    "favours": ["fire_rate", "crit", "luck", "heat_capacity"],
+    "passive": "Starts with a Gain and two extra rerolls",
+    "skill": {"kind": "summon", "name": "Fall In", "text": "Two temps report for duty for 10 seconds.", "wait": 20, "seconds": 10},
+    "companions": {"figure": "temp", "count": 2, "always": false, "height": 0.0, "damage": 10, "every": 0.4, "range": 10}
   }
 }

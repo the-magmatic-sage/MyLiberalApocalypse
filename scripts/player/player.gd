@@ -7,13 +7,16 @@ signal hurt
 signal shot(ends: PackedVector2Array)
 signal swung(hits: int)
 signal crit(at: Vector2, amount: float)
+signal companion_fired(from: Vector2, to: Vector2)
+signal skill_shown(radius: float)
 
 const CRIT_DAMAGE := 2.0
 
 var swarm: Swarm
 var boosts := Boosts.new()
 var character: Dictionary = {}
-var bot: HelpBot
+var companions: Array[Companion] = []
+var skill: Skill
 var health := 100.0
 var aim := Vector2(0, 1)
 var invincible := false
@@ -58,17 +61,22 @@ func become(id: String) -> void:
 	for weapon_id: String in _stats["weapons"]:
 		weapons.append(Weapon.new(weapon_id, boosts))
 	health = max_health()
-	for old: Node in [_figure, bot]:
-		if old != null:
-			old.queue_free()
+	if _figure != null:
+		_figure.queue_free()
+	for old in companions:
+		old.queue_free()
 	_figure = Shapes.hero(id)
 	add_child(_figure)
-	bot = null
-	if character.has("bot"):
-		bot = HelpBot.new(character["bot"])
-		bot.swarm = swarm
-		bot.boosts = boosts
-		add_child(bot)
+	companions.clear()
+	var row: Dictionary = character.get("companions", {})
+	for i in int(row.get("count", 0)):
+		var companion := Companion.new(row, TAU * i / float(row["count"]))
+		companion.swarm = swarm
+		companion.boosts = boosts
+		companion.fired.connect(companion_fired.emit)
+		companions.append(companion)
+		add_child(companion)
+	skill = Skill.new(self)
 
 
 func weapon() -> Weapon:
@@ -104,8 +112,11 @@ func _physics_process(delta: float) -> void:
 	_update_aim()
 	_update_move(delta)
 	_update_swing(delta)
-	if bot != null:
-		bot.step(delta, flat())
+	skill.tick(delta)
+	if Input.is_action_just_pressed("skill"):
+		skill.use()
+	for companion in companions:
+		companion.step(delta, flat())
 	if Input.is_action_just_pressed("swap_weapon"):
 		weapon_index = (weapon_index + 1) % weapons.size()
 	if Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and _dodge_left <= 0.0:

@@ -6,7 +6,7 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
 | `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `shapes` (placeholder figures), `speed_meter` |
-| `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `help_bot` (John's drone), `boosts` (the one place stat bonuses add up) |
+| `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (John's bot, Kevin's temps), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
 | `scripts/ui/` | `hud`, `choice` (level-up cards), `roster` (character select) |
@@ -30,7 +30,7 @@ Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that use
 
 ## Heroes
 
-One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses and one optional skill (`swing`, `bot`, `dodge_hit`, `meal`, `prepared`). A new hero is a new row plus a figure in `shapes.gd`.
+One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`) and a `skill`. A skill is one of four kinds: `blast`, `freeze`, `buff`, `summon`. A new hero is a new row plus a figure in `shapes.gd`.
 
 ## Rules
 

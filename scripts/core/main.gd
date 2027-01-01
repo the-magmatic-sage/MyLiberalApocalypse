@@ -6,7 +6,7 @@ enum State { TITLE, ROSTER, PLAY, CHOICE, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
-const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge   F swap weapon\nT speed test\n\nClick to choose your hero"
+const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge\nR skill   F swap weapon\nT speed test\n\nClick to choose your hero"
 
 var state := State.TITLE
 var player: Player
@@ -49,6 +49,8 @@ func _ready() -> void:
 	player.shot.connect(_on_shot)
 	player.swung.connect(_on_swung)
 	player.crit.connect(func(at: Vector2, amount: float) -> void: _fx.number(at, "%d!" % roundi(amount)))
+	player.companion_fired.connect(_fx.line)
+	player.skill_shown.connect(_on_skill_shown)
 	_roster.picked.connect(start)
 	cells.collected.connect(func(amount: int) -> void: levels.add_cells(amount))
 	_choice.picked.connect(_on_picked)
@@ -61,8 +63,6 @@ func start(id := hero) -> void:
 	hero = id
 	_roster.close()
 	_reset()
-	if player.bot != null:
-		player.bot.fired.connect(_fx.line)
 	state = State.PLAY
 	# Deferred like the line that disables Chad, so the later call always wins.
 	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
@@ -198,6 +198,11 @@ func _on_shot(ends: PackedVector2Array) -> void:
 	_shake = maxf(_shake, 0.16 if ends.size() > 1 else 0.05)
 	for end in ends:
 		_fx.line(player.flat() + player.aim * 0.9, end)
+
+
+func _on_skill_shown(radius: float) -> void:
+	_shake = 0.3
+	_fx.ring(player.flat(), radius, Color(player.character["colour"] as String))
 
 
 func _on_swung(hits: int) -> void:

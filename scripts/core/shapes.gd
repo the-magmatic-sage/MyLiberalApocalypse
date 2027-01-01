@@ -70,7 +70,12 @@ static func hero(id: String) -> MeshInstance3D:
 	])
 
 
-static func bot() -> MeshInstance3D:
+static func companion(kind: String) -> MeshInstance3D:
+	if kind == "temp":
+		return _hero(Color(0.62, 0.66, 0.74), Color(0.85, 0.68, 0.54), 0.58, [
+			[Vector3(0.48, 0.1, 0.48), Vector3(0, 1.84, 0), Color(0.5, 0.34, 0.2)],
+			[Vector3(0.22, 0.28, 0.06), Vector3(0, 1.1, 0.27), Color(0.95, 0.95, 0.95)],
+		])
 	return _figure([
 		[Vector3(0.42, 0.3, 0.42), Vector3.ZERO, Color(0.9, 0.9, 0.95)],
 		[Vector3(0.46, 0.1, 0.46), Vector3.ZERO, Color(0.56, 0.48, 1.0)],

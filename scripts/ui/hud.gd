@@ -8,6 +8,7 @@ var _level := _label(28)
 var _gains := _label(24)
 var _heat := _bar(Color(1.0, 0.55, 0.15))
 var _weapon := _label(26)
+var _skill := _label(26)
 var _objective := _label(30)
 var _countdown := _label(28)
 var _banner := _label(72)
@@ -28,6 +29,7 @@ func _ready() -> void:
 	_place(root, _gains, Vector2(0, 0), Rect2(40, 122, 380, 150))
 	_place(root, _cells, Vector2(0, 0), Rect2(0, 0, 0, 16))
 	_cells.anchor_right = 1.0
+	_place(root, _skill, Vector2(1, 1), Rect2(-760, -164, 720, 36))
 	_place(root, _weapon, Vector2(1, 1), Rect2(-420, -120, 380, 36))
 	_place(root, _heat, Vector2(1, 1), Rect2(-420, -74, 380, 30))
 	_place(root, _objective, Vector2(1, 0), Rect2(-760, 36, 720, 44))
@@ -46,6 +48,7 @@ func _ready() -> void:
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_gains.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_skill.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
 
@@ -78,6 +81,9 @@ func refresh(player: Player, mission: Mission, levels: Levels, next_cause: float
 	var weapon := player.weapon()
 	_heat.value = weapon.heat / weapon.heat_capacity() * 100.0
 	_weapon.text = "%s%s" % [weapon.stats["name"], "  JAMMED" if weapon.locked_for > 0.0 else ""]
+	var skill := player.skill
+	_skill.text = "R   %s   %s" % [skill.row["name"], "READY" if skill.wait <= 0.0 else str(ceili(skill.wait))]
+	_skill.modulate = Color(0.6, 1.0, 0.65) if skill.wait <= 0.0 else Color(0.7, 0.7, 0.8)
 	_objective.text = "%s  %d / %d" % [mission.objective()["text"], int(mission.progress), int(mission.goal())]
 	_countdown.text = "New Current Thing in %d" % ceili(next_cause)
 	_banner_left = maxf(0.0, _banner_left - delta)

@@ -5,6 +5,8 @@ extends Node3D
 const BITS := 240
 const LINES := 48
 const NUMBERS := 12
+const RINGS := 4
+const RING_TIME := 0.35
 const COLOURS: Array[Color] = [Color(0.45, 0.72, 0.42), Color(0.36, 0.33, 0.55), Color(0.9, 0.9, 0.95)]
 
 var _bits: MultiMesh
@@ -18,6 +20,10 @@ var _next_line := 0
 var _numbers: Array[Label3D] = []
 var _number_life := PackedFloat32Array()
 var _next_number := 0
+var _rings: Array[MeshInstance3D] = []
+var _ring_age := PackedFloat32Array()
+var _ring_size := PackedFloat32Array()
+var _next_ring := 0
 
 
 func _ready() -> void:
@@ -44,6 +50,35 @@ func _ready() -> void:
 		label.visible = false
 		add_child(label)
 		_numbers.append(label)
+
+	_ring_age.resize(RINGS)
+	_ring_age.fill(RING_TIME)
+	_ring_size.resize(RINGS)
+	for i in RINGS:
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.9
+		torus.outer_radius = 1.0
+		torus.rings = 40
+		torus.ring_segments = 4
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		torus.material = paint
+		var view := MeshInstance3D.new()
+		view.mesh = torus
+		view.visible = false
+		add_child(view)
+		_rings.append(view)
+
+
+## A ring on the ground that grows to the reach of a skill.
+func ring(at: Vector2, radius: float, colour: Color) -> void:
+	var i := _next_ring
+	_next_ring = (_next_ring + 1) % RINGS
+	_rings[i].position = Vector3(at.x, 0.15, at.y)
+	((_rings[i].mesh as TorusMesh).material as StandardMaterial3D).albedo_color = colour
+	_ring_age[i] = 0.0
+	_ring_size[i] = radius
 
 
 ## A big number for a critical hit or a heal.
@@ -80,6 +115,13 @@ func line(from: Vector2, to: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	for i in RINGS:
+		if _ring_age[i] < RING_TIME:
+			_ring_age[i] += delta
+			var share := minf(1.0, _ring_age[i] / RING_TIME)
+			_rings[i].visible = share < 1.0
+			_rings[i].scale = Vector3.ONE * maxf(0.1, _ring_size[i] * sqrt(share))
+			((_rings[i].mesh as TorusMesh).material as StandardMaterial3D).albedo_color.a = 1.0 - share * share
 	for i in NUMBERS:
 		if _number_life[i] > 0.0:
 			_number_life[i] -= delta
