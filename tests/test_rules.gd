@@ -110,19 +110,27 @@ func test_only_right_turns(t: Node) -> void:
 	swarm.free()
 
 
-func test_walk_follows_movement(t: Node) -> void:
+func test_crowd_moves(t: Node) -> void:
 	var swarm := Swarm.new(30.0)
-	swarm.spawn("follower", Vector2(0, 10))
-	var phase := swarm._phase[0]
-	swarm.step(TICK, Vector2(0, 10))
-	t.check(is_equal_approx(swarm._phase[0], phase), "legs should rest while a zombie stands still")
-	for i in 30:
+	swarm.spawn("follower", Vector2(0, 20))
+	for i in 60:
 		swarm.step(TICK, Vector2.ZERO)
-	t.check(not is_equal_approx(swarm._phase[0], phase), "legs should move while a zombie walks")
+	t.check(swarm._clip[0] == CrowdLook.Clip.RUN, "a zombie far away should run")
+	swarm.cause = CauseDirector.row("ban_running")
+	for i in 90:
+		swarm.step(TICK, Vector2.ZERO)
+	t.check(swarm._clip[0] == CrowdLook.Clip.WALK, "BAN RUNNING should make it walk")
+	for i in 900:
+		swarm.step(TICK, Vector2.ZERO)
+	t.check(swarm._clip[0] == CrowdLook.Clip.ATTACK, "a zombie next to Gus should attack")
 	swarm.free()
 
 
-func test_zombie_model_loads(t: Node) -> void:
-	var material := Shapes.zombie_mesh().surface_get_material(0) as ShaderMaterial
-	t.check(material.get_shader_parameter("colour_map") is Texture2D, "the zombie needs its colours")
-	t.check(material.get_shader_parameter("normal_map") is Texture2D, "the zombie needs its surface detail")
+func test_crowd_art_fits_together(t: Node) -> void:
+	var mesh := CrowdLook.mesh()
+	var material := mesh.surface_get_material(0) as ShaderMaterial
+	var points: int = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+	var frames := CrowdLook.CLIPS[-1].x + CrowdLook.CLIPS[-1].y
+	for map: String in ["positions", "normals"]:
+		var picture: Texture2D = material.get_shader_parameter(map)
+		t.check(picture.get_size() == Vector2(points, frames), "%s should hold every point of every frame" % map)

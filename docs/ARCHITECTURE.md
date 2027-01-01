@@ -5,13 +5,15 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | Path | Holds |
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
-| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `shapes` (the zombie model, Gus as boxes), `speed_meter` |
+| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `speed_meter` |
+| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement) |
 | `scripts/player/` | `gus` (movement, dodge, swing, aim), `weapon` (fire timing and heat) |
-| `scripts/swarm/` | `swarm` (every ordinary zombie) |
+| `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
 | `scripts/ui/` | `hud` |
-| `assets/models/` | Sculpted models and their textures, made by `tools/sculpt/` |
-| `shaders/` | `swarm` (walk and hit flash) |
+| `assets/models/` | Models and their textures, made by `tools/sculpt/` |
+| `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
+| `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
 | `tests/` | `runner` and `test_*.gd` |
 | `graphify-out/` | Code map for `graphify query "..."`. Graphify cannot read GDScript, so `tools/map_code.py` builds it |
 

@@ -12,14 +12,13 @@ const BODY := 0.5
 const TOUCH := 1.0
 const MAX_NEIGHBOURS := 6
 const TURN_RATE := 9.0
-## Floats per zombie in the buffer: 12 transform, 4 colour, 4 custom.
-const STRIDE := 20
-## Walk phase per metre moved. Tied to SWING in swarm.gdshader so feet barely slide.
-const WALK_PER_METRE := 2.6
-## Slightly larger than life, so one zombie still reads from the game camera.
-const MODEL_SCALE := 1.18
-## Speed in m/s at which the legs reach their full swing.
-const FULL_STRIDE_SPEED := 1.5
+## Clip turns per metre, per CrowdLook.Clip, so feet match the ground. Walking on purpose
+## shuffles faster than it travels: BAN RUNNING should look like a power walk.
+const TURNS_PER_METRE: Array[float] = [0.0, 0.95, 0.42, 0.0]
+const IDLE_TURNS := 0.4
+const ATTACK_TURNS := 1.1
+const RUN_SPEED := 2.3
+const REACH := 1.6
 
 var count := 0
 var half_size := 30.0
@@ -35,13 +34,14 @@ var _speed := PackedFloat32Array()
 var _damage := PackedFloat32Array()
 var _flash := PackedFloat32Array()
 var _phase := PackedFloat32Array()
+var _clip := PackedInt32Array()
+var _seed := PackedFloat32Array()
 var _next := PackedInt32Array()
 var _heads := PackedInt32Array()
 var _side := 0
 var _tick := 0
 var _grid_dirty := true
-var _buffer := PackedFloat32Array()
-var _multimesh := MultiMesh.new()
+var _view: SwarmView
 var _rng := RandomNumberGenerator.new()
 
 
@@ -57,27 +57,16 @@ func _init(arena_half_size := 30.0) -> void:
 	_damage.resize(MAX)
 	_flash.resize(MAX)
 	_phase.resize(MAX)
+	_clip.resize(MAX)
+	_seed.resize(MAX)
 	_next.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
-	_buffer.resize(MAX * STRIDE)
-	_buffer.fill(1.0)
 
 
 func _ready() -> void:
-	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	# Without instance colours the web renderer draws the swarm black.
-	_multimesh.use_colors = true
-	_multimesh.use_custom_data = true
-	_multimesh.mesh = Shapes.zombie_mesh()
-	_multimesh.instance_count = MAX
-	_multimesh.visible_instance_count = 0
-	var view := MultiMeshInstance3D.new()
-	view.multimesh = _multimesh
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# The engine cannot work out the bounds of a hand-filled buffer.
-	view.custom_aabb = AABB(Vector3(-half_size, 0, -half_size), Vector3(half_size * 2, 3, half_size * 2))
-	add_child(view)
+	_view = SwarmView.new(MAX, half_size)
+	add_child(_view)
 
 
 func spawn(id: String, at: Vector2) -> bool:
@@ -93,7 +82,9 @@ func spawn(id: String, at: Vector2) -> bool:
 	_speed[count] = float(row["speed"]) * _rng.randf_range(0.85, 1.15)
 	_damage[count] = float(row["damage"])
 	_flash[count] = 0.0
-	_phase[count] = _rng.randf() * TAU
+	_phase[count] = _rng.randf()
+	_clip[count] = CrowdLook.Clip.IDLE
+	_seed[count] = _rng.randf()
 	count += 1
 	_grid_dirty = true
 	return true
@@ -130,7 +121,7 @@ func step(delta: float, target: Vector2) -> void:
 		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
 		_pos[i] = _clamped(_pos[i] + (_vel[i] + _kick[i]) * delta)
 		_flash[i] = maxf(0.0, _flash[i] - delta * 8.0)
-		_phase[i] = fposmod(_phase[i] + _vel[i].length() * delta * WALK_PER_METRE, TAU * 2.0)
+		_animate(i, distance, delta)
 		if _vel[i].length_squared() > 0.05:
 			_facing[i] = _vel[i].normalized()
 		if distance < TOUCH:
@@ -189,6 +180,27 @@ func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 	return result
 
 
+## Picks the move and how far along it is. The gaps between limits stop flickering.
+func _animate(i: int, distance: float, delta: float) -> void:
+	var pace := _vel[i].length()
+	var clip := _clip[i]
+	if distance < REACH or (clip == CrowdLook.Clip.ATTACK and distance < REACH + 0.5):
+		clip = CrowdLook.Clip.ATTACK
+	elif pace > RUN_SPEED or (clip == CrowdLook.Clip.RUN and pace > RUN_SPEED - 0.4):
+		clip = CrowdLook.Clip.RUN
+	elif pace > 0.25:
+		clip = CrowdLook.Clip.WALK
+	else:
+		clip = CrowdLook.Clip.IDLE
+	_clip[i] = clip
+	var turns := pace * TURNS_PER_METRE[clip]
+	if clip == CrowdLook.Clip.ATTACK:
+		turns = ATTACK_TURNS
+	elif clip == CrowdLook.Clip.IDLE:
+		turns = IDLE_TURNS
+	_phase[i] = fposmod(_phase[i] + turns * delta, 1.0)
+
+
 func _hit(i: int, amount: float, kick: Vector2) -> void:
 	_hp[i] -= amount
 	_kick[i] += kick
@@ -217,6 +229,8 @@ func _copy_row(from: int, to: int) -> void:
 	_damage[to] = _damage[from]
 	_flash[to] = _flash[from]
 	_phase[to] = _phase[from]
+	_clip[to] = _clip[from]
+	_seed[to] = _seed[from]
 
 
 func _separation(i: int, strength: float) -> Vector2:
@@ -235,7 +249,7 @@ func _separation(i: int, strength: float) -> Vector2:
 					if gap < reach:
 						seen += 1
 						# Rows on the same spot still need a direction to part in.
-						push += away / gap * (1.0 - gap / reach) if gap > 0.01 else Vector2.from_angle(_phase[i])
+						push += away / gap * (1.0 - gap / reach) if gap > 0.01 else Vector2.from_angle(_seed[i] * TAU)
 				other = _next[other]
 	return push
 
@@ -269,24 +283,5 @@ func _clamped(at: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	for i in count:
-		var o := i * STRIDE
-		var face := _facing[i] * MODEL_SCALE
-		_buffer[o] = face.y
-		_buffer[o + 1] = 0.0
-		_buffer[o + 2] = face.x
-		_buffer[o + 3] = _pos[i].x
-		_buffer[o + 4] = 0.0
-		_buffer[o + 5] = MODEL_SCALE
-		_buffer[o + 6] = 0.0
-		_buffer[o + 7] = 0.0
-		_buffer[o + 8] = -face.x
-		_buffer[o + 9] = 0.0
-		_buffer[o + 10] = face.y
-		_buffer[o + 11] = _pos[i].y
-		_buffer[o + 16] = _flash[i]
-		_buffer[o + 17] = _phase[i]
-		_buffer[o + 18] = minf(1.0, _vel[i].length() / FULL_STRIDE_SPEED)
-	if _multimesh.instance_count == MAX:
-		_multimesh.buffer = _buffer
-		_multimesh.visible_instance_count = count
+	if _view:
+		_view.show_rows(count, _pos, _facing, _flash, _phase, _clip, _seed)

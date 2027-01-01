@@ -1,68 +1,104 @@
 shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_disabled;
-// Walks a sculpted zombie without a skeleton. The legs bend around fixed hip and knee points.
-// INSTANCE_CUSTOM: x = hit flash, y = walk phase, z = stride from 0 (standing) to 1 (full).
+render_mode cull_disabled, diffuse_lambert, specular_disabled;
+// Draws the whole crowd in one call. Movement comes from a picture of every point in every frame,
+// made by tools/sculpt/make_crowd.py. Each zombie's seed picks its clothes, hair, hat and sign.
+// INSTANCE_CUSTOM: x = hit flash, y = place in the clip (0 to 1), z = clip, w = seed (0 to 1).
+uniform sampler2D positions : filter_nearest, repeat_disable;
+uniform sampler2D normals : filter_nearest, repeat_disable;
 uniform sampler2D colour_map : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D normal_map : hint_normal, filter_linear_mipmap, repeat_disable;
+uniform sampler2D slogans : source_color, filter_linear_mipmap, repeat_disable;
+// First frame and frame count for idle, walk, run and attack.
+uniform vec2 clips[4];
+uniform vec3 shirts[8] : source_color;
+uniform vec3 trousers[4] : source_color;
+uniform vec3 hairs[6] : source_color;
 uniform vec3 eye_glow : source_color = vec3(0.4, 1.0, 1.0);
+uniform float sign_share = 0.22;
 
-const float HIP = 0.95;
-const float KNEE = 0.52;
-// Keep in step with Swarm.WALK_PER_METRE: a leg this long and a swing this wide set the stride.
-const float SWING = 0.5;
-const float BEND = 0.95;
-// The sculpt stands mid-step, so each leg starts from its own lean.
-const float LEFT_LEAN = 0.02;
-const float RIGHT_LEAN = 0.17;
+const int SHIRT = 1;
+const int TROUSERS = 2;
+const int FIRST_HEAD = 4;
+const int SIGN = 8;
+const int STICK = 9;
+const int EYES = 10;
+const vec2 BOARD = vec2(0.62, 0.5);
 
 varying float flash;
+varying flat vec3 dye;
+varying flat vec3 stripe;
+varying flat float board;
+varying flat float glow;
+varying float height;
 
-vec2 turn(vec2 yz, float angle) {
-	float s = sin(angle);
-	float c = cos(angle);
-	return vec2(c * yz.x + s * yz.y, c * yz.y - s * yz.x);
+float pick(float seed, float salt) {
+	return fract(sin(seed * 91.7 + salt * 37.3) * 4375.85);
 }
 
 void vertex() {
+	float seed = INSTANCE_CUSTOM.w;
+	int kind = int(UV2.x + 0.5);
+	vec2 clip = clips[int(INSTANCE_CUSTOM.z + 0.5)];
+	float frame = fract(INSTANCE_CUSTOM.y) * clip.y;
+	float now = floor(frame);
+	float next = mod(now + 1.0, clip.y);
+	vec3 a = texelFetch(positions, ivec2(VERTEX_ID, int(clip.x + now)), 0).xyz;
+	vec3 b = texelFetch(positions, ivec2(VERTEX_ID, int(clip.x + next)), 0).xyz;
+	VERTEX = mix(a, b, frame - now);
+	NORMAL = normalize(texelFetch(normals, ivec2(VERTEX_ID, int(clip.x + now)), 0).xyz * 2.0 - 1.0);
+
 	flash = INSTANCE_CUSTOM.x;
-	float stride = INSTANCE_CUSTOM.z;
-	float side = smoothstep(-0.03, 0.03, VERTEX.x);
-	float phase = INSTANCE_CUSTOM.y + (1.0 - side) * PI;
-	float in_leg = 1.0 - smoothstep(HIP - 0.16, HIP + 0.04, VERTEX.y);
-	float in_shin = 1.0 - smoothstep(KNEE - 0.08, KNEE + 0.08, VERTEX.y);
-	float lean = mix(RIGHT_LEAN, LEFT_LEAN, side);
-	// A positive turn swings the foot forwards. The knee only folds back, while its leg moves forwards.
-	float hip = (lean - SWING * sin(phase) * stride) * in_leg;
-	float knee = -BEND * max(0.0, -cos(phase)) * stride * in_shin;
-	// The foot stays nearly level with the ground.
-	float ankle = -(hip + knee) * 0.75 * (1.0 - smoothstep(0.08, 0.2, VERTEX.y));
-
-	vec2 body = VERTEX.yz;
-	vec2 knee_at = vec2(KNEE, 0.05 - 0.5 * lean);
-	vec2 hip_at = vec2(HIP, 0.0);
-	vec2 ankle_at = vec2(0.1, -0.87 * lean);
-	body = turn(body - ankle_at, ankle) + ankle_at;
-	body = turn(body - knee_at, knee) + knee_at;
-	body = turn(body - hip_at, hip) + hip_at;
-	NORMAL.yz = turn(NORMAL.yz, hip + knee + ankle);
-	TANGENT.yz = turn(TANGENT.yz, hip + knee + ankle);
-
-	// Chest rocks, arms paw and the head lags a little behind.
-	float above = max(0.0, VERTEX.y - HIP);
-	float reach = max(0.0, VERTEX.z - 0.2) * above;
-	float step_wave = sin(INSTANCE_CUSTOM.y) * stride;
-	body.x += reach * sin(INSTANCE_CUSTOM.y * 0.5 + side * 2.0) * 0.5;
-	VERTEX.x += step_wave * above * 0.16;
-	body.y += above * 0.12 * cos(INSTANCE_CUSTOM.y * 2.0) * stride;
-	// Both legs open by the same angle, so this keeps the standing foot on the ground.
-	body.x -= HIP * (1.0 - cos(SWING * sin(INSTANCE_CUSTOM.y) * stride));
-	VERTEX.yz = body;
+	height = UV2.y;
+	board = 0.0;
+	glow = kind == EYES ? 1.0 : 0.0;
+	dye = vec3(1.0);
+	stripe = vec3(0.0);
+	int head = FIRST_HEAD + int(pick(seed, 1.0) * 4.0);
+	if (kind == SHIRT) {
+		dye = shirts[int(pick(seed, 2.0) * 8.0)];
+		if (pick(seed, 3.0) > 0.6) {
+			stripe = shirts[int(pick(seed, 4.0) * 8.0)];
+		}
+	} else if (kind == TROUSERS) {
+		dye = trousers[int(pick(seed, 5.0) * 4.0)];
+	} else if (kind == 4 || kind == 6) {
+		dye = hairs[int(pick(seed, 6.0) * 6.0)];
+	} else if (kind == 5 || kind == 7) {
+		dye = shirts[int(pick(seed, 7.0) * 8.0)];
+	}
+	bool hidden = kind >= FIRST_HEAD && kind < SIGN && kind != head;
+	if (kind == SIGN || kind == STICK) {
+		hidden = pick(seed, 8.0) > sign_share;
+		dye = vec3(0.55, 0.38, 0.22);
+	}
+	if (kind == SIGN && !hidden) {
+		// The board faces the camera, so its joke can be read from any side.
+		board = 1.0 + floor(pick(seed, 9.0) * 8.0);
+		float grow = length(MODEL_MATRIX[1].xyz);
+		vec3 right = INV_VIEW_MATRIX[0].xyz;
+		vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[1].xyz, 0.75));
+		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		world += right * (UV.x - 0.5) * 2.0 * BOARD.x * grow + up * (0.5 - UV.y) * 2.0 * BOARD.y * grow;
+		world += INV_VIEW_MATRIX[2].xyz * 0.12;
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
+		float slot = board - 1.0;
+		UV = (vec2(mod(slot, 4.0), floor(slot / 4.0)) + clamp(UV, 0.01, 0.99)) / vec2(4.0, 2.0);
+	}
+	if (hidden) {
+		VERTEX = vec3(0.0, 1.0, 0.0);
+	}
 }
 
 void fragment() {
-	vec4 paint = texture(colour_map, UV);
-	float eye = clamp((1.0 - paint.a) * 2.0, 0.0, 1.0);
-	NORMAL_MAP = texture(normal_map, UV).xyz;
-	ALBEDO = mix(paint.rgb * COLOR.rgb, vec3(1.0), flash);
-	EMISSION = eye_glow * eye * 1.4 + vec3(flash * 0.6);
+	vec3 paint = texture(colour_map, UV).rgb;
+	vec3 colour = dye;
+	if (stripe != vec3(0.0) && fract(height * 7.0) > 0.5) {
+		colour = stripe;
+	}
+	paint *= colour;
+	if (board > 0.5) {
+		paint = texture(slogans, UV).rgb;
+		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	}
+	ALBEDO = mix(paint * COLOR.rgb, vec3(1.0), flash);
+	EMISSION = vec3(flash * 0.6) + (board > 0.5 ? paint * 0.25 : vec3(0.0)) + eye_glow * glow * 1.5;
 }

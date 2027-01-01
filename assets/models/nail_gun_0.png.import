@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bunkrseyyct1d"
-path="res://.godot/imported/follower_normal.png-ef3841c47bcc1742dfb424e1801991f3.ctex"
+uid="uid://co8ca0yrswiyy"
+path="res://.godot/imported/nail_gun_0.png-271fd46cde02353f30c5ad3612cf8d04.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "458790d37db68027fd310de54d43a10a"
 }
 
 [deps]
 
-source_file="res://assets/models/follower_normal.png"
-dest_files=["res://.godot/imported/follower_normal.png-ef3841c47bcc1742dfb424e1801991f3.ctex"]
+source_file="res://assets/models/nail_gun_0.png"
+dest_files=["res://.godot/imported/nail_gun_0.png-271fd46cde02353f30c5ad3612cf8d04.ctex"]
 
 [params]
 
@@ -21,7 +24,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

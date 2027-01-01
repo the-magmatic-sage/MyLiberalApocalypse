@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ckncuquf1ma1f"
-path="res://.godot/imported/follower.glb-6ffafb95189acca8378869b8fc02b855.scn"
+uid="uid://cf4vqrfjib341"
+path="res://.godot/imported/chad.glb-30b384de6c9bc404de5268dc6e25f2af.scn"
 
 [deps]
 
-source_file="res://assets/models/follower.glb"
-dest_files=["res://.godot/imported/follower.glb-6ffafb95189acca8378869b8fc02b855.scn"]
+source_file="res://assets/models/chad.glb"
+dest_files=["res://.godot/imported/chad.glb-30b384de6c9bc404de5268dc6e25f2af.scn"]
 
 [params]
 
@@ -30,7 +30,7 @@ meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false
 skins/use_named_skins=true
-animation/import=false
+animation/import=true
 animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true

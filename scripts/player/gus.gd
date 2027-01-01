@@ -17,6 +17,7 @@ var weapon_index := 0
 var weapons: Array[Weapon] = []
 var dodge_wait := 0.0
 
+var body := HeroBody.new()
 var _stats: Dictionary = Db.table("player")
 var _stick_aim := false
 var _dodge_left := 0.0
@@ -34,7 +35,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	add_child(Shapes.gus())
+	add_child(body)
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.45
@@ -104,6 +105,8 @@ func _update_move(delta: float) -> void:
 		flat_velocity *= 0.35
 	velocity = Vector3(flat_velocity.x, 0.0, flat_velocity.y)
 	move_and_slide()
+	body.velocity = flat_velocity
+	body.dodging = _dodge_left > 0.0
 	rotation.y = atan2(aim.x, aim.y)
 
 
@@ -132,10 +135,12 @@ func _update_swing(delta: float) -> void:
 		_swing_windup -= delta
 		if _swing_windup <= 0.0:
 			_swing_wait = float(swing["recovery"])
+			body.swing()
 			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
 				float(swing["range"]), float(swing["damage"]), float(swing["knockback"])))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
 		_swing_windup = float(swing["windup"])
+		body.wind_up(_swing_windup)
 
 
 func _fire() -> void:
@@ -146,4 +151,5 @@ func _fire() -> void:
 		var direction := aim.rotated(_rng.randf_range(-half, half))
 		ends.append(swarm.damage_ray(flat(), direction, float(stats["range"]),
 			float(stats["damage"]), float(stats["knockback"]), int(stats["pierce"])))
+	body.kick()
 	shot.emit(ends)
