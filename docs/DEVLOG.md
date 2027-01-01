@@ -1,0 +1,11 @@
+# Development log
+
+Dated record of the work. Never change the date of an entry.
+
+## 2027-01-01
+
+- Repository started from empty. Engelbert set aside an earlier repository of the same name and asked for a fresh start. None of its files were copied here.
+- Design posted by Engelbert in the project chat and written up in `DESIGN.md`. Engelbert says the project brief was generated the same day with a Google AI tool.
+- Built with Claude: Gus, two weapons, the swarm, three causes, a short test mission with an ending, tests and the browser export.
+- Found and fixed: the web renderer drew the swarm black without instance colours.
+- Engelbert changed the satire rule: causes may closely parody real ones.

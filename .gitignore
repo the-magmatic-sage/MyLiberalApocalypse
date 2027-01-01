@@ -1,0 +1,8 @@
+.godot/
+builds/
+*.tmp
+.env
+*.key
+export_credentials.cfg
+graphify-out/*
+!graphify-out/graph.json

@@ -1,0 +1,149 @@
+class_name Gus
+extends CharacterBody3D
+## The player: move, aim, shoot, dodge and heavy swing.
+
+signal died
+signal hurt
+signal shot(ends: PackedVector2Array)
+signal swung(hits: int)
+
+const WEAPON_IDS: PackedStringArray = ["nail_gun", "boomstick"]
+
+var swarm: Swarm
+var health := 100.0
+var aim := Vector2(0, 1)
+var invincible := false
+var weapon_index := 0
+var weapons: Array[Weapon] = []
+var dodge_wait := 0.0
+
+var _stats: Dictionary = Db.table("player")
+var _stick_aim := false
+var _dodge_left := 0.0
+var _dodge_dir := Vector2.ZERO
+var _safe_for := 0.0
+var _swing_windup := 0.0
+var _swing_wait := 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	for id in WEAPON_IDS:
+		weapons.append(Weapon.new(id))
+	health = float(_stats["health"])
+
+
+func _ready() -> void:
+	add_child(Shapes.gus())
+	var collider := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.45
+	capsule.height = 1.8
+	collider.shape = capsule
+	collider.position.y = 0.9
+	add_child(collider)
+
+
+func weapon() -> Weapon:
+	return weapons[weapon_index]
+
+
+func flat() -> Vector2:
+	return Vector2(global_position.x, global_position.z)
+
+
+func _physics_process(delta: float) -> void:
+	for item in weapons:
+		item.tick(delta)
+	dodge_wait = maxf(0.0, dodge_wait - delta)
+	_safe_for = maxf(0.0, _safe_for - delta)
+	_swing_wait = maxf(0.0, _swing_wait - delta)
+	_update_aim()
+	_update_move(delta)
+	_update_swing(delta)
+	if Input.is_action_just_pressed("swap_weapon"):
+		weapon_index = (weapon_index + 1) % weapons.size()
+	if Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and _dodge_left <= 0.0:
+		if weapon().try_fire():
+			_fire()
+
+
+func take_damage(amount: float) -> void:
+	if invincible or _safe_for > 0.0 or health <= 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	_safe_for = float(_stats["hurt_invulnerable"])
+	hurt.emit()
+	if health <= 0.0:
+		died.emit()
+
+
+func start_dodge(direction: Vector2) -> bool:
+	if dodge_wait > 0.0 or _swing_windup > 0.0:
+		return false
+	var dodge: Dictionary = _stats["dodge"]
+	_dodge_dir = direction.normalized()
+	_dodge_left = float(dodge["time"])
+	dodge_wait = float(dodge["recovery"])
+	_safe_for = maxf(_safe_for, float(dodge["invulnerable"]))
+	return true
+
+
+func _update_move(delta: float) -> void:
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if Input.is_action_just_pressed("dodge"):
+		start_dodge(input if input.length() > 0.1 else aim)
+	var flat_velocity := input * float(_stats["move_speed"])
+	if _dodge_left > 0.0:
+		var dodge: Dictionary = _stats["dodge"]
+		# The last step is shortened so the distance never depends on frame rate.
+		var share := minf(1.0, _dodge_left / delta)
+		flat_velocity = _dodge_dir * float(dodge["distance"]) / float(dodge["time"]) * share
+		_dodge_left -= delta
+	elif _swing_windup > 0.0:
+		flat_velocity *= 0.35
+	velocity = Vector3(flat_velocity.x, 0.0, flat_velocity.y)
+	move_and_slide()
+	rotation.y = atan2(aim.x, aim.y)
+
+
+func _update_aim() -> void:
+	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	if stick.length() > 0.3:
+		_stick_aim = true
+		aim = stick.normalized()
+	elif Input.get_last_mouse_velocity() != Vector2.ZERO:
+		_stick_aim = false
+	var camera := get_viewport().get_camera_3d()
+	if _stick_aim or camera == null:
+		return
+	var mouse := get_viewport().get_mouse_position()
+	var origin := camera.project_ray_origin(mouse)
+	var hit: Variant = Plane(Vector3.UP, 0.9).intersects_ray(origin, camera.project_ray_normal(mouse))
+	if hit is Vector3:
+		var offset := Vector2(hit.x, hit.z) - flat()
+		if offset.length() > 0.2:
+			aim = offset.normalized()
+
+
+func _update_swing(delta: float) -> void:
+	var swing: Dictionary = _stats["swing"]
+	if _swing_windup > 0.0:
+		_swing_windup -= delta
+		if _swing_windup <= 0.0:
+			_swing_wait = float(swing["recovery"])
+			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
+				float(swing["range"]), float(swing["damage"]), float(swing["knockback"])))
+	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
+		_swing_windup = float(swing["windup"])
+
+
+func _fire() -> void:
+	var stats := weapon().stats
+	var half := deg_to_rad(float(stats["spread_degrees"])) * 0.5
+	var ends := PackedVector2Array()
+	for i in int(stats["pellets"]):
+		var direction := aim.rotated(_rng.randf_range(-half, half))
+		ends.append(swarm.damage_ray(flat(), direction, float(stats["range"]),
+			float(stats["damage"]), float(stats["knockback"]), int(stats["pierce"])))
+	shot.emit(ends)

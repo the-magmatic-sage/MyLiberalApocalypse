@@ -1,0 +1,4 @@
+{
+  "nail_gun": {"name": "Nail Gun", "damage": 11, "pellets": 1, "shots_per_second": 9, "spread_degrees": 3, "range": 18, "heat_per_shot": 3.5, "knockback": 1.5, "pierce": 1},
+  "boomstick": {"name": "Boomstick", "damage": 9, "pellets": 8, "shots_per_second": 1.1, "spread_degrees": 28, "range": 9, "heat_per_shot": 15, "knockback": 6.0, "pierce": 2}
+}

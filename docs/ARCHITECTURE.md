@@ -1,0 +1,32 @@
+# Architecture
+
+Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebGL 2.0). Web export has threads and native extensions off, so add-ons that need either will not work.
+
+| Path | Holds |
+| --- | --- |
+| `data/` | All tuning, as JSON. Read it only through `Db` |
+| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `shapes` (placeholder figures), `speed_meter` |
+| `scripts/player/` | `gus` (movement, dodge, swing, aim), `weapon` (fire timing and heat) |
+| `scripts/swarm/` | `swarm` (every ordinary zombie) |
+| `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
+| `scripts/ui/` | `hud` |
+| `shaders/` | `swarm` (hop and hit flash) |
+| `tests/` | `runner` and `test_*.gd` |
+| `graphify-out/` | Code map for `graphify query "..."`. Graphify cannot read GDScript, so `tools/map_code.py` builds it |
+
+## Swarm
+
+Zombies are rows in packed arrays, not nodes. One `MultiMeshInstance3D` draws them all in one call. A grid of 1.5 m cells finds neighbours. Everyone moves every tick; separation is recalculated for a third of them each tick.
+
+Only the public functions touch the arrays: `spawn`, `step`, `clear`, `damage_ray`, `damage_arc`, `query_circle`. Row numbers change when a zombie dies, so never keep one between ticks.
+
+A cause is a row in `data/causes.json` that changes shared movement numbers. Three are built: BAN RUNNING, END PERSONAL SPACE and ABOLISH LEFT TURNS. The rest have `"built": false` and are never picked.
+
+Elites and bosses will be normal scenes, at most 12 alive.
+
+## Rules
+
+- Target on a weak laptop, in the browser: 60 fps with 80 zombies, at least 45 with 150
+- No `instantiate()` during a fight. Use pools, as in `fx.gd`
+- Files under 300 lines. Signals up, calls down
+- Terrain: 2 m modular pieces. Terrain3D is rejected because its docs say Compatibility is not fully supported

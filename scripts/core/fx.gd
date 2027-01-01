@@ -1,0 +1,90 @@
+class_name Fx
+extends Node3D
+## Fixed pools for plastic bits and shot lines. Nothing is created in a fight.
+
+const BITS := 240
+const LINES := 48
+const COLOURS: Array[Color] = [Color(0.45, 0.72, 0.42), Color(0.36, 0.33, 0.55), Color(0.9, 0.9, 0.95)]
+
+var _bits: MultiMesh
+var _lines: MultiMesh
+var _bit_at := PackedVector3Array()
+var _bit_speed := PackedVector3Array()
+var _bit_life := PackedFloat32Array()
+var _line_life := PackedFloat32Array()
+var _next_bit := 0
+var _next_line := 0
+
+
+func _ready() -> void:
+	var cube := BoxMesh.new()
+	cube.size = Vector3(0.2, 0.2, 0.2)
+	_bits = _pool(cube, BITS)
+	var bar := BoxMesh.new()
+	bar.size = Vector3(0.06, 0.06, 1.0)
+	_lines = _pool(bar, LINES)
+	_bit_at.resize(BITS)
+	_bit_speed.resize(BITS)
+	_bit_life.resize(BITS)
+	_line_life.resize(LINES)
+	for i in LINES:
+		_lines.set_instance_color(i, Color(1.0, 0.95, 0.6))
+
+
+func pop(at: Vector2) -> void:
+	for n in 6:
+		var i := _next_bit
+		_next_bit = (_next_bit + 1) % BITS
+		_bit_at[i] = Vector3(at.x, 1.0, at.y)
+		_bit_speed[i] = Vector3(randf_range(-5, 5), randf_range(3, 8), randf_range(-5, 5))
+		_bit_life[i] = randf_range(0.5, 0.9)
+		_bits.set_instance_color(i, COLOURS[n % COLOURS.size()])
+
+
+func line(from: Vector2, to: Vector2) -> void:
+	var i := _next_line
+	_next_line = (_next_line + 1) % LINES
+	var along := to - from
+	if along.length() < 0.5:
+		return
+	var turned := Basis(Vector3.UP, atan2(along.x, along.y)).scaled_local(Vector3(1, 1, along.length()))
+	var middle := (from + to) * 0.5
+	_lines.set_instance_transform(i, Transform3D(turned, Vector3(middle.x, 1.05, middle.y)))
+	_line_life[i] = 0.05
+
+
+func _process(delta: float) -> void:
+	for i in BITS:
+		if _bit_life[i] <= 0.0:
+			continue
+		_bit_life[i] -= delta
+		_bit_speed[i].y -= 22.0 * delta
+		_bit_at[i] += _bit_speed[i] * delta
+		_bit_at[i].y = maxf(_bit_at[i].y, 0.1)
+		var size := clampf(_bit_life[i] * 3.0, 0.0, 1.0)
+		_bits.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size), _bit_at[i]))
+	for i in LINES:
+		if _line_life[i] > 0.0:
+			_line_life[i] -= delta
+			if _line_life[i] <= 0.0:
+				_lines.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+
+
+func _pool(mesh: PrimitiveMesh, size: int) -> MultiMesh:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	mesh.material = material
+	var pool := MultiMesh.new()
+	pool.transform_format = MultiMesh.TRANSFORM_3D
+	pool.use_colors = true
+	pool.mesh = mesh
+	pool.instance_count = size
+	for i in size:
+		pool.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	var view := MultiMeshInstance3D.new()
+	view.multimesh = pool
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.custom_aabb = AABB(Vector3(-60, -1, -60), Vector3(120, 20, 120))
+	add_child(view)
+	return pool

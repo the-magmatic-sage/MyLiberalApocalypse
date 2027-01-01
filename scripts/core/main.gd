@@ -1,0 +1,224 @@
+class_name Main
+extends Node3D
+## Runs the game from the title card to the ending, and owns the speed test.
+
+enum State { TITLE, PLAY, DEAD, ENDED }
+
+const CAMERA_OFFSET := Vector3(0, 17, 10.5)
+const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
+const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge   F swap weapon\nT speed test\n\nClick to start"
+
+var state := State.TITLE
+var gus: Gus
+var swarm: Swarm
+var mission: Mission
+var causes: CauseDirector
+var kills := 0
+var stress := 0
+
+var _fx := Fx.new()
+var _hud := Hud.new()
+var _camera := Camera3D.new()
+var _sun := DirectionalLight3D.new()
+var _world := Environment.new()
+var _marker := MeshInstance3D.new()
+var _meter := SpeedMeter.new()
+var _shake := 0.0
+var _card_age := 0.0
+var _speed_wait := 0.0
+
+
+func _ready() -> void:
+	var half := float(Db.row("missions", "test_arena")["arena_half_size"])
+	_build_world(half)
+	swarm = Swarm.new(half)
+	gus = Gus.new()
+	gus.swarm = swarm
+	for node: Node in [swarm, _fx, _hud, gus, _camera]:
+		add_child(node)
+	_camera.fov = 45.0
+	swarm.killed.connect(_on_killed)
+	swarm.touched_player.connect(gus.take_damage)
+	gus.died.connect(_on_died)
+	gus.hurt.connect(func() -> void: _shake = 0.35)
+	gus.shot.connect(_on_shot)
+	gus.swung.connect(_on_swung)
+	_reset()
+	_show_card(State.TITLE, TITLE_TEXT)
+
+
+func start() -> void:
+	_reset()
+	state = State.PLAY
+	# Deferred like the line that disables Gus, so the later call always wins.
+	gus.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
+	_hud.hide_card()
+
+
+func set_stress(level: int) -> void:
+	stress = level
+	gus.invincible = level > 0
+	swarm.clear()
+	_meter.reset()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if state != State.PLAY and _card_age > 0.6 and event.is_action_pressed("shoot"):
+		start()
+	elif state == State.PLAY and event.is_action_pressed("speed_test"):
+		set_stress((stress + 1) % STRESS_COUNTS.size())
+
+
+func _physics_process(delta: float) -> void:
+	if state != State.PLAY:
+		return
+	swarm.step(delta, gus.flat())
+	_spawn()
+	causes.tick(delta)
+	if stress == 0:
+		mission.tick(delta, gus.flat())
+
+
+func _process(delta: float) -> void:
+	_card_age += delta
+	_shake = maxf(0.0, _shake - delta * 1.6)
+	var jolt := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * _shake
+	_camera.position = gus.position + CAMERA_OFFSET + jolt
+	_camera.look_at(gus.position + jolt)
+	_meter.add(delta)
+	_hud.refresh(gus, mission, causes.next_in, delta)
+	_place_marker()
+	_speed_wait -= delta
+	if _speed_wait <= 0.0:
+		_speed_wait = 0.5
+		_hud.show_speed("%.0f fps   slowest 1%%: %.0f   zombies: %d   draw calls: %d%s" % [
+			_meter.average(), _meter.low(), swarm.count,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			"\nSPEED TEST %d (T for next)" % STRESS_COUNTS[stress] if stress > 0 else ""])
+
+
+func _reset() -> void:
+	mission = Mission.new("test_arena")
+	mission.finished.connect(_on_finished)
+	causes = CauseDirector.new()
+	causes.announced.connect(_hud.show_banner)
+	causes.started.connect(func(cause: Dictionary) -> void: swarm.cause = cause)
+	kills = 0
+	swarm.cause = {}
+	swarm.clear()
+	_hud.clear_banner()
+	set_stress(0)
+	gus.health = float(Db.table("player")["health"])
+	gus.position = Vector3.ZERO
+	_sun.light_color = Color(1.0, 0.95, 0.88)
+	_world.background_color = Color(0.16, 0.14, 0.26)
+
+
+func _spawn() -> void:
+	var wanted := STRESS_COUNTS[stress] if stress > 0 else mission.wanted_alive()
+	var missing := wanted - swarm.count
+	for n in mini(missing, 6):
+		var at := gus.flat() + Vector2.from_angle(randf() * TAU) * randf_range(17, 22)
+		at = at.clamp(Vector2.ONE * -swarm.half_size, Vector2.ONE * swarm.half_size)
+		# Near a wall the point can be pushed on screen. Skip it and try next tick.
+		if at.distance_to(gus.flat()) > 14.0:
+			swarm.spawn("follower", at)
+
+
+func _on_killed(at: Vector2) -> void:
+	kills += 1
+	_fx.pop(at)
+	if stress == 0 and state == State.PLAY:
+		mission.add_kill()
+
+
+func _on_shot(ends: PackedVector2Array) -> void:
+	_shake = maxf(_shake, 0.16 if ends.size() > 1 else 0.05)
+	for end in ends:
+		_fx.line(gus.flat() + gus.aim * 0.9, end)
+
+
+func _on_swung(hits: int) -> void:
+	if hits == 0:
+		return
+	_shake = 0.4
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(0.06, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func _on_died() -> void:
+	_show_card(State.DEAD, "GUS HAS BEEN REASONED WITH\n\n%d zombies popped\n\nClick to try again" % kills)
+
+
+func _on_finished() -> void:
+	swarm.clear()
+	_sun.light_color = Color(1.0, 0.72, 0.42)
+	_world.background_color = Color(0.98, 0.62, 0.4)
+	var seconds := int(mission.elapsed)
+	_show_card(State.ENDED, "SUNRISE\n\nGus turns the radio off.\n\nTime %d:%02d     Zombies popped %d\n\nClick to play again" % [
+		floori(seconds / 60.0), seconds % 60, kills])
+
+
+func _show_card(new_state: State, text: String) -> void:
+	state = new_state
+	_card_age = 0.0
+	gus.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	_hud.show_card(text)
+
+
+func _place_marker() -> void:
+	var row := mission.objective()
+	_marker.visible = row["kind"] == "hold" and stress == 0
+	if _marker.visible:
+		_marker.position = Vector3(mission.target().x, 0.03, mission.target().y)
+		_marker.scale = Vector3(float(row["radius"]), 1, float(row["radius"]))
+
+
+func _build_world(half: float) -> void:
+	_add_block(Vector3(half * 2 + 4, 1, half * 2 + 4), Vector3(0, -0.5, 0), Color(0.33, 0.36, 0.44))
+	for side: float in [-1.0, 1.0]:
+		_add_block(Vector3(half * 2 + 4, 2, 1), Vector3(0, 1, side * (half + 1.5)), Color(0.55, 0.5, 0.62))
+		_add_block(Vector3(1, 2, half * 2 + 4), Vector3(side * (half + 1.5), 1, 0), Color(0.55, 0.5, 0.62))
+	var ring := CylinderMesh.new()
+	ring.top_radius = 1.0
+	ring.bottom_radius = 1.0
+	ring.height = 0.02
+	ring.material = _paint(Color(1.0, 0.8, 0.2, 0.35))
+	_marker.mesh = ring
+	add_child(_marker)
+	_sun.rotation_degrees = Vector3(-55, 35, 0)
+	add_child(_sun)
+	_world.background_mode = Environment.BG_COLOR
+	_world.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_world.ambient_light_color = Color(0.7, 0.75, 1.0)
+	_world.ambient_light_energy = 0.55
+	var holder := WorldEnvironment.new()
+	holder.environment = _world
+	add_child(holder)
+
+
+func _add_block(size: Vector3, at: Vector3, colour: Color) -> void:
+	var body := StaticBody3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	box.material = _paint(colour)
+	var view := MeshInstance3D.new()
+	view.mesh = box
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(view)
+	body.add_child(collider)
+	body.position = at
+	add_child(body)
+
+
+func _paint(colour: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	if colour.a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return material

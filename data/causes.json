@@ -1,0 +1,13 @@
+{
+  "timing": {"interval": 60, "first_at": 12, "warning": 3},
+  "causes": {
+    "ban_running": {"banner": "BAN RUNNING", "opening": "They power-walk. Line up your shots.", "built": true, "speed": 0.5, "separation": 1.9, "right_turns_only": false},
+    "mandatory_hugs": {"banner": "MANDATORY HUGS", "opening": "Dodge the lunge and they fall over.", "built": false},
+    "end_personal_space": {"banner": "END PERSONAL SPACE", "opening": "They clump up. Swing wide.", "built": true, "speed": 1.1, "separation": 0.3, "right_turns_only": false},
+    "silence_is_violence": {"banner": "SILENCE IS VIOLENCE", "opening": "Screamers stand still.", "built": false},
+    "abolish_left_turns": {"banner": "ABOLISH LEFT TURNS", "opening": "They only turn right. Circle them.", "built": true, "speed": 1.25, "separation": 1.0, "right_turns_only": true},
+    "everyone_is_a_leader": {"banner": "EVERYONE IS A LEADER", "opening": "Crowned zombies drop double loot.", "built": false},
+    "respect_the_queue": {"banner": "RESPECT THE QUEUE", "opening": "Single file. Pierce them.", "built": false},
+    "protest_the_protest": {"banner": "PROTEST THE PROTEST", "opening": "Half of them fight the other half.", "built": false}
+  }
+}

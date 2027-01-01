@@ -1,0 +1,43 @@
+# Tasks
+
+Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone ends with a build Engelbert plays.
+
+## M0 and M1: the fight (January 1 to 5)
+
+- [x] Project, tests, browser export with ZIP checks
+- [x] Gus: move, aim, dodge, heavy swing. Nail Gun and Boomstick with heat
+- [x] Swarm with a speed test at 80, 150 and 300
+- [x] Three causes, one test mission from title to ending
+- [ ] **Engelbert:** speed numbers from your laptop
+- [ ] Propane Launcher and Leaf Blower Flamer
+- [ ] Brain Cells, levels, four Bad Ideas, one fusion
+- [ ] Sounds: shots, hits, siren
+- [ ] **Gate:** in grey boxes, do you want another round?
+
+## M2: Pleasant Acres (January 6 to 11)
+
+- [ ] Walls and a flow field so zombies walk around them
+- [ ] Layout, mascots, checkpoints, 90-second extraction
+- [ ] Petitioner, Hall Monitor, Lawnmower Larry, The Board
+- [ ] Loot packs, three slots, saving, the van screen, Forklift Drop
+- [ ] First real models, following the art direction
+- [ ] **Gate:** two people from outside the jam Discord play it
+
+## M3: missions 2 and 3 (January 12 to 18)
+
+- [ ] The Protester, remaining enemies, causes, Bad Ideas and call-ins
+- [ ] Unlearning University, Professor Tenure, The Occupation
+- [ ] Influencer Hills, The Apology Tour, KingReact
+
+## M4: the end (January 19 to 21)
+
+- [ ] Prologue and The Supervisor
+- [ ] Premium Plaza, Chip Premium III, The New World Odor, ending, credits
+- [ ] **Gate:** start to credits, fast run of 32 minutes or more. No new features after this
+
+## M5: polish and submit (January 22 to 29)
+
+- [ ] Balance, sound mix, options (volume, shake, flashes)
+- [ ] Trailer, 60+ seconds with 35 unedited, captured January 23 to 26
+- [ ] January 27, 1:59 PM: freeze. Full timed playthrough and ZIP check
+- [ ] January 27, evening: submit. A changed ZIP needs a new scan, so the spare day is for reviews only

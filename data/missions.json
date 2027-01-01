@@ -1,0 +1,12 @@
+{
+  "test_arena": {
+    "name": "Test Arena",
+    "arena_half_size": 30,
+    "objectives": [
+      {"kind": "kill", "text": "Clear the mob", "count": 60},
+      {"kind": "hold", "text": "Hold the gold circle", "seconds": 30, "at": [12, -10], "radius": 5},
+      {"kind": "hold", "text": "The van is coming. Hold on!", "seconds": 30, "at": [0, 0], "radius": 7}
+    ],
+    "alive_curve": [[0, 12], [45, 45], [120, 80]]
+  }
+}

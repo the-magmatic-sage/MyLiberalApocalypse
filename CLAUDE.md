@@ -1,0 +1,28 @@
+# My Liberal Apocalypse
+
+Top-down 3D horde looter shooter in Godot 4.7.2 for AI Game Jam 2027. Solo developer: Engelbert. Plays in the browser.
+
+Read this, `docs/ARCHITECTURE.md` and `docs/TASKS.md` first. Open anything else only when the task needs it: `docs/DESIGN.md` for the design, `docs/FLAGS.md` for open conflicts. Use `graphify query "..."` to find code.
+
+## Rules
+
+- **`data/` and `docs/DESIGN.md` are locked.** Flag problems in `docs/FLAGS.md`; change them only when Engelbert approves. Ticking tasks and adding log lines is fine.
+- Jam limits: 30+ minutes with a beginning and ending, one ZIP (ours under 100 MB), no network requests, no links or QR codes in the game or trailer, no copyrighted audio, no real people or lookalikes.
+- Satire may closely parody real causes, and must stay within Twitch's rules.
+- Compatibility renderer only. Check every shader in a real browser build.
+- No local graphics card and no heavy Blender work. Art is made in the cloud.
+- New add-on: check WebGL 2.0 support and licence, log it in `CREDITS_AND_DISCLOSURES.md`, wrap it in a small adapter.
+- Log every AI tool and asset the day it is used. Never rewrite or backdate Git history.
+- Bugs: reproduce, isolate, one theory with evidence, smallest fix, verify.
+- Never say the game is fun or smooth. Only Engelbert can judge that.
+- End build and audit replies with: What Works, 2-Minute Test Plan, Device Numbers Needed, Biggest Problem Right Now.
+
+## Commands
+
+```
+tools/setup_godot.sh          install Godot and the web template (Linux)
+tools/test.sh [test_rules]    all tests, or one file
+tools/build.sh                browser ZIP, checked against the limits
+tools/serve.sh                play it at http://localhost:8000
+python3 tools/map_code.py     refresh the Graphify map after adding files
+```
