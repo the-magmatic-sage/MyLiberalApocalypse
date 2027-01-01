@@ -89,8 +89,8 @@ func _watch_state() -> void:
 		Main.State.PLAY:
 			if _state == Main.State.CHOICE:
 				Sfx.play("card_pick")
-			elif _state != Main.State.PLAY:
-				Sfx.play("hero_pick")
+			elif _state in [Main.State.TITLE, Main.State.ROSTER, Main.State.DEAD, Main.State.ENDED]:
+				Sfx.play("hero_pick")  # A new run, not a return from a pause
 	_state = now
 
 
