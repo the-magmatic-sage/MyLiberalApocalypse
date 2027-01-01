@@ -29,12 +29,13 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 - [ ] The Protester, remaining enemies, causes, Bad Ideas and call-ins
 - [ ] Unlearning University, Professor Tenure (boards first, then mind control), The Occupation
-- [ ] Influencer Hills, The Apology Tour, Industry Plant Streamer (phase 3 first, then 1, then 2)
+- [ ] Influencer Hills, Industry Plant Streamer (phase 3 first, then 1, then 2)
 
 ## M4: the end (January 19 to 21)
 
 - [ ] Prologue and The Supervisor, four story cards, radio bulletins
 - [ ] Premium Plaza, Chip Premium III (both bodies), The New World Odor, ending, credits
+- [ ] Only if everything above is done: Overtime, The Merger, Chad Premium
 - [ ] **Gate:** start to credits, fast run of 32 minutes or more. No new features after this
 
 ## M5: polish and submit (January 22 to 29)
