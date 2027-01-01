@@ -45,6 +45,7 @@ func _ready() -> void:
 		add_child(node)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
+	swarm.popped.connect(_fx.pop)
 	swarm.touched_player.connect(player.take_damage)
 	citizens.saved.connect(_on_citizen_saved)
 	citizens.bitten.connect(func(at: Vector2) -> void: _fx.number(at, "ACTUALLY...", CitizenMarkers.VIOLET))
@@ -162,7 +163,6 @@ func _spawn() -> void:
 
 func _on_killed(at: Vector2) -> void:
 	kills += 1
-	_fx.pop(at)
 	if stress == 0 and state == State.PLAY:
 		cells.drop(at)
 		mission.add_kill()

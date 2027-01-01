@@ -35,6 +35,7 @@ var slots: Array[Citizen] = []
 var _stats: Dictionary = Db.table("citizens")
 var _swarm: Swarm
 var _view: SwarmView
+var _motion: CrowdMotion
 var _wait := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -42,6 +43,7 @@ var _rng := RandomNumberGenerator.new()
 func _init(swarm: Swarm) -> void:
 	_swarm = swarm
 	slots.resize(int(_stats["most"]))
+	_motion = CrowdMotion.new(slots.size())
 	clear()
 
 
@@ -72,6 +74,7 @@ func add(at: Vector2) -> Citizen:
 	citizen.look = _rng.randf()
 	citizen.phase = _rng.randf()
 	slots[slot] = citizen
+	_motion.reset(slot)
 	return citizen
 
 
@@ -99,7 +102,7 @@ func step(delta: float, hero: Vector2) -> void:
 					slots[i] = null
 		_move(citizen, delta)
 	_share_prey()
-	_draw()
+	_draw(delta)
 
 
 func _step_free(citizen: Citizen, delta: float, hero: Vector2) -> void:
@@ -150,7 +153,7 @@ func _move(citizen: Citizen, delta: float) -> void:
 		citizen.clip = CrowdLook.Clip.ATTACK  # The fourth clip is cowering in the citizens' pictures.
 	else:
 		citizen.clip = CrowdLook.Clip.IDLE
-	citizen.phase = fposmod(citizen.phase + CrowdLook.turns(citizen.clip, pace) * delta, 1.0)
+	citizen.phase = fposmod(citizen.phase + CrowdLook.turns(citizen.clip, pace) / _motion.warp[slots.find(citizen)] * delta, 1.0)
 
 
 ## A group arrives out of sight, at the spot with the fewest zombies out of eight.
@@ -190,7 +193,7 @@ func _share_prey() -> void:
 	_swarm.hunt_radius = float(_stats["hunt_radius"])
 
 
-func _draw() -> void:
+func _draw(delta := 0.0) -> void:
 	if _view == null:
 		return
 	var at := PackedVector2Array()
@@ -199,13 +202,15 @@ func _draw() -> void:
 	var phase := PackedFloat32Array()
 	var clip := PackedInt32Array()
 	var looks := PackedFloat32Array()
+	var moving := PackedVector2Array()
 	for citizen in slots:
-		if citizen == null:
-			continue
-		at.append(citizen.at)
-		facing.append(citizen.facing)
-		flash.append(0.5 + 0.5 * sin(citizen.left * 25.0) if citizen.mood == Mood.TURNING else 0.0)
-		phase.append(citizen.phase)
-		clip.append(citizen.clip)
-		looks.append(citizen.look)
-	_view.show_rows(at.size(), at, facing, flash, phase, clip, looks)
+		# An empty slot is drawn out of sight, so every citizen keeps one row of _motion.
+		at.append(citizen.at if citizen else Vector2(9999, 9999))
+		facing.append(citizen.facing if citizen else Vector2.DOWN)
+		flash.append(0.5 + 0.5 * sin(citizen.left * 25.0) if citizen and citizen.mood == Mood.TURNING else 0.0)
+		phase.append(citizen.phase if citizen else 0.0)
+		clip.append(citizen.clip if citizen else CrowdLook.Clip.IDLE)
+		looks.append(citizen.look if citizen else 0.0)
+		moving.append(citizen.moving if citizen else Vector2.ZERO)
+	_motion.step(delta, slots.size(), moving, clip, phase)
+	_view.show_rows(at.size(), at, facing, flash, phase, clip, looks, _motion)
