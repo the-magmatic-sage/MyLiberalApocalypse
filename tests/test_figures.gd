@@ -1,7 +1,8 @@
 extends RefCounted
 ## Skeletons and full-body IK.
 
-const RIGS: Array[String] = ["res://assets/models/chad.glb", "res://tools/rigs/zombie_rig.glb"]
+const RIGS: Array[String] = ["res://assets/models/chad.glb", "res://tools/rigs/zombie_rig.glb",
+	"res://tools/rigs/citizen_man.glb", "res://tools/rigs/citizen_woman.glb"]
 
 
 func test_every_rig_solves_full_body_ik(t: Node) -> void:

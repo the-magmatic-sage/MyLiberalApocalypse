@@ -127,7 +127,11 @@ func test_crowd_moves(t: Node) -> void:
 
 
 func test_crowd_art_fits_together(t: Node) -> void:
-	var mesh := CrowdLook.mesh()
+	for mesh: Mesh in [CrowdLook.mesh(), CrowdLook.citizen_mesh()]:
+		_check_art(t, mesh)
+
+
+func _check_art(t: Node, mesh: Mesh) -> void:
 	var material := mesh.surface_get_material(0) as ShaderMaterial
 	var points: int = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
 	var body := CrowdLook.CLIPS[-1].x + CrowdLook.CLIPS[-1].y

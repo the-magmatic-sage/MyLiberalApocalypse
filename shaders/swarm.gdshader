@@ -12,6 +12,8 @@ uniform vec2 clips[4];
 uniform vec3 shirts[8] : source_color;
 uniform vec3 trousers[4] : source_color;
 uniform vec3 hairs[6] : source_color;
+// White for zombies, whose skin colour is in the picture. Citizens get human tones.
+uniform vec3 skins[4] : source_color;
 uniform vec3 eye_glow : source_color = vec3(0.4, 1.0, 1.0);
 uniform float sign_share = 0.12;
 uniform float women_share = 0.5;
@@ -65,7 +67,9 @@ void vertex() {
 	stripe = vec3(0.0);
 	int choice = int(pick(seed, 1.0) * 4.0);
 	int head = woman ? WOMENS_HEADS[choice] : MENS_HEADS[choice];
-	if (kind == SHIRT) {
+	if (kind == 0) {
+		dye = skins[int(pick(seed, 11.0) * 4.0)];
+	} else if (kind == SHIRT) {
 		dye = shirts[int(pick(seed, 2.0) * 8.0)];
 		if (pick(seed, 3.0) > 0.6) {
 			stripe = shirts[int(pick(seed, 4.0) * 8.0)];

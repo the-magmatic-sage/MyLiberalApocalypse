@@ -3,7 +3,8 @@ extends Node3D
 ## Drag a ball to move a hand or foot. Drag the grey space to turn the figure.
 ## Tab: next figure. Space: play its next clip. R: rest pose. S: save the pose to user://poses/.
 
-const FIGURES: Array[String] = ["res://assets/models/chad.glb", "res://tools/rigs/zombie_rig.glb"]
+const FIGURES: Array[String] = ["res://assets/models/chad.glb", "res://tools/rigs/zombie_rig.glb",
+	"res://tools/rigs/citizen_man.glb", "res://tools/rigs/citizen_woman.glb"]
 const GRAB := 40.0
 
 var _which := 0

@@ -17,6 +17,33 @@ const HAIRS: Array[Color] = [
 	Color("8a4630"), Color("6c48b0"), Color("e06fae"), Color("332c2e"), Color("3fb3a8"), Color("b08a5a")]
 
 
+## People who are not infected yet: human skin, natural hair, pale clean clothes, no signs.
+const CITIZEN_SKINS: Array[Color] = [Color("e3ad8c"), Color("c98f69"), Color("9a6545"), Color("6b4430")]
+const CITIZEN_HAIRS: Array[Color] = [
+	Color("2b1d16"), Color("5a3a24"), Color("8f6a3c"), Color("1c1a1c"), Color("7c3f22"), Color("9b9690")]
+const CITIZEN_SHIRTS: Array[Color] = [
+	Color("f7f3e6"), Color("a9d4f2"), Color("ffffff"), Color("f4cfd6"),
+	Color("cfe8d8"), Color("dfe6ee"), Color("8fc1ea"), Color("f1e7cf")]
+const CITIZEN_TROUSERS: Array[Color] = [Color("5f86b8"), Color("d9cfb8"), Color("8a93a3"), Color("b9a68a")]
+
+
+## The same bodies as the crowd, healthy. Their clips are stand, walk, panic run and cower.
+static func citizen_mesh() -> Mesh:
+	var figure: ArrayMesh = mesh().duplicate()
+	var material: ShaderMaterial = figure.surface_get_material(0).duplicate()
+	material.set_shader_parameter("positions", load(MODELS + "citizen_positions.res"))
+	material.set_shader_parameter("normals", load(MODELS + "citizen_normals.res"))
+	material.set_shader_parameter("colour_map", load(MODELS + "citizen_colour.png"))
+	material.set_shader_parameter("skins", PackedColorArray(CITIZEN_SKINS))
+	material.set_shader_parameter("hairs", PackedColorArray(CITIZEN_HAIRS))
+	material.set_shader_parameter("shirts", PackedColorArray(CITIZEN_SHIRTS))
+	material.set_shader_parameter("trousers", PackedColorArray(CITIZEN_TROUSERS))
+	material.set_shader_parameter("sign_share", 0.0)
+	material.set_shader_parameter("eye_glow", Color.BLACK)
+	figure.surface_set_material(0, material)
+	return figure
+
+
 static func mesh() -> Mesh:
 	var figure: ArrayMesh = load(MODELS + "crowd.res")
 	var material := ShaderMaterial.new()
@@ -26,6 +53,7 @@ static func mesh() -> Mesh:
 	material.set_shader_parameter("colour_map", load(MODELS + "crowd_colour.png"))
 	material.set_shader_parameter("slogans", load(MODELS + "slogans.png"))
 	material.set_shader_parameter("clips", PackedVector2Array(CLIPS))
+	material.set_shader_parameter("skins", PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]))
 	material.set_shader_parameter("body_frames", BODY_FRAMES)
 	material.set_shader_parameter("shirts", PackedColorArray(SHIRTS))
 	material.set_shader_parameter("trousers", PackedColorArray(TROUSERS))

@@ -152,6 +152,7 @@ def only(name):
     return of
 
 
+clean = False  # the second time round, everything is painted without rot or dirt, for the citizens
 parts = []  # id, vertices, faces, weights, colour function
 
 
@@ -174,6 +175,9 @@ def skin_colour(faces):
         green = tone[:, None] * np.array([0.63, 0.68, 0.52])
         # The original has a dark upper lip that reads as a moustache from above.
         lip = np.clip(1 - np.hypot(p[:, 0] / 0.06, (p[:, 1] - 1.815) / 0.024), 0, 1) * (p[:, 2] > 0.03)
+        if clean:
+            calm = np.clip(0.62 + light * 0.9, 0, 1.0) * (0.72 + 0.28 * cavity)
+            return np.array([0.98, 0.95, 0.92]) * (calm * (1 - lip) + 0.85 * lip)[:, None]
         lip = np.clip(lip * 3, 0, 1)[:, None]
         green = green * (1 - lip) + np.array([0.56, 0.61, 0.46]) * lip
         return green * (1 - red) + np.array([0.42, 0.13, 0.13]) * red * (0.5 + light[:, None] * 3)
@@ -199,7 +203,7 @@ for s in "LR":
 # ---- clothes: loose shells over the body, in grey so the shader can dye them
 def cloth(p, strength, seed):
     wrinkle = np.sin(p[:, 1] * 46 + 10 * noise(p.astype(np.float32), 6, seed) + p[:, 0] * 14)
-    dirt = np.clip(fbm(p.astype(np.float32), 6, seed + 3) - 0.52, 0, 1) * 1.6
+    dirt = np.clip(fbm(p.astype(np.float32), 6, seed + 3) - 0.52, 0, 1) * (0 if clean else 1.6)
     return (0.86 + strength * wrinkle - dirt * 0.5 + 0.1 * (noise(p.astype(np.float32), 70, seed) - 0.5))
 
 
@@ -310,16 +314,24 @@ for t in f:
     bary = np.stack([w0, w1, 1 - w0 - w1], 1)[inside]
     place[Y[inside], X[inside]] = bary @ v[t]
     owner[Y[inside], X[inside]] = own[t[0]]
-paint = np.zeros((T, T, 3))
-for i, part in enumerate(parts):
-    m = owner == i
-    if m.any():
-        paint[m] = part[4](place[m])
-# Contact shadow: how buried each point is among the others.
-low = place[owner >= 0]
-paint[owner >= 0] *= (0.82 + 0.18 * np.clip((low[:, 1] - 0.05) / 0.5, 0, 1))[:, None]
 near = ndimage.distance_transform_edt(owner < 0, return_distances=False, return_indices=True)
-paint = paint[near[0], near[1]]
+
+
+def paint_all():
+    paint = np.zeros((T, T, 3))
+    for i, part in enumerate(parts):
+        m = owner == i
+        if m.any():
+            paint[m] = part[4](place[m])
+    # Contact shadow: darker towards the feet.
+    paint[owner >= 0] *= (0.82 + 0.18 * np.clip((place[owner >= 0][:, 1] - 0.05) / 0.5, 0, 1))[:, None]
+    return paint[near[0], near[1]]
+
+
+paint = paint_all()
+clean = True
+clean_paint = paint_all()
+clean = False
 OUT.mkdir(parents=True, exist_ok=True)
 TMP.mkdir(parents=True, exist_ok=True)
 Image.fromarray((np.clip(paint, 0, 1) * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(OUT / "crowd_colour.png", optimize=True)
@@ -426,42 +438,12 @@ rows, rows_n = np.array(rows), np.array(rows_n)
 (TMP / "normals.bin").write_bytes(((rows_n * 0.5 + 0.5) * 255).round().astype(np.uint8).tobytes())
 json.dump({"points": len(v), "rows": len(rows), "clips": clips, "v": rows[0].ravel().round(5).tolist(), "n": rows_n[0].ravel().round(4).tolist(),
            "uv": uv.ravel().round(6).tolist(), "kind": kinds.tolist(), "height": v[:, 1].round(4).tolist(), "f": f[:, ::-1].ravel().tolist()}, open(TMP / "crowd.json", "w"))
-np.savez(TMP / "crowd.npz", v=v, n=n, uv=uv, f=f, w=w, kinds=kinds)
+np.savez(TMP / "crowd.npz", clean=clean_paint.astype(np.float32), texel_kind=np.array([p[0] for p in parts] + [-1])[owner[near[0], near[1]]], woman=woman(), v=v, n=n, uv=uv, f=f, w=w, kinds=kinds)
 print(f"{len(f)} triangles, {len(v)} points, {len(rows)} frames", {k: int((kinds[f[:, 0]] == k).sum()) for k in range(12)}, clips)
 
 # ---- the same zombie with its skeleton, for posing with IK and for new clips
-import glb  # noqa: E402
-SAME = {"Pelvis": "Hips", "Spine1": "Spine", "Spine2": "Chest", "Neck": "Neck", "HeadJaw": "Jaw", "ArmCollarbone": "Shoulder", "ArmUpperarm": "UpperArm", "ArmForearm": "LowerArm",
-        "ArmPalm": "Hand", "LegThigh": "UpperLeg", "LegCalf": "LowerLeg", "LegFoot": "Foot", "RThigh": "RightUpperLeg", "RCalf": "RightLowerLeg", "RFoot": "RightFoot", "RDigit11": "RightToes", "LegDigit11": "Toes"}
-
-
-def humanoid(name):
-    short = name.replace("Base Human", "").rsplit("_", 1)[0]
-    if short in SAME:
-        return SAME[short]
-    for s, side in (("L", "Left"), ("R", "Right")):
-        if short.startswith(s) and short[1:] in SAME:
-            return side + SAME[short[1:]]
-    return short.strip("_") or "Root"
-
-
-names = [humanoid(x) for x in base.names]
-order = {node: i for i, node in enumerate(base.joints)}
-parents = [order.get(base.parent.get(node), -1) for node in base.joints]
-show = ~np.isin(kinds, [BEANIE, BUN, LONG, HAT, SIGN, STICK])
-keep = show[f].all(1)
-used, packed = np.unique(f[keep], return_inverse=True)
-dyes = {SHIRT: (0.18, 0.65, 0.61), TROUSERS: (0.24, 0.33, 0.5), HAIR: (0.42, 0.28, 0.69)}
-dyed = paint.copy()
-kind_of = np.array([p[0] for p in parts] + [-1])[owner[near[0], near[1]]]
-for kind, dye in dyes.items():
-    dyed[kind_of == kind] *= dye
-clips = {}
-for name, title in (("Idle", "Idle"), ("Walk_InPlace", "Walk"), ("Run_InPlace", "Run"), ("Attack", "Attack"), ("FallingBack", "FallBack"), ("FallingForward", "FallForward")):
-    seconds = base.length(name)
-    steps = int(seconds * 20) + 1
-    clips[title] = (seconds, [base.pose(name, seconds * k / (steps - 1)) for k in range(steps)])
-glb.write(HERE.parent / "rigs/zombie_rig.glb", v[used], n[used], uv[used], packed.reshape(-1, 3), w[used], names, parents, rest,
-          Image.fromarray((np.clip(dyed, 0, 1) * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS), None, clips,
-          'Changed from "Zombie" by pxltiger, https://sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf, CC BY 4.0')
-print("zombie_rig.glb", names)
+import rigged  # noqa: E402
+clips = {title: [base.length(name), lambda u, name=name: base.pose(name, base.length(name) * u)] for name, title in (
+    ("Idle", "Idle"), ("Walk_InPlace", "Walk"), ("Run_InPlace", "Run"), ("Attack", "Attack"), ("FallingBack", "FallBack"), ("FallingForward", "FallForward"))}
+rigged.write("zombie_rig.glb", base, v, n, uv, f, w, kinds, paint, TMP,
+             {SHIRT: (0.18, 0.65, 0.61), TROUSERS: (0.24, 0.33, 0.5), HAIR: (0.42, 0.28, 0.69)}, HAIR, clips)

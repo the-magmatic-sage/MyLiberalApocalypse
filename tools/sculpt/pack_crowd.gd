@@ -1,5 +1,5 @@
 extends SceneTree
-## Packs what make_crowd.py wrote into Godot resources.
+## Packs what make_crowd.py and make_citizens.py wrote into Godot resources.
 const FROM := "res://builds/crowd/"
 const TO := "res://assets/models/"
 
@@ -10,6 +10,8 @@ func _initialize() -> void:
 	var rows := int(data["rows"])
 	_save_picture("positions.bin", points, rows, Image.FORMAT_RGBAH, "crowd_positions.res")
 	_save_picture("normals.bin", points, rows, Image.FORMAT_RGB8, "crowd_normals.res")
+	_save_picture("citizen_positions.bin", points, rows, Image.FORMAT_RGBAH, "citizen_positions.res")
+	_save_picture("citizen_normals.bin", points, rows, Image.FORMAT_RGB8, "citizen_normals.res")
 	var place := PackedVector3Array()
 	var normal := PackedVector3Array()
 	var uv := PackedVector2Array()
