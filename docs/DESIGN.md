@@ -4,7 +4,7 @@ Source: Engelbert's design, posted in the project chat on January 1, 2027, with 
 
 ## 1. Pitch
 
-In 2040 a secret society of global elites released Mad Cause Disease to build a New World Order. They hit the liberals first, and every bite makes another mindless liberal zombie that obeys whatever cause it is told to. The elites cannot agree on one, so the cause changes every minute.
+In 2040 a secret society of global elites released Mad Cause Disease to build a New World Order. They tested it on the Free Thinkers, proud independent minds who always arrive at the approved opinion. Every bite makes another one, and the horde obeys whatever cause it is told to. The elites cannot agree on one, so the cause changes every minute.
 
 It is 2045. You are Gus, a 150 IQ giga chad who drives a forklift by choice. Sheer will and Stoicism make him immune: the disease starts an argument in his head and loses. Drive a stolen camper van across the city, mow down the mob, collect absurd loot and cancel the apocalypse. Full story: `docs/LORE.md`.
 
@@ -198,3 +198,4 @@ After the credits, if time allows, unlock Overtime: same missions, more zombies,
 | 2027-01-01 | KingReact is replaced by the Industry Plant Streamer, a three-phase boss with an all-invented cast: four mini-bosses, a cyborg dog, and a buff bearded man with a tiny head. The shock collar, goblin mask and bathrobe are gone. Mission 3 is one minute longer | Engelbert asked for the boss and title; details proposed by Claude |
 | 2027-01-01 | New story: global elites released the disease in 2040, it spreads by bite, and Gus is immune through will and Stoicism. New common enemy, the Screecher. Professor Tenure mind-controls students. Chip Premium III starts human and mutates into a lizard zombie. The New World Odor is now the elites, not a crashed alien | Engelbert asked for these; details proposed by Claude |
 | 2027-01-01 | Gus is a 150 IQ giga chad, not a man with one braincell. He keeps the forklift, the Stoicism and the immunity. His numbers do not change | Engelbert |
+| 2027-01-01 | The story no longer says the elites targeted liberals. The first victims, and the horde, are called Free Thinkers. "Liberal" stays in the title only | Engelbert asked for innuendo instead; the name is proposed by Claude |

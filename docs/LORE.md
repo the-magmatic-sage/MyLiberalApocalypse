@@ -8,9 +8,20 @@ Source: Engelbert's lore idea, January 1, 2027. Names, jokes and the joining log
 
 1. **2040.** The richest and worst people alive form the **Steering Committee**, a secret society with an eye-in-a-pyramid logo and terrible minutes. They want a New World Order: one planet, no arguing, everyone obeys.
 2. They make **Mad Cause Disease**, a brain disease in the spirit of mad cow. It switches off every thought except the cause you are told to care about.
-3. They test it on **liberals first**, hidden in free oat milk. Not because liberals deserve it, but because they already turn up, care loudly and bring their own signs. The Committee stole that and left only the shouting. Everyone else was scheduled for phase two, which is still awaiting approval.
-4. It spreads by **bite**. Anyone who is not immune turns into a hyper, mindless liberal zombie, whatever they believed that morning. Plumbers, bikers and one very surprised senator are in the horde.
+3. They test it on the **Free Thinkers** first, hidden in free oat milk. Free Thinkers are proud, independent minds who do their own research and always arrive at the officially approved opinion, all at the same time. They already turn up, care loudly and bring their own signs. The Committee could not design a better test group. Everyone else was scheduled for phase two, which is still awaiting approval.
+4. It spreads by **bite**. Anyone who is not immune turns into a hyper, mindless Free Thinker, whatever they believed that morning. Plumbers, bikers and one very surprised senator are in the horde.
 5. **2045.** The cities are gone. Gus is still clocking in.
+
+### Calling them Free Thinkers
+
+The horde's official name is **Free Thinkers**. The game never explains the joke. It just lets a thousand of them say the same thing at once.
+
+- Banner: "ATTENTION FREE THINKERS. YOUR NEW OPINION IS READY."
+- Horde: "I THINK FOR MYSELF!" answered by everyone: "WE THINK FOR MYSELF!"
+- Radio: "Officials remind all Free Thinkers that independent thought begins at nine."
+- Oat milk carton: "For people who question everything we tell them to."
+
+"Liberal" appears only in the game's title. Do not use it, or any real party or politician, in dialogue, signs, the store page or the trailer script.
 
 ## Why the cause keeps changing
 
@@ -64,7 +75,7 @@ The ending matters: the zombies were people, and Gus gave them their own opinion
 
 ## Keep it satire
 
-- **The Committee did it.** Infected people are victims of the villains. Never say or imply that liberals deserved it, or that killing them is good because of their views.
+- **The Committee did it.** Infected people are victims of the villains. Never say or imply that they deserved it, or that killing them is good because of their views.
 - **Mock the slogan, the bandwagon and the boss.** Never ethnicity, nationality, religion, sex, sexuality, disability or a real illness.
 - **The Committee is not a real group.** Invented monsters only. No real people, families, companies or organizations.
 - **Do not use the word "Cabal" or "globalist" in the game or trailer.** Both are common code words in antisemitic conspiracy theories. "Steering Committee", "New World Odor" and the eye-in-a-pyramid carry the same joke.

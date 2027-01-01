@@ -11,3 +11,4 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert changed the satire rule: causes may closely parody real ones.
 - Engelbert set the story and asked for a Screecher, a mind-controlling professor, a tycoon who becomes a lizard zombie, and the elites as final boss. Written up with Claude in `LORE.md` and `DESIGN.md`.
 - Engelbert changed Gus from one braincell to a 150 IQ giga chad.
+- Engelbert asked for innuendo instead of naming liberals as the target. The horde is now called Free Thinkers.
