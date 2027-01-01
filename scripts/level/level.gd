@@ -14,6 +14,7 @@ const ROOFS := {"cream": Color("8f5a48"), "sand": Color("5f8a8c"), "rose": Color
 ## Height of the shadow of things that can break.
 const BREAKABLE := 1.1
 const CARS := {"teal": Color("3d8f92"), "cream": Color("e4dcc4"), "plum": Color("7a4a78")}
+const DRIVES := ["pickup", "suv", "hatchback", "sedan", "minivan", "hatchback"]  # what is parked, in the order of the map's cars
 const HEDGE := Color("47703a", 0.5)  # 0.5 is Mason.LEAF
 const GLOW := Color("ffc46a")
 ## How far over white lamps and windows shine. Everything over white blooms.
@@ -71,8 +72,6 @@ func _ready() -> void:
 		_tree(Vector2(row[0], row[1]))
 	for row: Array in map["cacti"]:
 		_prickly_pear(Vector2(row[0], row[1]))
-	for row: Array in map["cars"]:
-		_car(Vector2(row[0], row[1]), CARS[row[2]])
 	for row: Array in map["houses"]:
 		_garden(row)
 	_street()
@@ -80,7 +79,7 @@ func _ready() -> void:
 	_tower(Vector2(map["tower"][0], map["tower"][1]))
 	for row: Array in map["signs"]:
 		_sign(Vector2(row[0], row[1]), row[2])
-	_clutter(Clutter.PLACES.get(id, []))
+	_clutter(Clutter.PLACES.get(id, []) + _parked(map["cars"]))
 	add_child(_stone.finish())
 	add_child(_light.finish(true, LIT))
 	terrain.seal()
@@ -162,12 +161,12 @@ func _clutter(rows: Array) -> void:
 		var at := Vector2(row[1], row[2])
 		var turn := deg_to_rad(row[3])
 		var low: float = row[4] if row.size() > 4 else 0.0
-		props.add(name_, Vector3(at.x, low, at.y), turn)
+		props.add(name_, Vector3(at.x, low, at.y), turn, row[5] if row.size() > 5 else Color.TRANSPARENT)
 		if low > 0.0:
 			continue
 		if Props.SOLID.has(name_):
 			var size: Vector3 = Props.SOLID[name_]
-			_nav.block(Props.area(name_, at, turn), Nav.Kind.LOW)
+			_nav.block(Props.area(name_, at, turn), Nav.Kind.TALL if name_ in Props.WALLS else Nav.Kind.LOW)
 			var body := _body(Rect2(-size.x, -size.y, size.x * 2.0, size.y * 2.0), size.z)
 			body.position += Vector3(at.x, 0, at.y)
 			body.rotation.y = turn
@@ -182,6 +181,15 @@ func _clutter(rows: Array) -> void:
 			terrain.light(at, 2.6, 0.5)
 	for view in props.finish():
 		add_child(view)
+
+
+## The cars in the drives, nose to the road or to the house.
+func _parked(cars: Array) -> Array:
+	var rows := []
+	for i in cars.size():
+		var car: Array = cars[i]
+		rows.append([DRIVES[i % DRIVES.size()], car[0], car[1], 90.0 if (car[0] < 0) == (i % 3 > 0) else -90.0, 0.0, CARS[car[2]]])
+	return rows
 
 
 func _slab(area: Rect2, bottom: float, height: float, colour: Color) -> void:
@@ -415,18 +423,6 @@ func _prickly_pear(at: Vector2) -> void:
 	terrain.shade_round(at, 0.5, 1.7)
 	for fruit: Array in [[0.55, 1.6], [-0.5, 1.68], [0.05, 1.92]]:
 		_stone.ball(base + Vector3(fruit[0], fruit[1], 0.05), Vector3.ONE * 0.13, Color("c2447a"), 6, 4)
-
-
-func _car(at: Vector2, colour: Color) -> void:
-	_stand(Rect2(at - Vector2(2.5, 1.2), Vector2(5, 2.4)), 1.4, Nav.Kind.LOW)
-	var base := Vector3(at.x, 0, at.y)
-	_shadow(Rect2(at - Vector2(2.25, 0.95), Vector2(4.5, 1.9)), 1.2)
-	_stone.box(base + Vector3(0, 0.4, 0), Vector3(4.5, 0.65, 1.9), colour)
-	_stone.box(base + Vector3(-0.3, 1.05, 0), Vector3(2.4, 0.6, 1.6), Color("2b3140"))
-	_stone.box(base + Vector3(-0.3, 1.6, 0), Vector3(2.1, 0.08, 1.5), colour)
-	for x: float in [-1.5, 1.5]:
-		for z: float in [-0.9, 0.9]:
-			_stone.box(base + Vector3(x, 0, z), Vector3(0.75, 0.7, 0.3), Color("22222a"))
 
 
 func _pond(at: Vector2, radius: float) -> void:

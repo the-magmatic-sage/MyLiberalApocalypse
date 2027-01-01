@@ -5,9 +5,9 @@ extends RefCounted
 func test_every_placed_prop_exists(t: Node) -> void:
 	for place: String in Clutter.PLACES:
 		for row: Array in Clutter.PLACES[place]:
-			t.check(Props.mesh(row[0]) != null, "%s is not in props.glb" % row[0])
+			t.check(Props.mesh(row[0]) != null, "there is no model of %s" % row[0])
 	for id: String in Props.SOLID.keys() + Props.LOOSE.keys():
-		t.check(Props.mesh(id) != null, "%s is not in props.glb" % id)
+		t.check(Props.mesh(id) != null, "there is no model of %s" % id)
 
 
 func test_props_stand_on_the_ground_and_stay_light(t: Node) -> void:
@@ -15,6 +15,23 @@ func test_props_stand_on_the_ground_and_stay_light(t: Node) -> void:
 		var mesh := Props.mesh(id)
 		t.check(absf(mesh.get_aabb().position.y) < 0.03, "%s should stand on 0, not %.2f" % [id, mesh.get_aabb().position.y])
 		t.check(mesh.get_faces().size() / 3 <= 700, "%s has too many triangles" % id)
+
+
+func test_vehicles_stand_on_their_wheels_and_stay_light(t: Node) -> void:
+	for id: String in Props.PAINTED.keys() + Props.WALLS + ["wreck", "tow_truck", "dump_truck", "mixer", "excavator", "forklift", "police", "taxi", "camper"]:
+		var mesh := Props.mesh(id)
+		var box := mesh.get_aabb()
+		t.check(absf(box.position.y) < 0.06, "%s should stand on 0, not %.2f" % [id, box.position.y])
+		t.check(mesh.get_faces().size() / 3 <= 1500, "%s has too many triangles" % id)
+		if Props.SOLID.has(id) and id != "excavator":  # its arm reaches over what it blocks
+			var size: Vector3 = Props.SOLID[id]
+			t.check(absf(box.size.z * 0.5 - size.y) < 0.45, "%s blocks %.1f m but is %.1f m long" % [id, size.y * 2.0, box.size.z])
+
+
+func test_a_car_takes_the_colour_it_is_given(t: Node) -> void:
+	var colours: PackedColorArray = Props.painted("sedan", Color.RED).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	t.check(colours.has(Color.RED), "the body should be red")
+	t.check(colours.has(Color.WHITE), "the wheels and lamps should keep their own colour")
 
 
 func test_solid_props_keep_out_of_the_mission(t: Node) -> void:

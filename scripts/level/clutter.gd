@@ -1,5 +1,6 @@
 class_name Clutter
-## Where the props of each place stand: [prop, x, z, degrees, height off the ground].
+## Where the props of each place stand: [prop, x, z, degrees, height off the ground, colour].
+## 0 degrees faces the camera (south), 90 faces east. Vehicles wait at the side of a road and leave a lane open.
 ## Nothing solid goes inside a boss arena, on the last stand or next to a mascot. tests/test_props.gd checks it.
 
 const PLACES := {
@@ -34,5 +35,15 @@ const PLACES := {
 		# Behind the houses, by the grills.
 		["gas_bottle", -46.1, -27.4, 0], ["gas_bottle", 46.1, -27.4, 30], ["gas_bottle", -46.1, 6.6, 0], ["gas_bottle", 46.2, 7.6, 30], ["gas_bottle", 46.1, 40.6, -20],
 		["bottles", -43.0, -26.0, 0], ["bottles", 43.2, 8.6, 50], ["bottles", 43.0, 42.6, 0], ["logs", -52.0, 4.0, 90], ["keg", 51.6, -33.0, 0], ["blocks", 51.6, 32.0, 80],
+		# What is left on the road. The garbage truck came for the bulk waste and never finished.
+		["garbage_truck", -28.5, -4.0, 0], ["bin_bag", -28.0, -8.9, 20], ["bin_bag", -29.0, -9.3, 110], ["tow_truck", -28.5, 20.6, 0],
+		["mail_van", 28.7, 3.4, 0], ["wreck", 28.5, -16.2, 172], ["dump_truck", 28.5, 20.8, 180], ["taxi", 20.2, 28.5, -92],
+		["police", 5.6, -28.6, 86], ["ambulance", -20.2, -28.4, 90],
+		# The pond was due to be replaced by a car park.
+		["excavator", 17.6, -12.2, -90], ["rubble", 12.6, -12.6, 0], ["rubble", 13.4, -14.4, 80], ["forklift", 20.6, -7.4, 200],
+		["cone", 13.2, -9.6, 0], ["cone", 16.4, -9.0, 50], ["cone", 15.8, -15.8, 20], ["blocks", 21.3, -14.6, 90],
+		# Two wheels.
+		["motorbike", 35.4, 7.2, 96], ["motorbike", -35.2, 46.4, -84, 0.0, Color("e0902f")], ["bicycle", -31.3, -3.6, 8], ["bicycle", 31.3, -3.4, 176, 0.0, Color("c9b48a")],
+		["bicycle", -12.4, 23.5, 92, 0.0, Color("7a4a78")], ["scooter", -21.8, 31.2, 20], ["scooter", -21.0, 31.1, 14, 0.0, Color("7a4a78")], ["scooter", -20.1, 31.3, 30], ["hoverboard", 31.2, 6.4, 70],
 	],
 }

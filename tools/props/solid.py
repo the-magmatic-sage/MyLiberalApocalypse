@@ -62,7 +62,7 @@ class Part:
         self.rough, self.glow = look.get("rough", .8), look.get("glow", 0.)
         self.pat, self.bump = look.get("pat"), look.get("bump")
         self.wear, self.under = look.get("wear", .5), rgb(look.get("under", "d8cdb4"))
-        self.detail = look.get("detail", 1.)
+        self.tint = look.get("tint", False)  # takes the colour each car is given in the game
 
 
 def box(at, size, colour, turn=(0, 0, 0), bevel=0., open_bottom=False, **look):

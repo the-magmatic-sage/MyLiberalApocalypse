@@ -1,5 +1,6 @@
 shader_type spatial;
-// Every prop from tools/props: one pair of pictures for all of them. The colour picture keeps how rough
+// Everything from tools/props: one pair of pictures for the props, one for the vehicles. The vertex colour
+// is the paint a car was given. The colour picture keeps how rough
 // a spot is in its alpha; nothing there means the spot shines by itself (screens, lamps).
 #include "res://shaders/air.gdshaderinc"
 
@@ -17,7 +18,7 @@ void fragment() {
 	vec4 look = texture(paint, UV);
 	shines = 1.0 - smoothstep(0.02, 0.16, look.a);
 	NORMAL_MAP = texture(bumps, UV).rgb;
-	ALBEDO = look.rgb * (1.0 - shines);
+	ALBEDO = look.rgb * COLOR.rgb * (1.0 - shines);
 	ROUGHNESS = max(look.a, 0.2);
 	SPECULAR = 0.4;
 	EMISSION = look.rgb * (shines * 1.05 + LAMP * read_ground(world.xz).a * 0.5 * (1.0 - smoothstep(0.5, 3.0, world.y)) * (1.0 - shines));
