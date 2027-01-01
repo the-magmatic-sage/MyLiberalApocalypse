@@ -13,7 +13,7 @@ uniform vec3 shirts[8] : source_color;
 uniform vec3 trousers[4] : source_color;
 uniform vec3 hairs[6] : source_color;
 uniform vec3 eye_glow : source_color = vec3(0.4, 1.0, 1.0);
-uniform float sign_share = 0.22;
+uniform float sign_share = 0.12;
 
 const int SHIRT = 1;
 const int TROUSERS = 2;
