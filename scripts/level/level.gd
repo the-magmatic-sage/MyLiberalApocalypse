@@ -9,8 +9,6 @@ const PAINT := {
 	"road": Color("3f4049"), "walk": Color("cdbf9f"), "drive": Color("9c9384"),
 	"terrace": Color("b98d6c"), "garden": Color("7d8c4b"),
 }
-const HOUSES := {"cream": Color("dcc89c"), "sand": Color("d3b88c"), "rose": Color("d8bfa0")}
-const ROOFS := {"cream": Color("8f5a48"), "sand": Color("5f8a8c"), "rose": Color("8f5a48")}
 ## Height of the shadow of things that can break.
 const BREAKABLE := 1.1
 const CARS := {"teal": Color("3d8f92"), "cream": Color("e4dcc4"), "plum": Color("7a4a78")}
@@ -50,8 +48,14 @@ func _init(new_id: String, nav: Nav) -> void:
 func _ready() -> void:
 	_rng.seed = 2045  # The same weeds every time.
 	_lay_ground()
+	var houses := Houses.new(_stone, _light, terrain)
+	var seen := []
 	for row: Array in map["houses"]:
-		_house(row)
+		var area := _area(row)
+		_stand(area, 3.0, Nav.Kind.TALL)
+		_shadow(area, 3.3)
+		houses.build(area, row[4], row[5] == "east", row[4] in seen)
+		seen.append(row[4])
 	_clubhouse(_area(map["clubhouse"]))
 	_gatehouse(_area(map["gatehouse"]))
 	for row: Array in map["walls"]:
@@ -315,28 +319,6 @@ func _dashes(area: Rect2) -> void:
 		var along := i * 4.0 - 1.0
 		_flat(Rect2(area.position.x + along, middle.y - 0.1, 1.8, 0.2) if wide
 			else Rect2(middle.x - 0.1, area.position.y + along, 0.2, 1.8), 0.045, Color("d9c98a"), Terrain.Kind.ROAD_PAINT)
-
-
-func _house(row: Array) -> void:
-	var area := _area(row)
-	var wall: Color = HOUSES[row[4]]
-	_stand(area, 3.0, Nav.Kind.TALL)
-	_slab(area, 0, 0.5, wall.darkened(0.3))
-	_slab(area.grow(-0.05), 0.5, 2.3, wall)
-	_shadow(area, 3.3)
-	_stone.roof(area.grow(0.5), 2.7, 1.5, Color(ROOFS[row[4]], Mason.METAL))
-	_seams(area.grow(0.5), 2.7, 1.5, Color(ROOFS[row[4]], Mason.METAL))
-	_stone.box(Vector3(area.get_center().x + 1.5, 3.2, area.get_center().y - 2.0), Vector3(0.8, 1.4, 0.8), Color(wall.darkened(0.35), Mason.BRICK))
-	# The door and lit windows face the road; the south side faces the camera.
-	var side := -1.0 if row[5] == "west" else 1.0
-	var front := area.get_center().x + side * area.size.x * 0.5
-	_stone.box(Vector3(front, 0, area.get_center().y), Vector3(0.3, 2.1, 1.1), Color("3d5f63"))
-	for z: float in [-3.8, 3.8]:
-		_light.box(Vector3(front, 1.1, area.get_center().y + z), Vector3(0.16, 1.0, 1.5), GLOW)
-		terrain.light(Vector2(front + side * 0.8, area.get_center().y + z), 2.6, 0.7)
-	for x: float in [-2.2, 2.2]:
-		_light.box(Vector3(area.get_center().x + x, 1.1, area.end.y), Vector3(1.5, 1.0, 0.16), GLOW)
-		terrain.light(Vector2(area.get_center().x + x, area.end.y + 0.8), 2.6, 0.7)
 
 
 ## Standing seams of a metal roof, on its two long slopes.

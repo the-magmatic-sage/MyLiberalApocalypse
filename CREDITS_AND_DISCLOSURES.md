@@ -38,6 +38,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | "Free Pack - Stylized Grass" by PolyOne Studio | sketchfab.com/3d-models/free-pack-stylized-grass-94d59aa1c7414a4c9fa2ea1646ab1758 | CC BY 4.0. **Needs credit** | Guide for our four kinds of grass. **Rebuilt by us**, see below |
 | 2027-01-01 | "Low Poly Stylized Plants Pack Free" by Red_Ilya | sketchfab.com/3d-models/low-poly-stylized-plants-pack-free-c276a92902c64aa7bd25cc22e411b733 | CC BY 4.0. **Needs credit** | Guide for our fern, hosta and agave. **Rebuilt by us**, see below |
 | 2027-01-01 | "Realistic fir trees pack (LODS, gameready)" by LOLIPOP (lolipop_1707) | sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7 | CC BY 4.0. **Needs credit** | Guide for our three sizes of fir. **Rebuilt by us**, see below |
+| 2027-01-01 | "US town suburb" by FUD-UJEP (333DDD-oficial) | sketchfab.com/3d-models/us-town-suburb-486e7337538441d39a9ebc0a958c67b7 | CC BY 4.0. **Needs credit** | Guide for the roof shapes and garages of our houses. **Rebuilt by us**: it is a drone scan of real homes, so we copied none of them |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture and on the props |
 
 ### Credit to show in the game's credits
@@ -48,7 +49,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 
 > Cars and service vehicles based on "Generic passenger car pack" and "Generic civil service vehicles pack" by Comrade1280, two-wheelers based on "Two-Wheeler Vehicles Pack Low-Poly" by SymetrikGames (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
 
-> Garden things and plants based on "Garden Tools Pack" by gozdemrl, "Free Pack - Stylized Grass" by PolyOne Studio, "Low Poly Stylized Plants Pack Free" by Red_Ilya and "Realistic fir trees pack" by LOLIPOP (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
+> Garden things and plants based on "Garden Tools Pack" by gozdemrl, "Free Pack - Stylized Grass" by PolyOne Studio, "Low Poly Stylized Plants Pack Free" by Red_Ilya and "Realistic fir trees pack" by LOLIPOP, houses on "US town suburb" by FUD-UJEP (Sketchfab), licensed under CC BY 4.0. Rebuilt by us.
 
 What we changed on the garden things and plants: all shapes, colours and lettering are new. The plants are made in code from a few bent leaves, with no pictures; the firs are star-shaped skirts of branches. None of the packs' files or pictures are in the game.
 
@@ -68,6 +69,7 @@ No music or sound yet.
 | 2027-01-01 | Citizen NPC Pack 1 by 00amza (Sketchfab) | Marked CC BY, but the author's profile lists "Ripping and Sorting" as a service and another upload offers "assets of any game". The faces are also photo-like, and the jam bars real people's likenesses |
 | 2027-01-01 | "City Construction Vehicle Pack" by EnvisionArts (Sketchfab) | Marked CC BY, but its materials are named after real truck makers and come in game-file formats from several places, so it does not look like the uploader's own work. Our construction vehicles are our own designs |
 | 2027-01-01 | "Stylized Plant Pack" by Marbles studio (Sketchfab) | Marked CC BY, but its own description says "Free for Personal Projects". The two do not agree, so we made our daisies, poppies and roses without it |
+| 2027-01-01 | "Low poly plants pack" by assetfactory (Sketchfab) | Under the Sketchfab Standard licence, not Creative Commons. Nothing of it may go into a public repository. Not used |
 | 2027-01-01 | "Zombie" by DJMaesen (Sketchfab) | CC BY. Not needed: one clip, no clothes, and the pxltiger model moves better |
 | 2027-01-01 | Polyart Zombies by Denys Almaral (Sketchfab) | Engelbert sent it as a reference. Its licence bans sharing the files, and it is tagged "noai". Looked at only; nothing copied |
 | 2027-01-01 | Terrain3D | Its docs say the Compatibility renderer is not fully supported |
