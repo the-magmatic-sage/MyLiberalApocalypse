@@ -12,6 +12,8 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
 | `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `choice` (level-up cards), `roster` (character select) |
+| `scripts/audio/` | `music` (crossfades, fight layer, stings, ducking), `conductor` (listens to `main` and picks the track) |
+| `assets/audio/` | Music, stings and ambience, made by `tools/music/` |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/` |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
@@ -37,6 +39,12 @@ Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that use
 ## Heroes
 
 One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`, `marksman`) and a `skill`. A skill is one of four kinds: `blast`, `freeze`, `buff`, `summon`. A new hero is a new row plus a figure in `shapes.gd`.
+
+## Music
+
+`Main` owns `music`. A boss door calls `music.sting("boss_arrives")` and `music.play("boss")`; that track stays until the mission changes it. Anything loud calls `get_tree().call_group("music", "duck", seconds)`. Volume settings belong on the buses Music, Ambience, Sfx and Voice; `music` only fades its own players.
+
+Music streams instead of using the browser's sample playback, which unpacks whole songs at once and does not loop them cleanly. The 200 ms web audio buffer covers slow frames. Sound effects keep sample playback, so the buffer does not delay them.
 
 ## Rules
 

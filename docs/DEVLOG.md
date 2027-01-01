@@ -26,3 +26,4 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert approved merging the heroes, the models and the ten bosses into one game. Chad uses his sculpted model; the other five keep their box figures for now. Every hero has a ring in their own colour.
 - Engelbert renamed Kevin to Red, who is Asian, and John to Mark, who is Indian American.
 - Engelbert approved citizens in the fight: they run from the horde, turn if bitten, drop Brain Cells when saved, and shots cannot hurt them. Built with Claude, using the citizen models above. Claude proposed the way to save them: stand close until the badge fills.
+- Engelbert asked for music and background sound. Written in code with Claude: a title theme, Mission 1 in Texas with a calm and a fight layer, a boss track, the van hold, the ending, four stings and a dusk ambience. In a real browser the first version froze the game and did not loop, so music now streams.

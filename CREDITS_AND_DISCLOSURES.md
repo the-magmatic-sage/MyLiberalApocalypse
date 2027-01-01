@@ -9,6 +9,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Code, placeholder shapes, tests, build scripts, documents | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Writing the music, stings and ambience as notes and sound code (`tools/music/`). No AI music generator was used | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets
@@ -22,15 +23,21 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting tool only. Not in the ZIP |
 
 | 2027-01-01 | "Zombie" by pxltiger | sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf | CC BY 4.0 (creativecommons.org/licenses/by/4.0). **Needs credit wherever the game is shown or shared** | Base for the crowd. **We changed it**, see below |
+| 2027-01-01 | FluidR3 GM by Frank Wen | Debian package fluid-soundfont-gm 3.1 | MIT. Show the notice below | The sampled instruments in the music (brass, strings, choir, drums and others). The library itself is not in the ZIP |
+| 2027-01-01 | FluidSynth | fluidsynth.org | LGPL-2.1 | Plays the notes when rendering music. Not in the ZIP |
+| 2027-01-01 | mido, soundfile, pyloudnorm | PyPI | MIT, BSD, MIT | Music tool only. Not in the ZIP |
+| 2027-01-01 | FFmpeg (libvorbis) | ffmpeg.org | LGPL/GPL | Saves the music as OGG. Not in the ZIP |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture |
 
 ### Credit to show in the game's credits
 
 > Zombie crowd and citizens based on "Zombie" by pxltiger (Sketchfab), licensed under CC BY 4.0. Changed by us.
 
-What we changed: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed. The uninfected citizens use the same bodies with human skin, clean clothes and our own stand, walk, panic and cower moves.
+> Music instruments: FluidR3 GM, copyright 2000-2002, 2008 Frank Wen, MIT licence.
 
-No music or sound yet.
+What we changed on the zombies: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed. The uninfected citizens use the same bodies with human skin, clean clothes and our own stand, walk, panic and cower moves.
+
+All music and ambience is original, written for this game on January 1, 2027.
 
 ## Rejected
 
