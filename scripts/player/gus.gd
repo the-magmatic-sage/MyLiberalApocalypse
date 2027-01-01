@@ -10,6 +10,7 @@ signal swung(hits: int)
 const WEAPON_IDS: PackedStringArray = ["nail_gun", "boomstick"]
 
 var swarm: Swarm
+var boosts := Boosts.new()
 var health := 100.0
 var aim := Vector2(0, 1)
 var invincible := false
@@ -29,8 +30,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	for id in WEAPON_IDS:
-		weapons.append(Weapon.new(id))
-	health = float(_stats["health"])
+		weapons.append(Weapon.new(id, boosts))
+	health = max_health()
 
 
 func _ready() -> void:
@@ -46,6 +47,22 @@ func _ready() -> void:
 
 func weapon() -> Weapon:
 	return weapons[weapon_index]
+
+
+func max_health() -> float:
+	return boosts.raised(float(_stats["health"]), "max_health")
+
+
+func pickup_radius() -> float:
+	return boosts.raised(float(_stats["pickup_radius"]), "pickup_radius")
+
+
+func protect(seconds: float) -> void:
+	_safe_for = maxf(_safe_for, seconds)
+
+
+func heal(amount: float) -> void:
+	health = minf(max_health(), health + amount)
 
 
 func flat() -> Vector2:
@@ -71,7 +88,7 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: float) -> void:
 	if invincible or _safe_for > 0.0 or health <= 0.0:
 		return
-	health = maxf(0.0, health - amount)
+	health = maxf(0.0, health - boosts.lowered(amount, "armour"))
 	_safe_for = float(_stats["hurt_invulnerable"])
 	hurt.emit()
 	if health <= 0.0:
@@ -84,7 +101,7 @@ func start_dodge(direction: Vector2) -> bool:
 	var dodge: Dictionary = _stats["dodge"]
 	_dodge_dir = direction.normalized()
 	_dodge_left = float(dodge["time"])
-	dodge_wait = float(dodge["recovery"])
+	dodge_wait = boosts.lowered(float(dodge["recovery"]), "dodge_recovery")
 	_safe_for = maxf(_safe_for, float(dodge["invulnerable"]))
 	return true
 
@@ -93,7 +110,7 @@ func _update_move(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if Input.is_action_just_pressed("dodge"):
 		start_dodge(input if input.length() > 0.1 else aim)
-	var flat_velocity := input * float(_stats["move_speed"])
+	var flat_velocity := input * boosts.raised(float(_stats["move_speed"]), "move_speed")
 	if _dodge_left > 0.0:
 		var dodge: Dictionary = _stats["dodge"]
 		# The last step is shortened so the distance never depends on frame rate.
@@ -133,7 +150,7 @@ func _update_swing(delta: float) -> void:
 		if _swing_windup <= 0.0:
 			_swing_wait = float(swing["recovery"])
 			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
-				float(swing["range"]), float(swing["damage"]), float(swing["knockback"])))
+				boosts.raised(float(swing["range"]), "area"), boosts.raised(float(swing["damage"]), "damage"), float(swing["knockback"])))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
 		_swing_windup = float(swing["windup"])
 
@@ -145,5 +162,5 @@ func _fire() -> void:
 	for i in int(stats["pellets"]):
 		var direction := aim.rotated(_rng.randf_range(-half, half))
 		ends.append(swarm.damage_ray(flat(), direction, float(stats["range"]),
-			float(stats["damage"]), float(stats["knockback"]), int(stats["pierce"])))
+			boosts.raised(float(stats["damage"]), "damage"), float(stats["knockback"]), int(stats["pierce"])))
 	shot.emit(ends)

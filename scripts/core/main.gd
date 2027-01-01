@@ -2,7 +2,7 @@ class_name Main
 extends Node3D
 ## Runs the game from the title card to the ending, and owns the speed test.
 
-enum State { TITLE, PLAY, DEAD, ENDED }
+enum State { TITLE, PLAY, CHOICE, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
@@ -13,11 +13,14 @@ var gus: Gus
 var swarm: Swarm
 var mission: Mission
 var causes: CauseDirector
+var levels: Levels
+var cells := BrainCells.new()
 var kills := 0
 var stress := 0
 
 var _fx := Fx.new()
 var _hud := Hud.new()
+var _choice := Choice.new()
 var _camera := Camera3D.new()
 var _sun := DirectionalLight3D.new()
 var _world := Environment.new()
@@ -34,7 +37,7 @@ func _ready() -> void:
 	swarm = Swarm.new(half)
 	gus = Gus.new()
 	gus.swarm = swarm
-	for node: Node in [swarm, _fx, _hud, gus, _camera]:
+	for node: Node in [swarm, cells, _fx, _hud, _choice, gus, _camera]:
 		add_child(node)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
@@ -43,6 +46,9 @@ func _ready() -> void:
 	gus.hurt.connect(func() -> void: _shake = 0.35)
 	gus.shot.connect(_on_shot)
 	gus.swung.connect(_on_swung)
+	cells.collected.connect(func(amount: int) -> void: levels.add_cells(amount))
+	_choice.picked.connect(_on_picked)
+	_choice.reroll_asked.connect(_on_reroll)
 	_reset()
 	_show_card(State.TITLE, TITLE_TEXT)
 
@@ -59,11 +65,12 @@ func set_stress(level: int) -> void:
 	stress = level
 	gus.invincible = level > 0
 	swarm.clear()
+	cells.clear()
 	_meter.reset()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if state != State.PLAY and _card_age > 0.6 and event.is_action_pressed("shoot"):
+	if state not in [State.PLAY, State.CHOICE] and _card_age > 0.6 and event.is_action_pressed("shoot"):
 		start()
 	elif state == State.PLAY and event.is_action_pressed("speed_test"):
 		set_stress((stress + 1) % STRESS_COUNTS.size())
@@ -77,6 +84,10 @@ func _physics_process(delta: float) -> void:
 	causes.tick(delta)
 	if stress == 0:
 		mission.tick(delta, gus.flat())
+		cells.step(delta, gus.flat(), gus.pickup_radius())
+	# Gus may have died or finished during this tick.
+	if levels.waiting > 0 and state == State.PLAY:
+		_open_choice()
 
 
 func _process(delta: float) -> void:
@@ -86,7 +97,7 @@ func _process(delta: float) -> void:
 	_camera.position = gus.position + CAMERA_OFFSET + jolt
 	_camera.look_at(gus.position + jolt)
 	_meter.add(delta)
-	_hud.refresh(gus, mission, causes.next_in, delta)
+	_hud.refresh(gus, mission, levels, causes.next_in, delta)
 	_place_marker()
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
@@ -108,7 +119,10 @@ func _reset() -> void:
 	swarm.clear()
 	_hud.clear_banner()
 	set_stress(0)
-	gus.health = float(Db.table("player")["health"])
+	gus.boosts.clear()
+	levels = Levels.new(gus.boosts)
+	_choice.close()
+	gus.health = gus.max_health()
 	gus.position = Vector3.ZERO
 	_sun.light_color = Color(1.0, 0.95, 0.88)
 	_world.background_color = Color(0.16, 0.14, 0.26)
@@ -129,7 +143,32 @@ func _on_killed(at: Vector2) -> void:
 	kills += 1
 	_fx.pop(at)
 	if stress == 0 and state == State.PLAY:
+		cells.drop(at)
 		mission.add_kill()
+
+
+func _open_choice() -> void:
+	state = State.CHOICE
+	gus.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	_choice.open(levels, levels.offers())
+
+
+func _on_picked(offer: Levels.Offer) -> void:
+	var old_max := gus.max_health()
+	levels.take(offer)
+	gus.heal(float(Db.table("boosts")["rules"]["fallback_heal"]) if offer.id == "" else gus.max_health() - old_max)
+	if levels.waiting > 0:
+		_open_choice()
+		return
+	_choice.close()
+	gus.protect(float(Db.table("boosts")["rules"]["safe_after_pick"]))
+	state = State.PLAY
+	gus.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
+
+
+func _on_reroll() -> void:
+	if levels.reroll():
+		_choice.open(levels, levels.offers())
 
 
 func _on_shot(ends: PackedVector2Array) -> void:
@@ -156,8 +195,8 @@ func _on_finished() -> void:
 	_sun.light_color = Color(1.0, 0.72, 0.42)
 	_world.background_color = Color(0.98, 0.62, 0.4)
 	var seconds := int(mission.elapsed)
-	_show_card(State.ENDED, "SUNRISE\n\nGus turns the radio off.\n\nTime %d:%02d     Zombies popped %d\n\nClick to play again" % [
-		floori(seconds / 60.0), seconds % 60, kills])
+	_show_card(State.ENDED, "SUNRISE\n\nGus turns the radio off.\n\nTime %d:%02d     Zombies popped %d     Level %d\n\nClick to play again" % [
+		floori(seconds / 60.0), seconds % 60, kills, levels.level])
 
 
 func _show_card(new_state: State, text: String) -> void:

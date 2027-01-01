@@ -45,11 +45,11 @@ Every 60 seconds a siren plays, a banner drops and the whole horde adopts a new 
 One mission, 11 to 14 minutes:
 
 1. The van drops Gus off. Follow the marker to the first objective.
-2. Kill, pick up Brain Cells (XP), level up, choose one of three Bad Ideas.
+2. Kill, pick up Brain Cells (XP), level up, choose one of three cards: Bad Ideas (attacks) or Gains (stat boosts).
 3. Finish objectives while the mob grows and the Current Thing keeps changing.
 4. Beat a mini-boss halfway and the main boss at the end.
 5. Call the van and hold the ground for 90 seconds, the largest wave of the mission.
-6. Keep the loot. Lose the Bad Ideas.
+6. Keep the loot. Lose the Bad Ideas and Gains.
 
 Between missions, about 1 minute in the van: open toy packs, equip three items, pet the dog, pick the next stop.
 
@@ -111,7 +111,7 @@ Sealed toy packs that burst open. Three slots: weapon, jacket, trinket.
 
 ## 6. Bad Ideas
 
-Twelve upgrades for one mission, four levels each. Choose one of three at each level-up; the game pauses. Five pairs fuse when both reach level 4.
+Twelve upgrades for one mission, four levels each. Choose one of three at each level-up; the game pauses. Five pairs fuse when both reach level 4. Three of them (Magnet Hat, Second Breakfast, Loud Opinions) are stat boosts, so they follow the rules for Gains below.
 
 | Pair | Effects | Fusion |
 | --- | --- | --- |
@@ -122,6 +122,29 @@ Twelve upgrades for one mission, four levels each. Choose one of three at each l
 | Angry Goose + Free Bread | A goose hunts one target; slow healing | **Goose Union:** nine geese |
 | Second Breakfast | More max health | none |
 | Loud Opinions | Bigger area for everything | none |
+
+### Gains
+
+Stat boosts in the style of Vampire Survivors and Megabonk, offered on the same three cards as Bad Ideas. Numbers live in `data/boosts.json`.
+
+| Gain | Each level, at Mid | Cap with gear |
+| --- | --- | --- |
+| Firm Handshake | +10% damage | +85% |
+| Gas Station Coffee | +6% fire rate | +50% |
+| Loud Opinions | +10% area | +75% |
+| Cool Head | +10% heat capacity | +75% |
+| Second Breakfast | +10% max health | +100% |
+| Thick Skin | -5% damage taken | -50% |
+| Leg Day | +4% move speed | +35% |
+| Selective Hearing | -5% dodge wait | -40% |
+| Magnet Hat | +25% pickup radius | +200% |
+| Lucky Penny | +12% luck | +100% |
+
+- Four Gains at most, four levels each. Attacks get their own four places
+- Every card rolls a rarity: Mid (70%), Solid (25%, 1.5 times the boost), Goated (5%, double). Luck raises the last two
+- Two rerolls per mission. With nothing left to learn, the card heals 30
+- Gains and the random stats on gear add together and share one cap. The named effects of special items sit on top of it
+- A checkpoint remembers the Gains held when it was reached
 
 ## 7. Call-ins
 
@@ -196,6 +219,7 @@ After the credits, if time allows, unlock Overtime: same missions, more zombies,
 | --- | --- | --- |
 | 2027-01-01 | Causes were "invented nonsense, never a real cause". They may now closely parody real slogans and movements: "close to life but still satire" | Engelbert |
 | 2027-01-01 | KingReact is replaced by the Industry Plant Streamer, a three-phase boss with an all-invented cast: four mini-bosses, a cyborg dog, and a buff bearded man with a tiny head. The shock collar, goblin mask and bathrobe are gone. Mission 3 is one minute longer | Engelbert asked for the boss and title; details proposed by Claude |
+| 2027-01-01 | Gains: stat boosts on the level-up cards, which last one mission. Gear and Gains share a cap per stat | Engelbert asked for boosts like Vampire Survivors and Megabonk; names and numbers proposed by Claude |
 | 2027-01-01 | New story: global elites released the disease in 2040, it spreads by bite, and Gus is immune through will and Stoicism. New common enemy, the Screecher. Professor Tenure mind-controls students. Chip Premium III starts human and mutates into a lizard zombie. The New World Odor is now the elites, not a crashed alien | Engelbert asked for these; details proposed by Claude |
 | 2027-01-01 | Gus is a 150 IQ giga chad, not a man with one braincell. He keeps the forklift, the Stoicism and the immunity. His numbers do not change | Engelbert |
 | 2027-01-01 | The story no longer says the elites targeted liberals. The first victims, and the horde, are called Free Thinkers. "Liberal" stays in the title only | Engelbert asked for innuendo instead; the name is proposed by Claude |
