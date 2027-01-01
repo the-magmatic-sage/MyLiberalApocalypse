@@ -2,7 +2,7 @@
 
 Top-down 3D horde looter shooter in Godot 4.7.2 for AI Game Jam 2027. Solo developer: Engelbert. Plays in the browser.
 
-Read this, `docs/ARCHITECTURE.md` and `docs/TASKS.md` first. Open anything else only when the task needs it: `docs/DESIGN.md` for the design, `docs/FLAGS.md` for open conflicts. Use `graphify query "..."` to find code.
+Read this, `docs/ARCHITECTURE.md` and `docs/TASKS.md` first. Open anything else only when the task needs it: `docs/DESIGN.md` for the design, `docs/LORE.md` for the story and its limits, `docs/FLAGS.md` for open conflicts. Use `graphify query "..."` to find code.
 
 ## Rules
 
