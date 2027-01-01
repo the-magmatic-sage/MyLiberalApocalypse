@@ -8,7 +8,8 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/core/` | `main` (moves between title, hero select, fight, break and results), `showcase` (light, and the live picture behind the title), `settings` (saved options), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (test ground), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
 | `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `figure` (what the player script may ask of any hero), `hero_body` (the sculpted kind), `box_body` (the placeholder kind) |
 | `scripts/motion/` | `footwork` (gait, foot locking, stride warping), `body_weight` (lean, crouch, hang time, landing), `spring`, `ragdoll`, `ground` (height and slope, flat until a map calls `Ground.set_heights()`) |
-| `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
+| `scripts/weapons/` | `armoury` (which guns, attachments and paint), `gun_model` and `gun_rig` (the gun in the hands), `reload_moves` (when the hand is where), `gun_fx`, `smoke`, `spent`, `grenades` (what shots show) |
+| `scripts/player/` | `player` (movement, dodge, swing, aim), `gunplay` (aiming and firing), `weapon` (fire timing, heat, rounds and reloads), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours), `crowd_motion` (lean, flinch, blends, step length), `fallen` (up to 8 ragdolls), `crowd_joints` (joints in every baked frame) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
@@ -43,6 +44,18 @@ Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that use
 ## Heroes
 
 One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`, `marksman`) and a `skill`. A skill is one of four kinds: `blast`, `freeze`, `buff`, `summon`. A new hero is a new row plus a figure in `shapes.gd`.
+
+## Weapons
+
+Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The others have a magazine and reload; spare rounds never run out. Every hero can use all of them.
+
+- `data/weapons.json` has the numbers, `data/attachments.json` what bolts on, `data/gun_looks.json` the model, sounds, recoil, colours and slots.
+- `Armoury` keeps the two carried guns, attachments and paint in `user://weapons.cfg`. Add up attachments only in `Armoury.stats()`.
+- `GunRig` is the only thing that moves a gun. A figure asks it where the hands go (`grip`), how the gun tips (`gun_offset`) and how the spine turns (`spine`). To change a reload, edit the tables in `reload_moves.gd`; a test checks that no hand is more than 3.5 cm off.
+- The player's rigs are replaced whenever the guns change. Listen to `guns_changed` and connect to the new ones, as `GunFx` does.
+- A gun's model has nodes for its moving parts and `at_` markers for the grip, muzzle, sight and so on. Make them with `python3 tools/guns/make_guns.py FOLDER_WITH_THE_PACK`, then `tools/guns/silhouettes.py` for the small pictures. The pack itself stays out of the repo.
+- Paint: the alpha of each corner's colour says who paints it (see `shaders/gun.gdshader`).
+- Look at a gun up close with `tools/rigs/gun_room.tscn`.
 
 ## Sound effects
 

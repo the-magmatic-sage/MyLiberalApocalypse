@@ -78,7 +78,7 @@ func _on_shot(ends: PackedVector2Array) -> void:
 	var from := Vector2(muzzle.origin.x, muzzle.origin.z)
 	var heavy := float(look["recoil"]) > 2.0 and ends.size() == 1
 	for end in ends:
-		_fx.line(from, end, tracer.darkened(0.35) if rig.silenced else tracer, 2.2 if heavy else 1.0)
+		_fx.line(from, end, tracer.darkened(0.35) if rig.silenced else tracer, 2.2 if heavy else 1.0, muzzle.origin.y)
 	shaken.emit(0.02 + 0.065 * float(look["recoil"]))
 
 

@@ -12,6 +12,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes every sound effect from maths. No recordings, samples or sound-generating AI model | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Design, drawing code and text of every menu and the fight display | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Taking the guns below apart in code (`tools/guns/`), the attachments, reload animation, effects, gun sounds from maths, names, jokes and numbers | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets
@@ -22,19 +23,23 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Passion One Black, by Fontstage | Google Fonts, through npm: @fontsource/passion-one | SIL Open Font License 1.1. Its licence ships in the ZIP | Headings and numbers in every menu |
 | 2027-01-01 | Barlow Condensed Bold and ExtraBold Italic, by The Barlow Project Authors | Google Fonts, through npm: @fontsource/barlow-condensed | SIL Open Font License 1.1. Its licence ships in the ZIP | All other text |
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
-| 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting tool only. Not in the ZIP |
+| 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting and gun tools only. Not in the ZIP |
 | 2027-01-01 | numpy, scipy | PyPI | BSD | Sound effect maker only. Not in the ZIP |
-| 2027-01-01 | xatlas, fast-simplification, trimesh | PyPI | MIT | Sculpting tool only. Not in the ZIP |
-| 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting tool only. Not in the ZIP |
+| 2027-01-01 | xatlas, fast-simplification, trimesh | PyPI | MIT | Sculpting and gun tools only. Not in the ZIP |
+| 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting and gun tools only. Not in the ZIP |
 
 | 2027-01-01 | "Zombie" by pxltiger | sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf | CC BY 4.0 (creativecommons.org/licenses/by/4.0). **Needs credit wherever the game is shown or shared** | Base for the crowd. **We changed it**, see below |
+| 2027-01-01 | "Weapon Pack" parts 1 to 10 by OBUR Games | Sketchfab, sent by Engelbert as ten files | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for nine guns. **We changed them**, see below |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture |
 
 ### Credit to show in the game's credits
 
 > Zombie crowd and citizens based on "Zombie" by pxltiger (Sketchfab), licensed under CC BY 4.0. Changed by us.
+> Guns based on "Weapon Pack" by OBUR Games (Sketchfab), licensed under CC BY 4.0. Changed by us.
 
-What we changed: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed. The uninfected citizens use the same bodies with human skin, clean clothes and our own stand, walk, panic and cower moves.
+What we changed on the guns: nine of them split into moving parts with new pivots, fewer triangles, proportions and sizes, our own paint zones and shader instead of the original materials, a new pistol magazine, and our own silencer, muzzle brake, sights, grip, laser sight, shells and grenades. Real gun names are not used.
+
+What we changed on the crowd: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed. The uninfected citizens use the same bodies with human skin, clean clothes and our own stand, walk, panic and cower moves.
 
 Sound effects are our own, made in code. No music yet.
 

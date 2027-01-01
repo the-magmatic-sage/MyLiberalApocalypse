@@ -108,7 +108,7 @@ func pop(at: Vector3) -> void:
 		_bits.set_instance_color(i, COLOURS[n % COLOURS.size()])
 
 
-func line(from: Vector2, to: Vector2, colour := TRACER, wide := 1.0) -> void:
+func line(from: Vector2, to: Vector2, colour := TRACER, wide := 1.0, height := 1.05) -> void:
 	var i := _next_line
 	_next_line = (_next_line + 1) % LINES
 	var along := to - from
@@ -116,7 +116,7 @@ func line(from: Vector2, to: Vector2, colour := TRACER, wide := 1.0) -> void:
 		return
 	var turned := Basis(Vector3.UP, atan2(along.x, along.y)).scaled_local(Vector3(wide, wide, along.length()))
 	var middle := (from + to) * 0.5
-	_lines.set_instance_transform(i, Transform3D(turned, Vector3(middle.x, 1.05, middle.y)))
+	_lines.set_instance_transform(i, Transform3D(turned, Vector3(middle.x, height, middle.y)))
 	_lines.set_instance_color(i, colour)
 	_line_life[i] = 0.035 + 0.02 * wide
 
