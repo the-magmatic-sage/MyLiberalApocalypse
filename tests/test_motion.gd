@@ -117,6 +117,7 @@ func test_ragdoll_holds_together_and_rests(t: Node) -> void:
 
 
 func test_every_felled_zombie_pops_once(t: Node) -> void:
+	Settings.gore = Settings.Blood.OFF
 	var swarm := Swarm.new()
 	t.add_child(swarm)
 	var counts := [0, 0]
@@ -126,10 +127,11 @@ func test_every_felled_zombie_pops_once(t: Node) -> void:
 		swarm.spawn("follower", Vector2(3 + i * 0.4, 0))
 	swarm.step(TICK, Vector2.ZERO)
 	swarm.damage_arc(Vector2.ZERO, Vector2(1, 0), 360.0, 20.0, 999.0, 10.0)
-	t.check(counts[0] == 20 and counts[1] == 20 - Fallen.MOST, "20 kills should leave %d falling, got %s" % [Fallen.MOST, counts])
+	t.check(counts[0] == 20 and counts[1] == 20 - Fallen.MOST_MOVING, "20 kills should leave %d falling, got %s" % [Fallen.MOST_MOVING, counts])
 	for i in 120:
 		swarm.step(TICK, Vector2.ZERO)
 	t.check(counts[1] == 20, "every body should pop once, got %d" % counts[1])
+	Settings.gore = Settings.Blood.RED
 	swarm.queue_free()
 
 

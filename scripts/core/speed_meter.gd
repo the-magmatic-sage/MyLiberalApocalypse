@@ -30,3 +30,9 @@ func low() -> float:
 	var sorted := _times.duplicate()
 	sorted.sort()
 	return 1.0 / sorted[int((sorted.size() - 1) * 0.99)]
+
+
+func describe(zombies: int, test: int) -> String:
+	var text := "%.0f fps   slowest 1%%: %.0f   zombies: %d   draw calls: %d" % [
+		average(), low(), zombies, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
+	return text + ("\nSPEED TEST %d (T for next)" % test if test > 0 else "")

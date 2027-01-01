@@ -32,6 +32,10 @@ const MUSCLE_TIME := 0.45
 const LIMP := 0.012
 const DRAG := 0.985
 const FRICTION := 0.55
+## A piece that is torn off flies a little faster than the body, and its far end faster still, so it spins.
+const TORN := Vector3(1.25, 1.0, 1.25)
+const TORN_RISE := 2.0
+const TORN_SPIN := 2.6
 
 var at := PackedVector3Array()
 var age := 0.0
@@ -43,26 +47,92 @@ var _from_hips: Transform3D
 var _from_chest: Transform3D
 var _local := PackedVector3Array()
 var _last_step := 1.0 / 60.0
+## Parts that were torn off, as bits. Each gets a joint of its own where it used to hang.
+var cut := 0
+var _sticks := PackedInt32Array()
+var _from := PackedInt32Array()
+var _free := PackedByteArray()
+var _turned: Array[Basis] = []
 
 
-## `joints` in world space, in the order of Joint. `push` in metres per second.
-func start(joints: PackedVector3Array, push: Vector3, carried := Vector3.ZERO) -> void:
+## `joints` in world space, in the order of Joint. `push` in metres per second. `cuts` are the
+## parts to tear off. With `only_cuts` the rest of the body is not there.
+func start(joints: PackedVector3Array, push: Vector3, carried := Vector3.ZERO, cuts := 0, only_cuts := false) -> void:
 	at = joints.duplicate()
-	_start = joints.duplicate()
-	_before = joints.duplicate()
+	cut = cuts
+	_tear(push, only_cuts)
+	_start = at.duplicate()
+	_before = at.duplicate()
 	age = 0.0
 	still = 0.0
 	_last_step = 1.0 / 60.0
-	for j in JOINTS:
-		_before[j] = at[j] - (push * SHARE[j] + carried) * _last_step
-	_lengths.resize(STICKS.size() / 2)
+	for j in at.size():
+		_before[j] = at[j] - ((push * SHARE[j] if _free[j] == 0 else _throw(j, push)) + carried) * _last_step
+	_lengths.resize(_sticks.size() / 2)
 	for s in _lengths.size():
-		_lengths[s] = at[STICKS[s * 2]].distance_to(at[STICKS[s * 2 + 1]])
+		_lengths[s] = at[_sticks[s * 2]].distance_to(at[_sticks[s * 2 + 1]])
 	_from_hips = _hips(at).affine_inverse()
 	_from_chest = _chest(at).affine_inverse()
 	_local.resize(JOINTS)
 	for j in JOINTS:
 		_local[j] = _from_chest * at[j]
+
+
+## Gives every torn part its own copy of the joint it hung from, and lets go of the old one.
+func _tear(push: Vector3, only_cuts: bool) -> void:
+	_sticks = PackedInt32Array(STICKS)
+	_from = PackedInt32Array(PART_FROM)
+	_free.resize(JOINTS)
+	_free.fill(0)
+	_turned.clear()
+	if cut == 0:
+		return
+	for part in range(2, PARTS):
+		_turned.append(Basis.IDENTITY)
+		var end := PART_TO[part]
+		if cut & (1 << part):
+			var old := _from[part]
+			var copy := at.size()
+			at.append(at[old])
+			_free.append(1)
+			_from[part] = copy
+			for s in range(_sticks.size() - 2, -1, -2):
+				var a := _sticks[s]
+				var b := _sticks[s + 1]
+				if a == old and b == end:
+					_sticks[s] = copy
+				elif part == 2 and a == end:
+					_sticks.remove_at(s)
+					_sticks.remove_at(s)
+			_free[end] = 1
+		elif _free[PART_FROM[part]] == 1:
+			_free[end] = 1
+	if only_cuts:
+		for s in range(_sticks.size() - 2, -1, -2):
+			if _free[_sticks[s]] == 0 or _free[_sticks[s + 1]] == 0:
+				_sticks.remove_at(s)
+				_sticks.remove_at(s)
+
+
+func _throw(j: int, push: Vector3) -> Vector3:
+	var thrown := push * TORN + Vector3.UP * TORN_RISE
+	if j < JOINTS:
+		thrown += Vector3(-push.z, 0.0, push.x).limit_length(1.0) * TORN_SPIN * (1.0 if j % 2 else -1.0)
+	return thrown
+
+
+## Where the piece came off: one end on the body, or on the piece itself.
+func stump(part: int, on_body: bool) -> Vector3:
+	return at[PART_FROM[part] if on_body else _from[part]]
+
+
+## Which way a stump points, out of the body or out of the piece.
+func stump_out(part: int, on_body: bool) -> Vector3:
+	if not on_body:
+		return (at[_from[part]] - at[PART_TO[part]]).normalized()
+	var root := PART_FROM[part]
+	var behind := at[PART_FROM[part - 1]] if part in [4, 6, 8, 10] else middle()
+	return (at[root] - behind).normalized()
 
 
 func step(delta: float) -> void:
@@ -75,7 +145,7 @@ func step(delta: float) -> void:
 	var carry := DRAG * delta / _last_step
 	_last_step = delta
 	var moved := 0.0
-	for j in JOINTS:
+	for j in at.size():
 		var now := at[j]
 		var travel := (now - _before[j]) * carry
 		_before[j] = now
@@ -84,14 +154,15 @@ func step(delta: float) -> void:
 	_flex()
 	for round in ROUNDS:
 		for s in _lengths.size():
-			var a := STICKS[s * 2]
-			var b := STICKS[s * 2 + 1]
+			var a := _sticks[s * 2]
+			var b := _sticks[s * 2 + 1]
 			var gap := at[b] - at[a]
 			var fix := gap * (0.5 - 0.5 * _lengths[s] / maxf(gap.length(), 0.001))
 			at[a] += fix
 			at[b] -= fix
-	var floor_at := ground + THICK
-	for j in JOINTS:
+	for j in at.size():
+		var rolled_away := _free[j] == 1 and not Ground.flat
+		var floor_at := (Ground.height(Vector2(at[j].x, at[j].z)) if rolled_away else ground) + THICK
 		if at[j].y < floor_at:
 			var spot := at[j]
 			spot.y = floor_at
@@ -107,7 +178,8 @@ func _flex() -> void:
 	var strength := maxf(LIMP, MUSCLE * (1.0 - age / MUSCLE_TIME))
 	var chest := _chest(at)
 	for j in range(Joint.L_SHOULDER, JOINTS):
-		at[j] = at[j].lerp(chest * _local[j], strength)
+		if _free[j] == 0:
+			at[j] = at[j].lerp(chest * _local[j], strength)
 
 
 ## How each part has moved since the start: multiply by a point of the starting pose, in world space.
@@ -118,8 +190,16 @@ func moves() -> Array[Transform3D]:
 	result.append(hips)
 	result.append(chest)
 	for part in range(2, PARTS):
-		var a := PART_FROM[part]
+		var a := _from[part]
 		var b := PART_TO[part]
+		if _free[b] == 1:
+			# Nothing holds this piece, so it turns from where it was the last time.
+			var kept := _turned[part - 2]
+			var facing := (kept * (_start[b] - _start[a])).normalized()
+			kept = (Basis(Quaternion(facing, (at[b] - at[a]).normalized())) * kept).orthonormalized()
+			_turned[part - 2] = kept
+			result.append(Transform3D(kept, at[a] - kept * _start[a]))
+			continue
 		var held := hips.basis if part > 6 else chest.basis
 		var was := (held * (_start[b] - _start[a])).normalized()
 		var turned := Basis(Quaternion(was, (at[b] - at[a]).normalized())) * held

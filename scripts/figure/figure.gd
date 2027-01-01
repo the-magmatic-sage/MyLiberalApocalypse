@@ -7,6 +7,7 @@ extends Node3D
 var velocity := Vector2.ZERO
 var weight := BodyWeight.new()
 var fallen := false
+var melee: Melee
 
 
 ## Where shots leave the gun, in world space.
@@ -14,16 +15,31 @@ func muzzle() -> Vector3:
 	return global_position
 
 
+## Puts this gun in the hero's hands, in place of the last one.
+func hold(_rig: GunRig) -> void:
+	pass
+
+
+## What the right hand swings on a heavy swing, in place of the last one.
+func arm(with: Melee) -> void:
+	if melee:
+		melee.queue_free()
+	melee = with
+	melee.set_meta("hero", self)
+
+
 func kick() -> void:
 	pass
 
 
-func wind_up(_seconds: float) -> void:
-	pass
+func wind_up(seconds: float) -> void:
+	if melee:
+		melee.wind_up(seconds)
 
 
 func swing() -> void:
-	pass
+	if melee:
+		melee.swing()
 
 
 func dodge() -> void:

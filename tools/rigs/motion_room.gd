@@ -1,7 +1,8 @@
 extends Node3D
 ## A bumpy room with a close camera, to judge how bodies move. Open motion_room.tscn and press F6.
 ## Same keys as the game. C: near or far camera. K: knock Chad out. Enter: start over.
-## With "-- demo" it plays itself, and with "-- demo close" from nearer, for recording.
+## G: blood, slime or off. 1 to 5: one zombie right here is hit by a shot, a critical shot, a blade, a hammer, a blast.
+## With "-- demo" it plays itself, and with "-- demo close" from nearer, for recording. "-- gore" only shows the five kinds of hit.
 
 const HALF := 20.0
 const CELL := 0.5
@@ -19,6 +20,8 @@ var _fx := Fx.new()
 var _camera := Camera3D.new()
 var _demo := "demo" in OS.get_cmdline_user_args()
 var _near := not _demo or "close" in OS.get_cmdline_user_args()
+var _gore_show := "gore" in OS.get_cmdline_user_args()
+var _show := 0
 var _time := 0.0
 var _next := 0
 var _plan := SCRIPT.duplicate()
@@ -57,7 +60,7 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	swarm.step(delta, player.flat())
-	if _time > (6.0 if _demo else 1.0) and swarm.count < 24 and Engine.get_physics_frames() % 6 == 0:
+	if not _gore_show and _time > (6.0 if _demo else 1.0) and swarm.count < 24 and Engine.get_physics_frames() % 6 == 0:
 		swarm.spawn("follower", player.flat() + Vector2.from_angle(randf() * TAU) * randf_range(8, 11))
 	while _demo and _next < _plan.size() and _time >= float(_plan[_next][0]):
 		var row: Array = _plan[_next]
@@ -68,14 +71,18 @@ func _physics_process(delta: float) -> void:
 			Input.action_press(row[1])
 			if row[2] == "tap":
 				get_tree().create_timer(0.05).timeout.connect(Input.action_release.bind(row[1]))
+	if _gore_show and _show < 30 and _time > 0.6 + 1.3 * _show:
+		_strike(_show % 5 as Wounds.Kind)
+		_show += 1
 	if _demo and _time > 14.3 and player.health > 0.0:
 		_knock_out()
 
 
 func _process(_delta: float) -> void:
 	var offset := Vector3(0, 3.4, 6.0) if _near else Vector3(0, 9, 6.5)
-	_camera.position = player.position + offset
-	_camera.look_at(player.position + Vector3.UP * 0.8)
+	var at := player.position + Vector3(3.4 if _gore_show else 0.0, 0.8, 0)
+	_camera.position = at + offset * (1.25 if _gore_show else 1.0)
+	_camera.look_at(at)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,10 +90,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_C:
 				_near = not _near
+			KEY_G:
+				Settings.gore = (Settings.gore + 1) % Settings.Blood.size() as Settings.Blood
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+				_strike((event.keycode - KEY_1) as Wounds.Kind)
 			KEY_K:
 				_knock_out()
 			KEY_ENTER:
 				get_tree().reload_current_scene()
+
+
+func _strike(kind: Wounds.Kind) -> void:
+	var at := player.flat() + Vector2(2.2, 0.7 * (_show % 5) - 1.2)
+	swarm.spawn("follower", at)
+	swarm.step(0.05, player.flat())
+	if kind == Wounds.Kind.SHOT:
+		swarm.damage_ray(at + Vector2(-2, 0.35), Vector2(1, 0), 4.0, 999.0, 7.0, 1)
+		return
+	swarm.damage_arc(at - Vector2(0.3, 0), Vector2(1, 0), 360.0, 0.5, 999.0, 8.0, kind)
 
 
 func _knock_out() -> void:
