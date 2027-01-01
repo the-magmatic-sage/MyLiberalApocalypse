@@ -5,12 +5,14 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 ## M0 and M1: the fight (January 1 to 5)
 
 - [x] Project, tests, browser export with ZIP checks
-- [x] Gus: move, aim, dodge, heavy swing. Nail Gun and Boomstick with heat
+- [x] Chad: move, aim, dodge, heavy swing. Nail Gun and Boomstick with heat
 - [x] Swarm with a speed test at 80, 150 and 300
 - [x] Three causes, one test mission from title to ending
 - [ ] **Engelbert:** speed numbers from your laptop
 - [ ] Propane Launcher and Leaf Blower Flamer
-- [ ] Brain Cells, levels, four Bad Ideas, one fusion
+- [x] Brain Cells, levels, eleven Gains (stat boosts)
+- [x] Character select with all six heroes, as box figures
+- [ ] Four Bad Ideas, one fusion
 - [ ] Sounds: shots, hits, siren
 - [ ] **Gate:** in grey boxes, do you want another round?
 
@@ -33,7 +35,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 - [ ] Prologue and The Supervisor, four story cards, radio bulletins
 - [ ] Premium Plaza, Chip Premium III (both bodies), The New World Odor, ending, credits
-- [ ] Only if everything above is done: Overtime, The Merger, Gus Premium
+- [ ] Only if everything above is done: Overtime, The Merger, Chad Premium
 - [ ] **Gate:** start to credits, fast run of 32 minutes or more. No new features after this
 
 ## M5: polish and submit (January 22 to 29)

@@ -10,18 +10,18 @@ func test_full_loop(t: Node) -> void:
 	game.start()
 	await _frames(t, 30)
 	t.check(game.swarm.count > 0, "zombies should arrive")
-	game.gus.invincible = true
+	game.player.invincible = true
 	for i in 60:
 		game.mission.add_kill()
 	while game.state == Main.State.PLAY and game.mission.elapsed < 90.0:
-		game.gus.position = Vector3(game.mission.target().x, 0, game.mission.target().y)
+		game.player.position = Vector3(game.mission.target().x, 0, game.mission.target().y)
 		game.mission.tick(0.5, game.mission.target())
 		await _frames(t, 1)
 	t.check(game.state == Main.State.ENDED, "holding the circles should reach the ending")
 	game.start()
 	t.check(game.mission.index == 0 and game.kills == 0, "replay should start clean")
-	game.gus.invincible = false
-	game.gus.take_damage(1000.0)
+	game.player.invincible = false
+	game.player.take_damage(1000.0)
 	t.check(game.state == Main.State.DEAD, "no health should end the run")
 	game.queue_free()
 	await _frames(t, 2)
@@ -32,11 +32,11 @@ func test_dodge_distance(t: Node) -> void:
 	t.add_child(game)
 	game.start()
 	await _frames(t, 2)
-	var from := game.gus.flat()
-	t.check(game.gus.start_dodge(Vector2(1, 0)), "the first dodge should work")
-	t.check(not game.gus.start_dodge(Vector2(1, 0)), "a second dodge should have to wait")
+	var from := game.player.flat()
+	t.check(game.player.start_dodge(Vector2(1, 0)), "the first dodge should work")
+	t.check(not game.player.start_dodge(Vector2(1, 0)), "a second dodge should have to wait")
 	await _frames(t, 30)
-	var distance := game.gus.flat().distance_to(from)
+	var distance := game.player.flat().distance_to(from)
 	t.check(absf(distance - 4.0) < 0.1, "dodge should cover 4 m, got %.2f" % distance)
 	game.queue_free()
 	await _frames(t, 2)
@@ -49,7 +49,7 @@ func test_speed_test_reaches_300(t: Node) -> void:
 	game.set_stress(3)
 	await _frames(t, 120)
 	t.check(game.swarm.count == 300, "expected 300 zombies, got %d" % game.swarm.count)
-	t.check(game.gus.health == 100.0, "the speed test should not hurt Gus")
+	t.check(game.player.health == 100.0, "the speed test should not hurt Chad")
 	game.queue_free()
 	await _frames(t, 2)
 

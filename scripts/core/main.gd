@@ -2,22 +2,27 @@ class_name Main
 extends Node3D
 ## Runs the game from the title card to the ending, and owns the speed test.
 
-enum State { TITLE, PLAY, DEAD, ENDED }
+enum State { TITLE, ROSTER, PLAY, CHOICE, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
-const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge   F swap weapon\nT speed test\n\nClick to start"
+const TITLE_TEXT := "MY LIBERAL APOCALYPSE\n\nWASD move   Mouse aim   Left click shoot\nRight click heavy swing   Space dodge\nR skill   F swap weapon\nT speed test\n\nClick to choose your hero"
 
 var state := State.TITLE
-var gus: Gus
+var player: Player
+var hero := "chad"
 var swarm: Swarm
 var mission: Mission
 var causes: CauseDirector
+var levels: Levels
+var cells := BrainCells.new()
 var kills := 0
 var stress := 0
 
 var _fx := Fx.new()
 var _hud := Hud.new()
+var _choice := Choice.new()
+var _roster := Roster.new()
 var _camera := Camera3D.new()
 var _sun := DirectionalLight3D.new()
 var _world := Environment.new()
@@ -32,39 +37,52 @@ func _ready() -> void:
 	var half := float(Db.row("missions", "test_arena")["arena_half_size"])
 	_build_world(half)
 	swarm = Swarm.new(half)
-	gus = Gus.new()
-	gus.swarm = swarm
-	for node: Node in [swarm, _fx, _hud, gus, _camera]:
+	player = Player.new()
+	player.swarm = swarm
+	for node: Node in [swarm, cells, _fx, _hud, _choice, _roster, player, _camera]:
 		add_child(node)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
-	swarm.touched_player.connect(gus.take_damage)
-	gus.died.connect(_on_died)
-	gus.hurt.connect(func() -> void: _shake = 0.35)
-	gus.shot.connect(_on_shot)
-	gus.swung.connect(_on_swung)
+	swarm.touched_player.connect(player.take_damage)
+	player.died.connect(_on_died)
+	player.hurt.connect(func() -> void: _shake = 0.35)
+	player.shot.connect(_on_shot)
+	player.swung.connect(_on_swung)
+	player.crit.connect(func(at: Vector2, amount: float) -> void: _fx.number(at, "%d!" % roundi(amount)))
+	player.companion_fired.connect(_fx.line)
+	player.skill_shown.connect(_on_skill_shown)
+	_roster.picked.connect(start)
+	cells.collected.connect(func(amount: int) -> void: levels.add_cells(amount))
+	_choice.picked.connect(_on_picked)
+	_choice.reroll_asked.connect(_on_reroll)
 	_reset()
 	_show_card(State.TITLE, TITLE_TEXT)
 
 
-func start() -> void:
+func start(id := hero) -> void:
+	hero = id
+	_roster.close()
 	_reset()
 	state = State.PLAY
-	# Deferred like the line that disables Gus, so the later call always wins.
-	gus.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
+	# Deferred like the line that disables Chad, so the later call always wins.
+	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
 	_hud.hide_card()
 
 
 func set_stress(level: int) -> void:
 	stress = level
-	gus.invincible = level > 0
+	player.invincible = level > 0
 	swarm.clear()
+	cells.clear()
 	_meter.reset()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if state != State.PLAY and _card_age > 0.6 and event.is_action_pressed("shoot"):
-		start()
+	if state in [State.TITLE, State.DEAD, State.ENDED] and _card_age > 0.6 and event.is_action_pressed("shoot"):
+		if state == State.DEAD:
+			start()
+		else:
+			_open_roster()
 	elif state == State.PLAY and event.is_action_pressed("speed_test"):
 		set_stress((stress + 1) % STRESS_COUNTS.size())
 
@@ -72,21 +90,25 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if state != State.PLAY:
 		return
-	swarm.step(delta, gus.flat())
+	swarm.step(delta, player.flat())
 	_spawn()
 	causes.tick(delta)
 	if stress == 0:
-		mission.tick(delta, gus.flat())
+		mission.tick(delta, player.flat())
+		cells.step(delta, player.flat(), player.pickup_radius())
+	# Chad may have died or finished during this tick.
+	if levels.waiting > 0 and state == State.PLAY:
+		_open_choice()
 
 
 func _process(delta: float) -> void:
 	_card_age += delta
 	_shake = maxf(0.0, _shake - delta * 1.6)
 	var jolt := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * _shake
-	_camera.position = gus.position + CAMERA_OFFSET + jolt
-	_camera.look_at(gus.position + jolt)
+	_camera.position = player.position + CAMERA_OFFSET + jolt
+	_camera.look_at(player.position + jolt)
 	_meter.add(delta)
-	_hud.refresh(gus, mission, causes.next_in, delta)
+	_hud.refresh(player, mission, levels, causes.next_in, delta)
 	_place_marker()
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
@@ -108,8 +130,13 @@ func _reset() -> void:
 	swarm.clear()
 	_hud.clear_banner()
 	set_stress(0)
-	gus.health = float(Db.table("player")["health"])
-	gus.position = Vector3.ZERO
+	player.become(hero)
+	levels = Levels.new(player.boosts, 0, player.character["favours"])
+	var prepared: Dictionary = player.character.get("prepared", {})
+	levels.rerolls += int(prepared.get("rerolls", 0))
+	levels.waiting = int(prepared.get("gains", 0))
+	_choice.close()
+	player.position = Vector3.ZERO
 	_sun.light_color = Color(1.0, 0.95, 0.88)
 	_world.background_color = Color(0.16, 0.14, 0.26)
 
@@ -118,10 +145,10 @@ func _spawn() -> void:
 	var wanted := STRESS_COUNTS[stress] if stress > 0 else mission.wanted_alive()
 	var missing := wanted - swarm.count
 	for n in mini(missing, 6):
-		var at := gus.flat() + Vector2.from_angle(randf() * TAU) * randf_range(17, 22)
+		var at := player.flat() + Vector2.from_angle(randf() * TAU) * randf_range(17, 22)
 		at = at.clamp(Vector2.ONE * -swarm.half_size, Vector2.ONE * swarm.half_size)
 		# Near a wall the point can be pushed on screen. Skip it and try next tick.
-		if at.distance_to(gus.flat()) > 14.0:
+		if at.distance_to(player.flat()) > 14.0:
 			swarm.spawn("follower", at)
 
 
@@ -129,13 +156,53 @@ func _on_killed(at: Vector2) -> void:
 	kills += 1
 	_fx.pop(at)
 	if stress == 0 and state == State.PLAY:
+		cells.drop(at)
 		mission.add_kill()
+		var meal: Dictionary = player.character.get("meal", {})
+		if not meal.is_empty() and kills % int(meal["kills"]) == 0:
+			player.heal(float(meal["heal"]))
+			_fx.number(player.flat(), "+%d" % int(meal["heal"]), Color(0.45, 1.0, 0.5))
+
+
+func _open_roster() -> void:
+	state = State.ROSTER
+	_hud.hide_card()
+	_roster.open()
+
+
+func _open_choice() -> void:
+	state = State.CHOICE
+	player.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	_choice.open(levels, levels.offers())
+
+
+func _on_picked(offer: Levels.Offer) -> void:
+	var old_max := player.max_health()
+	levels.take(offer)
+	player.heal(float(Db.table("boosts")["rules"]["fallback_heal"]) if offer.id == "" else player.max_health() - old_max)
+	if levels.waiting > 0:
+		_open_choice()
+		return
+	_choice.close()
+	player.protect(float(Db.table("boosts")["rules"]["safe_after_pick"]))
+	state = State.PLAY
+	player.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
+
+
+func _on_reroll() -> void:
+	if levels.reroll():
+		_choice.open(levels, levels.offers())
 
 
 func _on_shot(ends: PackedVector2Array) -> void:
 	_shake = maxf(_shake, 0.16 if ends.size() > 1 else 0.05)
 	for end in ends:
-		_fx.line(gus.flat() + gus.aim * 0.9, end)
+		_fx.line(player.flat() + player.aim * 0.9, end)
+
+
+func _on_skill_shown(radius: float) -> void:
+	_shake = 0.3
+	_fx.ring(player.flat(), radius, Color(player.character["colour"] as String))
 
 
 func _on_swung(hits: int) -> void:
@@ -148,7 +215,7 @@ func _on_swung(hits: int) -> void:
 
 
 func _on_died() -> void:
-	_show_card(State.DEAD, "GUS HAS BEEN REASONED WITH\n\n%d zombies popped\n\nClick to try again" % kills)
+	_show_card(State.DEAD, "%s HAS BEEN REASONED WITH\n\n%d zombies popped\n\nClick to try again" % [(player.character["name"] as String).to_upper(), kills])
 
 
 func _on_finished() -> void:
@@ -156,14 +223,14 @@ func _on_finished() -> void:
 	_sun.light_color = Color(1.0, 0.72, 0.42)
 	_world.background_color = Color(0.98, 0.62, 0.4)
 	var seconds := int(mission.elapsed)
-	_show_card(State.ENDED, "SUNRISE\n\nGus turns the radio off.\n\nTime %d:%02d     Zombies popped %d\n\nClick to play again" % [
-		floori(seconds / 60.0), seconds % 60, kills])
+	_show_card(State.ENDED, "SUNRISE\n\n%s turns the radio off.\n\nTime %d:%02d     Zombies popped %d     Level %d\n\nClick to choose your hero" % [
+		player.character["name"], floori(seconds / 60.0), seconds % 60, kills, levels.level])
 
 
 func _show_card(new_state: State, text: String) -> void:
 	state = new_state
 	_card_age = 0.0
-	gus.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	player.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
 	_hud.show_card(text)
 
 

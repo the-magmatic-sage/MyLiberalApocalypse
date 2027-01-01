@@ -3,8 +3,12 @@ extends CanvasLayer
 ## Health, heat, objective, Current Thing banner, cards and the speed readout.
 
 var _health := _bar(Color(0.3, 0.85, 0.4))
+var _cells := _bar(Color(1.0, 0.45, 0.72))
+var _level := _label(28)
+var _gains := _label(24)
 var _heat := _bar(Color(1.0, 0.55, 0.15))
 var _weapon := _label(26)
+var _skill := _label(26)
 var _objective := _label(30)
 var _countdown := _label(28)
 var _banner := _label(72)
@@ -21,6 +25,11 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	_place(root, _health, Vector2(0, 0), Rect2(40, 40, 380, 30))
+	_place(root, _level, Vector2(0, 0), Rect2(40, 78, 380, 36))
+	_place(root, _gains, Vector2(0, 0), Rect2(40, 122, 380, 150))
+	_place(root, _cells, Vector2(0, 0), Rect2(0, 0, 0, 16))
+	_cells.anchor_right = 1.0
+	_place(root, _skill, Vector2(1, 1), Rect2(-760, -164, 720, 36))
 	_place(root, _weapon, Vector2(1, 1), Rect2(-420, -120, 380, 36))
 	_place(root, _heat, Vector2(1, 1), Rect2(-420, -74, 380, 30))
 	_place(root, _objective, Vector2(1, 0), Rect2(-760, 36, 720, 44))
@@ -37,6 +46,9 @@ func _ready() -> void:
 	_card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_gains.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_skill.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
 
@@ -62,11 +74,16 @@ func clear_banner() -> void:
 	_banner_left = 0.0
 
 
-func refresh(gus: Gus, mission: Mission, next_cause: float, delta: float) -> void:
-	_health.value = gus.health
-	var weapon := gus.weapon()
+func refresh(player: Player, mission: Mission, levels: Levels, next_cause: float, delta: float) -> void:
+	_health.max_value = player.max_health()
+	_health.value = player.health
+	_refresh_levels(levels)
+	var weapon := player.weapon()
 	_heat.value = weapon.heat / weapon.heat_capacity() * 100.0
 	_weapon.text = "%s%s" % [weapon.stats["name"], "  JAMMED" if weapon.locked_for > 0.0 else ""]
+	var skill := player.skill
+	_skill.text = "R   %s   %s" % [skill.row["name"], "READY" if skill.wait <= 0.0 else str(ceili(skill.wait))]
+	_skill.modulate = Color(0.6, 1.0, 0.65) if skill.wait <= 0.0 else Color(0.7, 0.7, 0.8)
 	_objective.text = "%s  %d / %d" % [mission.objective()["text"], int(mission.progress), int(mission.goal())]
 	_countdown.text = "New Current Thing in %d" % ceili(next_cause)
 	_banner_left = maxf(0.0, _banner_left - delta)
@@ -74,11 +91,21 @@ func refresh(gus: Gus, mission: Mission, next_cause: float, delta: float) -> voi
 	_opening.visible = _banner_left > 0.0
 
 
+func _refresh_levels(levels: Levels) -> void:
+	_cells.max_value = levels.needed()
+	_cells.value = levels.cells
+	_level.text = "LEVEL %d" % levels.level
+	var lines := PackedStringArray()
+	for id in levels.owned:
+		lines.append("%s %d" % [Db.row("boosts", "boosts")[id]["name"], levels.owned[id]])
+	_gains.text = "\n".join(lines)
+
+
 func show_speed(text: String) -> void:
 	_speed.text = text
 
 
-func _place(root: Control, item: Control, anchor: Vector2, rect: Rect2) -> void:
+static func _place(root: Control, item: Control, anchor: Vector2, rect: Rect2) -> void:
 	root.add_child(item)
 	item.anchor_left = anchor.x
 	item.anchor_right = anchor.x

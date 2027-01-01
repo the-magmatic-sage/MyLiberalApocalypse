@@ -147,7 +147,7 @@ Guesses to tune by playing. They go into `data/` when the boss is built. They as
 | GOODBOY.EXE | 3,000 | Half, or 150% while stunned |
 | The Plant | 4,000 | Half, or 150% while wilted |
 
-Hits do 15 to 25 of Gus's 100 health. No single hit should do more than 30.
+Hits do 15 to 25 of Chad's 100 health. No single hit should do more than 30.
 
 ## Time budget
 
