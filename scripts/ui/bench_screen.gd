@@ -7,6 +7,7 @@ const ROW := 66.0
 const SLOT_NAMES := {"muzzle": "Muzzle", "sight": "Sight", "under": "Under", "magazine": "Magazine"}
 ## Dragging the picture turns the hero, this much per pixel.
 const DRAG := 0.008
+const LOCKED := "Try it here. To take it along, find it in a crate."
 
 ## The gun on the bench.
 var gun := ""
@@ -79,8 +80,10 @@ func tell(player: Player) -> void:
 
 
 func leave() -> void:
+	Armoury.drop_locked()
 	Armoury.save()
 	_player.take_guns()
+	_player.figure.arm(Melee.new(Armoury.melee(_player.hero)))
 	closed.emit()
 
 
@@ -92,7 +95,7 @@ func close() -> void:
 
 func show_gun(id: String) -> void:
 	gun = id
-	_hint.text = ""
+	_hint.text = "" if Finds.owns("gun", id) else LOCKED
 	_refresh(true)
 
 
@@ -113,7 +116,7 @@ func turn_melee() -> void:
 	Armoury.swung[hero] = all[(all.find(_player.figure.melee.id) + 1) % all.size()]
 	_player.figure.arm(Melee.new(Armoury.melee(hero)))
 	_refresh(false)
-	_hint.text = Melee.ALL[Armoury.melee(hero)][1]
+	_hint.text = Melee.ALL[Armoury.melee(hero)][1] if Finds.owns("melee", Armoury.melee(hero), hero) else LOCKED
 	swing()
 
 
@@ -150,6 +153,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _carry_as(slot: int) -> void:
+	if not Finds.owns("gun", gun):
+		_hint.text = LOCKED
+		Sfx.play("dry_click")
+		return
 	Armoury.carry(slot, gun)
 	Sfx.play("weapon_swap")
 	_refresh(false)
@@ -162,7 +169,9 @@ func _paint(colour: Color, which: int) -> void:
 
 func _explain(slot: String) -> void:
 	var part: String = Armoury.fitted.get(gun, {}).get(slot, "")
-	_hint.text = Db.row("attachments", part)["text"] if part != "" else "Empty. Press to try what fits."
+	_hint.text = "Empty. Press to try what fits."
+	if part != "":
+		_hint.text = Db.row("attachments", part)["text"] if Finds.owns("attachment", part) else LOCKED
 
 
 ## `rebuild` puts a new gun in the hero's hands, with a full magazine.
@@ -189,4 +198,5 @@ func _refresh(rebuild: bool) -> void:
 	if not rebuild and _factory.visible:
 		_player.rig().repaint(paint)
 	for slot in _carry.size():
+		_carry[slot].modulate.a = 1.0 if Finds.owns("gun", gun) else 0.45
 		_carry[slot].text = "%s %d" % ["CARRIED AS" if Armoury.carried[slot] == gun else "CARRY AS", slot + 1]

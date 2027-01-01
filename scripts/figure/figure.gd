@@ -3,11 +3,20 @@ extends Node3D
 ## What the player script may ask of any hero on screen. HeroBody is the sculpted kind, BoxBody the
 ## placeholder kind. Both carry their weight the same way, through BodyWeight.
 
+const EYES := 1.72
+## Furthest the head turns sideways, and down.
+const MOST_GAZE := Vector2(1.0, 0.75)
+const GAZE_SPEED := 16.0
+
 ## Ground speed in metres per second, in world space.
 var velocity := Vector2.ZERO
 var weight := BodyWeight.new()
 var fallen := false
 var melee: Melee
+## The place the hero looks at, in world space. Infinite: straight ahead.
+var looking := Vector3.INF
+
+var _gaze := Vector2.ZERO
 
 
 ## Where shots leave the gun, in world space.
@@ -30,6 +39,17 @@ func arm(with: Melee) -> void:
 
 func kick() -> void:
 	pass
+
+
+## The head's own turn towards what the hero looks at: sideways, then down. It follows a little behind,
+## as a head does, and gives up while the eyes are busy with a reload or a swing.
+func gaze(delta: float, free: bool) -> Basis:
+	var wanted := Vector2.ZERO
+	if free and looking.is_finite():
+		var to := to_local(looking) - Vector3(0, EYES, 0)
+		wanted = Vector2(atan2(to.x, to.z), atan2(-to.y, Vector2(to.x, to.z).length())).clamp(-MOST_GAZE, MOST_GAZE)
+	_gaze = _gaze.lerp(wanted, 1.0 - exp(-GAZE_SPEED * delta))
+	return Basis(Vector3.UP, _gaze.x) * Basis(Vector3.RIGHT, _gaze.y)
 
 
 func wind_up(seconds: float) -> void:

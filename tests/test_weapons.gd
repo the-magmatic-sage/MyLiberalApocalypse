@@ -62,6 +62,9 @@ func test_attachments_change_the_numbers(t: Node) -> void:
 
 
 func test_choices_are_kept(t: Node) -> void:
+	for kind in Finds.ODDS:
+		for id in Finds.all(kind):
+			Progress.unlock(kind, id)
 	Armoury.path = "user://test_weapons.cfg"
 	Armoury.carry(0, "launcher")
 	Armoury.carry(1, "launcher")
@@ -76,6 +79,7 @@ func test_choices_are_kept(t: Node) -> void:
 	t.check((Armoury.paint("smg")[0] as Color).is_equal_approx(Color.HOT_PINK), "and the paint too")
 	DirAccess.remove_absolute(Armoury.path)
 	Armoury.reset()
+	Progress.reset()
 
 
 ## Both hands follow the real gun through every reload, and the gun never leaves the hero's right.

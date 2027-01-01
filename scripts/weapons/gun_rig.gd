@@ -124,10 +124,9 @@ func _advance(time: float, weapon: Weapon) -> void:
 			if what == "cases":
 				_eject()
 				_eject()
-			elif not what.begins_with("!"):
-				sounded.emit(what)
-			elif _from_empty:
-				sounded.emit(what.trim_prefix("!"))
+			elif not what.begins_with("!") or _from_empty:
+				what = what.trim_prefix("!")
+				sounded.emit("rack_bolt" if what == "rack" and id not in ["pistol", "smg"] else what)
 	var gone: float = ReloadMoves.MAG.get(move, [9, 9])[1]
 	if before < gone and time >= gone:
 		dropped.emit(_parts["mag"])

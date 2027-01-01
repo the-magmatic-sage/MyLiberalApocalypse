@@ -16,6 +16,7 @@ var mission: Mission
 var causes: CauseDirector
 var levels: Levels
 var cells := BrainCells.new()
+var chests := Chests.new(self)
 var kills := 0
 var stress := 0
 
@@ -42,7 +43,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.swarm = swarm
 	_gun_fx = GunFx.new(player, swarm, _fx)
-	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, _camera,
+	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
 			GameSounds.new(self), GunSounds.new(player, _gun_fx)]:
 		add_child(node)
 	_camera.fov = 45.0
@@ -53,10 +54,10 @@ func _ready() -> void:
 	citizens.bitten.connect(func(at: Vector2) -> void: _fx.number(at, "ACTUALLY...", CitizenMarkers.VIOLET))
 	citizens.turned.connect(func(at: Vector2, look: float) -> void: swarm.spawn("follower", at, look))
 	player.died.connect(_end.bind(false))
-	player.hurt.connect(func() -> void:
-		_shake = 0.35
-		_hud.show_hurt())
-	_gun_fx.shaken.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
+	player.hurt.connect(_hud.show_hurt)
+	player.hurt.connect(func() -> void: _shake = 0.35)
+	for source: Signal in [_gun_fx.shaken, chests.shaken]:
+		source.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
 	player.swung.connect(_on_swung)
 	player.crit.connect(func(at: Vector2, amount: float) -> void: _fx.number(at, "%d!" % roundi(amount)))
 	player.companion_fired.connect(func(from: Vector2, to: Vector2) -> void: _fx.line(from, to))
@@ -150,7 +151,6 @@ func _reset() -> void:
 	causes.started.connect(func(cause: Dictionary) -> void: swarm.cause = cause)
 	kills = 0
 	swarm.cause = {}
-	swarm.clear()
 	_hud.clear_banner()
 	set_stress(0)
 	player.become(hero)

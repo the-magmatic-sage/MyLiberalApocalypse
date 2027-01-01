@@ -216,7 +216,7 @@ def dart_land():
 
 LOOPS = {"flame_loop", "van_loop", "roomba_loop"}
 SOUNDS = {f.__name__: (f, n) for f, n in (
-    (propane_launch, 1), (explosion, 3), (flame_loop, 1), (loot_drop, 1), (loot_solid, 1), (loot_goated, 1), (loot_cursed, 1),
+    (propane_launch, 1), (flame_loop, 1), (loot_drop, 1), (loot_solid, 1), (loot_goated, 1), (loot_cursed, 1),
     (pack_open, 1), (equip, 1), (callin_key, 1), (callin_ready, 1), (callin_wrong, 1), (beacon_beep, 1), (drop_falling, 1),
     (forklift_crash, 1), (forklift_horn, 1), (scoop_shot, 1), (freeze_hit, 2), (toilet_door, 1), (screech_breath, 1),
     (screech, 3), (megaphone, 2), (sign_slam, 2), (barricade_land, 1), (shield_block, 2), (ticket, 1), (grab, 1), (puddle, 2),

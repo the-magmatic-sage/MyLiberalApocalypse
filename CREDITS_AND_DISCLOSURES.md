@@ -10,9 +10,9 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Movement code: footsteps, body weight, hit reactions and ragdolls (`scripts/motion/`) | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
-| 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes every sound effect from maths. No recordings, samples or sound-generating AI model | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes the sound effects from maths, except the recorded ones listed below. No sound-generating AI model | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Design, drawing code and text of every menu and the fight display | Yes |
-| 2027-01-01 | Claude Opus 5.6 | Taking the guns below apart in code (`tools/guns/`), the attachments, reload animation, effects, gun sounds from maths, names, jokes and numbers | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Taking the guns below apart in code (`tools/guns/`), the attachments, reload animation, effects, cutting and layering the recorded gun sounds (`tools/sound/recorded.py`), the supply crates, names, jokes and numbers | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets
@@ -25,6 +25,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
 | 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting and gun tools only. Not in the ZIP |
 | 2027-01-01 | numpy, scipy | PyPI | BSD | Sound effect maker only. Not in the ZIP |
+| 2027-01-01 | OpenCV (`opencv-python-headless`) | PyPI | Apache 2.0 | Asked for by Engelbert. Compares our melee models with their references (`tools/guns/compare.py`). Not in the ZIP |
 | 2027-01-01 | xatlas, fast-simplification, trimesh | PyPI | MIT | Sculpting and gun tools only. Not in the ZIP |
 | 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting and gun tools only. Not in the ZIP |
 
@@ -34,6 +35,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | "PSX Melee Pack" by IIShazlyII | sketchfab.com/3d-models/psx-melee-pack-e5890f1be09b44babc2c683f0f8d81ab, sent by Engelbert | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for the fire axe, baton and machete. **We changed it**, see below |
 | 2027-01-01 | "Retro / PSX-like Horror Melee Weapons Pack" by turnip_liker | sketchfab.com/3d-models/retro-psx-like-horror-melee-weapons-pack-79cae670d515469a947617d18e5a6c89, sent by Engelbert | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for the hammer and cleaver. **We changed it**, see below |
 | 2027-01-01 | "Egyptian Weapons" by Kelisei Ventura (frankestudios71) | sketchfab.com/3d-models/egyptian-weapons-3f04f9a7f9eb4ebabefea13a6b3d6cef, sent by Engelbert | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for the khopesh. **We changed it**, see below |
+| 2027-01-01 | 85 sound recordings by FilmmakersManual, _Linus_Sebastian, qubodup, Kodack, Clutvh, MATRIXXX_, unfa, brianhanson2nd, morganpurkis, TampaJoey, Dredile, sentryx86, rammbostein, JohnDelayniKIng, j1987, dustboxednorth, leo153, bellick and RoyalRose | Freesound, read through the Hugging Face dataset `benjamin-paine/freesound-laion-640k`, which lists a licence per file. The Freesound number of each is in `tools/sound/recorded.py` | CC0 1.0 (no credit needed, given anyway) | Gun, silencer, reload, casing, explosion, crate and melee sounds. **We cut, layered and changed them**. The recordings themselves are not in the repository |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture |
 
 ### Credit to show in the game's credits
@@ -41,6 +43,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 > Zombie crowd and citizens based on "Zombie" by pxltiger (Sketchfab), licensed under CC BY 4.0. Changed by us.
 > Guns based on "Weapon Pack" by OBUR Games (Sketchfab), licensed under CC BY 4.0. Changed by us.
 > Melee weapons based on "Melee Weapons Pack" by MadeByYeshe, "PSX Melee Pack" by IIShazlyII, "Retro / PSX-like Horror Melee Weapons Pack" by turnip_liker and "Egyptian Weapons" by Kelisei Ventura (Sketchfab), licensed under CC BY 4.0. Changed by us.
+> Gun, reload and impact sounds made from CC0 recordings on Freesound by FilmmakersManual, _Linus_Sebastian, qubodup, Kodack, Clutvh, MATRIXXX_, unfa, brianhanson2nd, morganpurkis, TampaJoey, Dredile, sentryx86, rammbostein, JohnDelayniKIng, j1987, dustboxednorth, leo153, bellick and RoyalRose.
 
 What we changed on the guns: nine of them split into moving parts with new pivots, fewer triangles, proportions and sizes, our own paint zones and shader instead of the original materials, a new pistol magazine, and our own silencer, muzzle brake, sights, grip, laser sight, shells and grenades. Real gun names are not used.
 
@@ -48,7 +51,7 @@ What we changed on the melee weapons: seven picked out of the packs, laid straig
 
 What we changed on the crowd: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed. The uninfected citizens use the same bodies with human skin, clean clothes and our own stand, walk, panic and cower moves.
 
-Sound effects are our own, made in code. No music yet.
+Gun, reload, casing, explosion, crate and melee sounds are cut and layered by us from CC0 recordings (see above). All other sound effects are our own, made in code. No music yet.
 
 ## Rejected
 

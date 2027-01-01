@@ -159,7 +159,7 @@ func _pose(skeleton: Skeleton3D, delta: float) -> void:
 		stage += 1
 		_turn(skeleton, bone, Basis(Vector3.UP, back + _chain(stage) * 0.36) * Basis(Vector3.RIGHT, sin(_time * 2.0) * 0.01 - 0.03 * _kick + 0.3 * weight.crouch.value.y) * third)
 	var nod := _head_lag.value
-	_turn(skeleton, "Head", Basis(gun_turn.inverse()) * Basis(Vector3.RIGHT, _rig.nod()) * Basis(Vector3.UP, -_chain(2) * 0.7 + nod.y) * Basis(Vector3.RIGHT, nod.z - 0.8 * weight.crouch.value.y) * Basis(Vector3.BACK, nod.x))
+	_turn(skeleton, "Head", Basis(gun_turn.inverse()) * gaze(delta, _rig.is_ready()) * Basis(Vector3.RIGHT, _rig.nod()) * Basis(Vector3.UP, -_chain(2) * 0.7 + nod.y) * Basis(Vector3.RIGHT, nod.z - 0.8 * weight.crouch.value.y) * Basis(Vector3.BACK, nod.x))
 	_hold_gun(skeleton)
 
 

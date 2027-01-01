@@ -1,7 +1,7 @@
 class_name BoxBody
 extends Figure
 ## A hero without a real model yet. One solid piece, so it can only lean, hop, squash and topple.
-## Only the arms and the gun move on their own.
+## Only the head, the arms and the gun move on their own.
 
 const BOB := 0.07
 const ROLL := 0.07
@@ -13,6 +13,7 @@ const ASIDE := Transform3D(Basis(Vector3(0.73, 0, -0.68), Vector3(0.44, 0.76, 0.
 const ARM := 0.62
 
 var _box: MeshInstance3D
+var _head: Node3D
 var _rig: GunRig
 var _gun := Node3D.new()
 var _arms: Dictionary[String, MeshInstance3D] = {}
@@ -24,6 +25,7 @@ var _wind := Spring.new(260.0, 0.3)
 func _init(id: String) -> void:
 	_box = Shapes.hero(id)
 	add_child(_box)
+	_head = _box.get_node("Head")
 	_gun.position = GUN_AT
 	_box.add_child(_gun)
 	var paint := StandardMaterial3D.new()
@@ -96,6 +98,7 @@ func _process(delta: float) -> void:
 	_rig.hands_off = weight.airborne() or aside > 0.0
 	var offset := _rig.gun_offset()
 	_gun.transform = Transform3D(offset.basis, GUN_AT + offset.origin).orthonormalized().interpolate_with(ASIDE.orthonormalized(), aside)
+	_head.basis = gaze(delta, _rig.is_ready())
 	_reach()
 
 

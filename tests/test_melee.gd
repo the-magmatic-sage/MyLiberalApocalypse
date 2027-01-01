@@ -47,6 +47,7 @@ func test_the_choice_is_kept_and_changes_no_numbers(t: Node) -> void:
 	Armoury.reset()
 	t.check(Armoury.melee("dot") == Melee.OWN["dot"], "without a choice Dot brings her own")
 	Armoury.swung["dot"] = "khopesh"
+	Progress.unlock("melee", "khopesh")
 	Armoury.save()
 	Armoury.load_saved()
 	t.check(Armoury.melee("dot") == "khopesh" and Armoury.melee("chad") == "hammer", "only Dot's choice should change")

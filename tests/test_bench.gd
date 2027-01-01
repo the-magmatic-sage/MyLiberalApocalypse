@@ -26,6 +26,11 @@ func test_gear_up_and_fight(t: Node) -> void:
 	game.player.practise(0.1, true)
 	t.check(game.player.weapon().rounds == full - 1, "trying the gun should really fire it")
 	bench._carry_as(1)
+	t.check(Armoury.carried[1] != "shotgun", "a gun that was not found cannot be carried")
+	for kind in Finds.ODDS:
+		for id in Finds.all(kind):
+			Progress.unlock(kind, id)
+	bench._carry_as(1)
 	bench._paint(Color.HOT_PINK, 0)
 	bench.turn_melee()
 	var chosen := Armoury.melee("dot")
@@ -42,6 +47,7 @@ func test_gear_up_and_fight(t: Node) -> void:
 	game.queue_free()
 	DirAccess.remove_absolute(Armoury.path)
 	Armoury.reset()
+	Progress.reset()
 	await _frames(t, 2)
 
 

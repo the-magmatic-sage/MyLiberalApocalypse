@@ -56,8 +56,9 @@ func _follow_guns() -> void:
 	_grenades.clear()
 	_spent.clear()
 	for rig in _player.rigs:
-		rig.ejected.connect(_spent.throw_case)
-		rig.dropped.connect(_spent.drop_mag)
+		if not rig.ejected.is_connected(_spent.throw_case):
+			rig.ejected.connect(_spent.throw_case)
+			rig.dropped.connect(_spent.drop_mag)
 
 
 func _on_shot(ends: PackedVector2Array) -> void:

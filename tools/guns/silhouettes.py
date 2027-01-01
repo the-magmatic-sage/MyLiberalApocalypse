@@ -1,4 +1,4 @@
-"""Draws the side view of every gun for the HUD and the weapon bench: white, on nothing.
+"""Draws the side view of every gun, attachment and melee weapon for the screens: white, on nothing.
 
 python3 tools/guns/silhouettes.py
 """
@@ -36,6 +36,14 @@ def side(path):
 out = ROOT / "assets/ui/guns"
 out.mkdir(parents=True, exist_ok=True)
 for file in sorted((ROOT / "assets/weapons").glob("*.glb")):
-    if file.stem not in ("parts", "melee"):
+    if file.stem not in ("parts", "melee", "crate"):
         draw(side(file), out / f"{file.stem}.png")
 draw(side(ROOT / "assets/models/nail_gun.glb"), out / "nail_gun.png")
+for file in ("parts", "melee"):
+    for name, points, faces, _ in scene.load(ROOT / f"assets/weapons/{file}.glb", colours=False):
+        if name[-1] not in ("shell", "grenade"):
+            draw(points[faces], out / f"{name[-1]}.png")
+for file, attachment in (("rifle", "big_mag"), ("smg", "fast_mag")):
+    for name, points, faces, _ in scene.load(ROOT / f"assets/weapons/{file}.glb", colours=False):
+        if name[-1] == "mag":
+            draw(points[faces], out / f"{attachment}.png")

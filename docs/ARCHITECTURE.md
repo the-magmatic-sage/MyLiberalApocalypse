@@ -56,7 +56,14 @@ Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The ot
 - A gun's model has nodes for its moving parts and `at_` markers for the grip, muzzle, sight and so on. Make them with `python3 tools/guns/make_guns.py FOLDER_WITH_THE_PACK`, then `tools/guns/silhouettes.py` for the small pictures. The pack itself stays out of the repo.
 - Paint: the alpha of each corner's colour says who paints it (see `shaders/gun.gdshader`).
 - `Melee` is what the right hand swings on a heavy swing, while the left takes the gun along. It is looks and sound only: all seven hit by the `swing` numbers in `data/player.json`. Its list, and what each hero brings, is at the top of `melee.gd`; `Armoury.swung` keeps the player's choice. Remake the models with `python3 tools/guns/make_melee.py FOLDER_WITH_THE_PACKS`.
+- Compare the melee models with the packs they came from: `python3 tools/guns/compare.py FOLDER_WITH_THE_PACKS SHEET.png` (needs OpenCV, which stays out of the game).
 - Look at a gun up close with `tools/rigs/gun_room.tscn`.
+
+## Supply crates
+
+`Chests` drops up to four crates in a run: after 20 kills, after each objective, and every 70 kills more. Standing next to one opens it. `Finds` decides what is inside as the run starts, so that `Chests` can build those guns before the fight. `Progress` keeps what was found and the Aura Coins; always go through it. The two starter guns and each hero's own melee weapon are free, everything else has to be found. Anything can be tried at the bench, but `Armoury.drop_locked()` keeps what was not found from coming along. The crate model comes from `tools/guns/make_crate.py`.
+
+`Figure.looking` is the place the hero's head turns to. `Gunplay.aim()` sets it to the point under the cursor.
 
 ## Sound effects
 
@@ -64,7 +71,7 @@ Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The ot
 
 `GameSounds` connects to signals and watches the run, so fight code has no audio in it. Every button clicks by itself. Effects use the `Sfx` bus, or `Master` while that bus does not exist. Big moments call `duck(seconds)` on the group `music`.
 
-Names ending in a number are versions of one sound, picked at random. To add a sound: a recipe in `tools/sound/`, then a row in `sound_table`.
+Names ending in a number are versions of one sound, picked at random. To add a sound: a recipe in `tools/sound/`, then a row in `sound_table`. Gun, reload, casing, crate and melee sounds are cut from CC0 recordings by `tools/sound/recorded.py`; it needs a folder with the recordings, which are not in the repository.
 
 ## Menus and display
 

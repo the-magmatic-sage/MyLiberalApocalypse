@@ -85,6 +85,21 @@ static func melee(hero: String) -> String:
 	return swung.get(hero, Melee.OWN[hero])
 
 
+## Anything can be tried at the bench. Only what was found in a crate comes along.
+static func drop_locked() -> void:
+	var starters: Array = Db.table("player")["weapons"]
+	for slot in carried.size():
+		if not Finds.owns("gun", carried[slot]):
+			carried[slot] = starters[0] if starters[0] not in carried else starters[1]
+	for id in fitted:
+		for slot: String in fitted[id]:
+			if fitted[id][slot] != "" and not Finds.owns("attachment", fitted[id][slot]):
+				fitted[id][slot] = ""
+	for hero: String in swung.keys():
+		if not Finds.owns("melee", swung[hero], hero):
+			swung.erase(hero)
+
+
 ## The gun's numbers with its attachments counted in.
 static func stats(id: String, with := parts(id)) -> Dictionary:
 	var row := Db.row("weapons", id).duplicate()
@@ -134,6 +149,7 @@ static func load_saved() -> void:
 			var colour: Variant = file.get_value("painted", "%s %d" % [id, which], false)
 			if colour is Color and colour != factory[which]:
 				set_paint(id, which, colour)
+	drop_locked()
 
 
 static func save() -> void:
