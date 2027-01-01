@@ -17,3 +17,4 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert renamed Gus to Chad and made him a 32-year-old construction worker. His model now has a skeleton, and full-body IK moves him in the game. Code outside the model still says Gus until the rename lands.
 - Half the crowd are now women, made from the same model. An orange ring under Chad shows faintly through the crowd, because he got lost in it. Signs near him are lowered.
 - Engelbert sent a citizen pack for people who are not infected yet. Its origin looked unsafe, so Claude made citizens from our own crowd model instead: 4 skin tones, pale clean clothes, and stand, walk, panic and cower moves. They are not placed in the game yet.
+- Zombies now stop at arm's length and queue behind each other instead of standing on Chad. His body shoves them aside when he walks or dodges.

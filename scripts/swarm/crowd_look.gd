@@ -15,8 +15,13 @@ const SHIRTS: Array[Color] = [
 const TROUSERS: Array[Color] = [Color("3c5480"), Color("8d7a58"), Color("3d3f49"), Color("6a4a70")]
 const HAIRS: Array[Color] = [
 	Color("8a4630"), Color("6c48b0"), Color("e06fae"), Color("332c2e"), Color("3fb3a8"), Color("b08a5a")]
-
-
+## Clip turns per metre, in the order of Clip, so feet match the ground. Walking on purpose
+## shuffles faster than it travels: BAN RUNNING should look like a power walk.
+const TURNS_PER_METRE: Array[float] = [0.0, 0.95, 0.42, 0.0]
+const IDLE_TURNS := 0.4
+const ATTACK_TURNS := 1.1
+const RUN_SPEED := 2.3
+const REACH := 1.6
 ## People who are not infected yet: human skin, natural hair, pale clean clothes, no signs.
 const CITIZEN_SKINS: Array[Color] = [Color("e3ad8c"), Color("c98f69"), Color("9a6545"), Color("6b4430")]
 const CITIZEN_HAIRS: Array[Color] = [
@@ -60,3 +65,22 @@ static func mesh() -> Mesh:
 	material.set_shader_parameter("hairs", PackedColorArray(HAIRS))
 	figure.surface_set_material(0, material)
 	return figure
+
+
+## Picks the move from speed and distance to the hero. The gaps between limits stop flickering.
+static func next_clip(now: int, pace: float, distance: float) -> int:
+	if distance < REACH or (now == Clip.ATTACK and distance < REACH + 0.5):
+		return Clip.ATTACK
+	if pace > RUN_SPEED or (now == Clip.RUN and pace > RUN_SPEED - 0.4):
+		return Clip.RUN
+	return Clip.WALK if pace > 0.25 else Clip.IDLE
+
+
+## How many times a second the clip plays.
+static func turns(clip: int, pace: float) -> float:
+	match clip:
+		Clip.ATTACK:
+			return ATTACK_TURNS
+		Clip.IDLE:
+			return IDLE_TURNS
+	return pace * TURNS_PER_METRE[clip]

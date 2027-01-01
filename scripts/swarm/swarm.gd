@@ -9,16 +9,16 @@ signal touched_player(damage: float)
 const MAX := 400
 const CELL := 1.5
 const BODY := 0.5
-const TOUCH := 1.0
+## The front row stops ARM metres from the hero and hurts within TOUCH, so TOUCH must be larger.
+## A cause that packs them (separation under 1) shrinks ARM, never below CLOSEST of it.
+const ARM := 1.3
+const TOUCH := 1.5
+const CLOSEST := 0.75
+## Room each zombie wants, in metres, and how readily it waits behind a blocked neighbour (0 = never).
+const SPACING := 1.15
+const PATIENCE := 4.0
 const MAX_NEIGHBOURS := 6
 const TURN_RATE := 9.0
-## Clip turns per metre, per CrowdLook.Clip, so feet match the ground. Walking on purpose
-## shuffles faster than it travels: BAN RUNNING should look like a power walk.
-const TURNS_PER_METRE: Array[float] = [0.0, 0.95, 0.42, 0.0]
-const IDLE_TURNS := 0.4
-const ATTACK_TURNS := 1.1
-const RUN_SPEED := 2.3
-const REACH := 1.6
 
 var count := 0
 var half_size := 30.0
@@ -106,6 +106,7 @@ func step(delta: float, target: Vector2) -> void:
 	var speed_mult := float(cause.get("speed", 1.0))
 	var separation := float(cause.get("separation", 1.0))
 	var right_only := bool(cause.get("right_turns_only", false))
+	var arm := ARM * clampf(separation, CLOSEST, 1.0)
 	var worst_touch := 0.0
 	for i in count:
 		var to_target := target - _pos[i]
@@ -113,16 +114,27 @@ func step(delta: float, target: Vector2) -> void:
 		if (i + _tick) % 3 == 0:
 			_push[i] = _separation(i, separation)
 		var wanted := _push[i] * 10.0
-		if distance > 0.7:
-			wanted += to_target / distance * _speed[i] * speed_mult
+		var ahead := to_target / maxf(distance, 0.01)
+		if distance > arm:
+			var blocked := maxf(0.0, -_push[i].dot(ahead)) * PATIENCE
+			wanted += ahead * _speed[i] * speed_mult * maxf(0.0, 1.0 - blocked)
 		if right_only:
 			wanted = _turn_right(_facing[i], wanted, delta)
 		_vel[i] = _vel[i].lerp(wanted, minf(1.0, 8.0 * delta))
 		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
-		_pos[i] = _clamped(_pos[i] + (_vel[i] + _kick[i]) * delta)
+		_pos[i] = _pos[i] + (_vel[i] + _kick[i]) * delta
+		var gap := _pos[i] - target
+		if gap.length() < arm:
+			# Nobody stands on the hero. Walking or dodging into the crowd shoves it aside.
+			_pos[i] = target + (gap.normalized() if gap.length() > 0.01 else Vector2.from_angle(_seed[i] * TAU)) * arm
+		_pos[i] = _clamped(_pos[i])
 		_flash[i] = maxf(0.0, _flash[i] - delta * 8.0)
-		_animate(i, distance, delta)
-		if _vel[i].length_squared() > 0.05:
+		var pace := _vel[i].length()
+		_clip[i] = CrowdLook.next_clip(_clip[i], pace, distance)
+		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) * delta, 1.0)
+		if distance < CrowdLook.REACH and not right_only:
+			_facing[i] = ahead
+		elif _vel[i].length_squared() > 0.05:
 			_facing[i] = _vel[i].normalized()
 		if distance < TOUCH:
 			worst_touch = maxf(worst_touch, _damage[i])
@@ -182,27 +194,6 @@ func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 	return result
 
 
-## Picks the move and how far along it is. The gaps between limits stop flickering.
-func _animate(i: int, distance: float, delta: float) -> void:
-	var pace := _vel[i].length()
-	var clip := _clip[i]
-	if distance < REACH or (clip == CrowdLook.Clip.ATTACK and distance < REACH + 0.5):
-		clip = CrowdLook.Clip.ATTACK
-	elif pace > RUN_SPEED or (clip == CrowdLook.Clip.RUN and pace > RUN_SPEED - 0.4):
-		clip = CrowdLook.Clip.RUN
-	elif pace > 0.25:
-		clip = CrowdLook.Clip.WALK
-	else:
-		clip = CrowdLook.Clip.IDLE
-	_clip[i] = clip
-	var turns := pace * TURNS_PER_METRE[clip]
-	if clip == CrowdLook.Clip.ATTACK:
-		turns = ATTACK_TURNS
-	elif clip == CrowdLook.Clip.IDLE:
-		turns = IDLE_TURNS
-	_phase[i] = fposmod(_phase[i] + turns * delta, 1.0)
-
-
 func _hit(i: int, amount: float, kick: Vector2) -> void:
 	_hp[i] -= amount
 	_kick[i] += kick
@@ -236,7 +227,7 @@ func _copy_row(from: int, to: int) -> void:
 
 
 func _separation(i: int, strength: float) -> Vector2:
-	var reach := 0.9 * maxf(strength, 0.5)
+	var reach := SPACING * maxf(strength, 0.5)
 	var push := Vector2.ZERO
 	var seen := 0
 	var low := _cell(_pos[i] - Vector2(reach, reach))
