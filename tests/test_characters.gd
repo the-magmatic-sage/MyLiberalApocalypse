@@ -122,6 +122,7 @@ func test_marksmen_shoot_further(t: Node) -> void:
 
 func test_select_screen_starts_the_picked_hero(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game._open_roster()
 	game._roster.pick(1)
@@ -138,6 +139,7 @@ func test_select_screen_starts_the_picked_hero(t: Node) -> void:
 
 func _game(t: Node, id: String) -> Main:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game.start(id)
 	await _frames(t, 2)

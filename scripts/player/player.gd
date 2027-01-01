@@ -33,6 +33,7 @@ var _stick_aim := false
 var _dodge_left := 0.0
 var _dodge_dir := Vector2.ZERO
 var _safe_for := 0.0
+var _since_hurt := 0.0
 var _dodge_pulse := 0.0
 var _figure: Node3D
 var _swing_windup := 0.0
@@ -121,6 +122,9 @@ func _physics_process(delta: float) -> void:
 	dodge_wait = maxf(0.0, dodge_wait - delta)
 	_safe_for = maxf(0.0, _safe_for - delta)
 	_swing_wait = maxf(0.0, _swing_wait - delta)
+	_since_hurt += delta
+	if _since_hurt > float(_stats["regen"]["delay"]):
+		heal(float(_stats["regen"]["per_second"]) * delta)
 	_update_aim()
 	_update_move(delta)
 	_update_swing(delta)
@@ -141,6 +145,7 @@ func take_damage(amount: float) -> void:
 		return
 	health = maxf(0.0, health - boosts.lowered(amount, "armour"))
 	_safe_for = float(_stats["hurt_invulnerable"])
+	_since_hurt = 0.0
 	hurt.emit()
 	if health <= 0.0:
 		died.emit()

@@ -23,6 +23,10 @@ const TURN_RATE := 9.0
 var count := 0
 var half_size := 30.0
 var cause: Dictionary = {}
+## What blocks walking and shots. The level fills it in.
+var nav: Nav
+## Bosses and mascots. Weapons hit them, but they move by themselves.
+var foes: Array[Foe] = []
 ## How many zombies the latest damage_ray reached.
 var last_hits := 0
 ## Citizens the zombies may chase instead of the hero. An empty slot is Vector2.INF.
@@ -42,6 +46,7 @@ var _phase := PackedFloat32Array()
 var _clip := PackedInt32Array()
 var _seed := PackedFloat32Array()
 var _hunt := PackedInt32Array()  # The slot in prey this one chases, or -1 for the hero
+var _way := PackedVector2Array()  # Which way to walk, around whatever is in between
 var _stun := PackedFloat32Array()  # Seconds left switched off: no walking, no harm
 var _next := PackedInt32Array()
 var _heads := PackedInt32Array()
@@ -54,7 +59,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _init(arena_half_size := 30.0) -> void:
 	half_size = arena_half_size
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _stun, _next]:
+	nav = Nav.new(half_size)
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _next]:
 		column.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
@@ -83,6 +89,7 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 	_clip[count] = CrowdLook.Clip.IDLE
 	_seed[count] = look if look >= 0.0 else _rng.randf()
 	_hunt[count] = -1
+	_way[count] = Vector2.ZERO
 	_stun[count] = 0.0
 	count += 1
 	_grid_dirty = true
@@ -107,6 +114,7 @@ func is_held(at: Vector2) -> bool:
 func step(delta: float, target: Vector2) -> void:
 	_tick += 1
 	_rebuild_grid()
+	nav.follow(target)
 	var speed_mult := float(cause.get("speed", 1.0))
 	var separation := float(cause.get("separation", 1.0))
 	var right_only := bool(cause.get("right_turns_only", false))
@@ -116,12 +124,16 @@ func step(delta: float, target: Vector2) -> void:
 		if (i + _tick) % 3 == 0:
 			_push[i] = _separation(i, separation)
 			_hunt[i] = Citizens.nearest(prey, _pos[i], minf(hunt_radius, _pos[i].distance_to(target)))
+			if not nav.empty:
+				_way[i] = nav.way(_pos[i], prey[_hunt[i]] if _hunt[i] >= 0 else target)
 		var hunt := _hunt[i]
 		var hunting := hunt >= 0 and hunt < prey.size() and prey[hunt] != Vector2.INF
 		var to_target := (prey[hunt] if hunting else target) - _pos[i]
 		var distance := to_target.length()
 		var wanted := _push[i] * 10.0
 		var ahead := to_target / maxf(distance, 0.01)
+		if not nav.empty and distance > 2.5 and _way[i] != Vector2.ZERO:
+			ahead = _way[i]
 		if distance > arm:
 			var blocked := maxf(0.0, -_push[i].dot(ahead)) * PATIENCE
 			wanted += ahead * _speed[i] * speed_mult * maxf(0.0, 1.0 - blocked)
@@ -130,14 +142,15 @@ func step(delta: float, target: Vector2) -> void:
 			_stun[i] -= delta
 			wanted = Vector2.ZERO
 		elif right_only:
-			wanted = _turn_right(_facing[i], wanted, delta)
+			wanted = CrowdLook.turn_right(_facing[i], wanted, TURN_RATE * delta)
 		_vel[i] = _vel[i].lerp(wanted, minf(1.0, 8.0 * delta))
 		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
-		_pos[i] = _pos[i] + (_vel[i] + _kick[i]) * delta
+		var before := _pos[i]
+		_pos[i] = nav.slide(before, before + (_vel[i] + _kick[i]) * delta)
 		var gap := _pos[i] - target
 		if gap.length() < arm:
 			# Nobody stands on the hero. Walking or dodging into the crowd shoves it aside.
-			_pos[i] = target + (gap.normalized() if gap.length() > 0.01 else Vector2.from_angle(_seed[i] * TAU)) * arm
+			_pos[i] = nav.slide(before, target + (gap.normalized() if gap.length() > 0.01 else Vector2.from_angle(_seed[i] * TAU)) * arm)
 		_pos[i] = _clamped(_pos[i])
 		_flash[i] = maxf(0.0, _flash[i] - delta * 8.0)
 		if off:
@@ -149,7 +162,7 @@ func step(delta: float, target: Vector2) -> void:
 			_facing[i] = ahead
 		elif _vel[i].length_squared() > 0.05:
 			_facing[i] = _vel[i].normalized()
-		if (gap.length() if hunting else distance) < TOUCH:
+		if (gap.length() if hunting else distance) < TOUCH and nav.is_clear(_pos[i], target):
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
 	if _view:
@@ -161,7 +174,8 @@ func step(delta: float, target: Vector2) -> void:
 
 ## Hits up to `pierce` zombies along a line. Returns where the shot stops.
 func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float, kick: float, pierce: int) -> Vector2:
-	var found: Array[Vector2] = []  # x = distance along the line, y = row
+	length = nav.shot_length(from, direction, length)
+	var found := Foe.on_ray(foes, from, direction, length)  # x = distance along the line, y = row
 	for i in count:
 		var offset := _pos[i] - from
 		var along := offset.dot(direction)
@@ -173,15 +187,22 @@ func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float,
 	var hits := mini(pierce, found.size())
 	last_hits = hits
 	for h in hits:
-		_hit(int(found[h].y), amount, direction * kick)
+		if found[h].y < 0.0:
+			foes[-1 - int(found[h].y)].take_hit(amount)
+		else:
+			_hit(int(found[h].y), amount, direction * kick)
 	_remove_dead()
 	return from + direction * (found[hits - 1].x if found.size() >= pierce else length)
 
 
-## Hits everyone in a wedge. Returns how many were hit.
-func damage_arc(center: Vector2, direction: Vector2, arc_degrees: float, radius: float, amount: float, kick: float) -> int:
+## Hits everyone in a wedge. Returns how many were hit. Bosses pass `spare_foes`, so they never hit themselves.
+func damage_arc(center: Vector2, direction: Vector2, arc_degrees: float, radius: float, amount: float, kick: float, spare_foes := false) -> int:
 	var half_arc := deg_to_rad(arc_degrees) * 0.5
 	var hits := 0
+	if not spare_foes:
+		for foe in Foe.in_arc(foes, center, direction, half_arc, radius):
+			foe.take_hit(amount)
+			hits += 1
 	for i in query_circle(center, radius + BODY):
 		var offset := _pos[i] - center
 		if offset.length() < 0.6 or absf(direction.angle_to(offset)) <= half_arc:
@@ -189,6 +210,22 @@ func damage_arc(center: Vector2, direction: Vector2, arc_degrees: float, radius:
 			hits += 1
 	_remove_dead()
 	return hits
+
+
+## The closest thing in plain sight to shoot at, or Vector2.INF.
+func closest_target(from: Vector2, reach: float) -> Vector2:
+	var spots: Array[Vector2] = []
+	for i in query_circle(from, reach):
+		spots.append(_pos[i])
+	for foe in foes:
+		if foe.open and foe.at.distance_to(from) <= reach + foe.radius:
+			spots.append(foe.at)
+	var best := Vector2.INF
+	for at in spots:
+		var gap := at.distance_to(from)
+		if gap < best.distance_to(from) and nav.shot_length(from, (at - from).normalized(), gap) >= gap:
+			best = at
+	return best
 
 
 func stun(center: Vector2, radius: float, seconds: float) -> void:
@@ -231,7 +268,7 @@ func _remove_dead() -> void:
 
 
 func _copy_row(from: int, to: int) -> void:
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _stun]:
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun]:
 		column[to] = column[from]
 
 
@@ -254,14 +291,6 @@ func _separation(i: int, strength: float) -> Vector2:
 						push += away / gap * (1.0 - gap / reach) if gap > 0.01 else Vector2.from_angle(_seed[i] * TAU)
 				other = _next[other]
 	return push
-
-
-## Screen-right is clockwise from above, which is a positive angle in (x, z).
-func _turn_right(facing: Vector2, wanted: Vector2, delta: float) -> Vector2:
-	var turn := facing.angle_to(wanted)
-	if turn < -0.05:
-		turn += TAU
-	return facing.rotated(clampf(turn, 0.0, TURN_RATE * delta)) * wanted.length()
 
 
 func _rebuild_grid() -> void:

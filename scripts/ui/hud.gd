@@ -36,7 +36,7 @@ func _ready() -> void:
 	_place(root, _weapon, Vector2(1, 1), Rect2(-420, -120, 380, 36))
 	_place(root, _heat, Vector2(1, 1), Rect2(-420, -74, 380, 30))
 	_place(root, _objective, Vector2(1, 0), Rect2(-760, 36, 720, 44))
-	_place(root, _saved, Vector2(1, 0), Rect2(-760, 82, 720, 40))
+	_place(root, _saved, Vector2(1, 0), Rect2(-760, 122, 720, 40))
 	_place(root, _countdown, Vector2(0.5, 0), Rect2(-400, 30, 800, 40))
 	_place(root, _banner, Vector2(0.5, 0), Rect2(-800, 76, 1600, 90))
 	_place(root, _opening, Vector2(0.5, 0), Rect2(-800, 172, 1600, 44))
@@ -89,7 +89,7 @@ func refresh(player: Player, mission: Mission, levels: Levels, next_cause: float
 	var skill := player.skill
 	_skill.text = "R   %s   %s" % [skill.row["name"], "READY" if skill.wait <= 0.0 else str(ceili(skill.wait))]
 	_skill.modulate = Color(0.6, 1.0, 0.65) if skill.wait <= 0.0 else Color(0.7, 0.7, 0.8)
-	_objective.text = "%s  %d / %d" % [mission.objective()["text"], int(mission.progress), int(mission.goal())]
+	_objective.text = mission.status()
 	_countdown.text = "New Current Thing in %d" % ceili(next_cause)
 	_banner_left = maxf(0.0, _banner_left - delta)
 	_banner.visible = _banner_left > 0.0

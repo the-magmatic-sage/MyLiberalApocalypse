@@ -19,9 +19,10 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 ## M2: Pleasant Acres (January 6 to 11)
 
-- [ ] Walls and a flow field so zombies walk around them
-- [ ] Layout, mascots, checkpoints, 90-second extraction
-- [ ] Petitioner, Hall Monitor, Screecher, Lawnmower Larry, The Board
+- [x] Walls and a flow field so zombies walk around them
+- [x] Layout in Texas, mascots, checkpoints, 90-second extraction
+- [x] Lawnmower Larry, The Board, as simple shapes
+- [ ] Petitioner, Hall Monitor, Screecher
 - [ ] Loot packs, three slots, saving, the van screen, Forklift Drop
 - [ ] First real models, following the art direction
 - [ ] **Gate:** two people from outside the jam Discord play it

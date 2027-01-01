@@ -5,16 +5,20 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | Path | Holds |
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
-| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (test ground), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
+| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (the grey test ground the tests use), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
 | `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement) |
 | `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
-| `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
-| `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `choice` (level-up cards), `roster` (character select) |
+| `scripts/swarm/nav.gd` | Blocked ground in 1 m cells, and the way to the hero around it |
+| `scripts/level/` | `level` (builds a place from `data/maps.json`), `mason` (boxes and balls merged into one mesh), `warnings` (red ground shapes, used by every boss attack) |
+| `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board` |
+| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `mascot`, `van`, `cause_director` (the Current Thing) |
+| `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `choice` (level-up cards), `roster` (character select) |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/` |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
+| `tools/playbot/` | `play` (a bot that plays a whole mission and prints the times), `tour` (pictures of every part), `clock` (work per tick) |
 | `tests/` | `runner` and `test_*.gd` |
 | `graphify-out/` | Code map for `graphify query "..."`. Graphify cannot read GDScript, so `tools/map_code.py` builds it |
 
@@ -28,7 +32,13 @@ Citizens are not in the swarm, so nothing that damages the swarm can hurt them. 
 
 A cause is a row in `data/causes.json` that changes shared movement numbers. Three are built: BAN RUNNING, END PERSONAL SPACE and ABOLISH LEFT TURNS. The rest have `"built": false` and are never picked.
 
-Elites and bosses will be normal scenes, at most 12 alive.
+Bosses and mascots are `Foe` nodes in `swarm.foes`. Every weapon, skill and helper hits them through the swarm, so none needs its own boss code. Elites will be the same, at most 12 alive.
+
+Walls are `TALL` (stop feet and shots) or `LOW` (stop feet only). The way to the hero is flooded out from the hero, 400 cells a tick.
+
+## A new mission
+
+A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint.
 
 ## Stat bonuses
 

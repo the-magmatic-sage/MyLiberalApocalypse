@@ -84,3 +84,11 @@ static func turns(clip: int, pace: float) -> float:
 		Clip.IDLE:
 			return IDLE_TURNS
 	return pace * TURNS_PER_METRE[clip]
+
+
+## Screen-right is clockwise from above, which is a positive angle in (x, z).
+static func turn_right(facing: Vector2, wanted: Vector2, most: float) -> Vector2:
+	var turn := facing.angle_to(wanted)
+	if turn < -0.05:
+		turn += TAU
+	return facing.rotated(clampf(turn, 0.0, most)) * wanted.length()
