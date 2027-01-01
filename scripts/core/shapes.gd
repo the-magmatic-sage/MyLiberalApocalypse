@@ -5,6 +5,21 @@ class_name Shapes
 const PANTS := Color(0.2, 0.3, 0.55)
 const GUN := Color(0.15, 0.15, 0.2)
 
+static var _bare_head := false
+static var _bare_back := false
+
+
+## Only the mesh, with what would stick through a hat or a backpack left out.
+static func hero_mesh(id: String, bare_head: bool, bare_back: bool) -> Mesh:
+	_bare_head = bare_head
+	_bare_back = bare_back
+	var figure := hero(id)
+	_bare_head = false
+	_bare_back = false
+	var shape := figure.mesh
+	figure.free()
+	return shape
+
 
 ## Placeholder heroes. Each has its own colour and head shape, to read from above.
 static func hero(id: String) -> MeshInstance3D:
@@ -99,6 +114,9 @@ static func _hero(shirt: Color, skin: Color, width: float, extras: Array, armed 
 		[Vector3(0.16, 0.16, 0.5), Vector3(-width * 0.5 - 0.04, 1.08, 0.2), skin],  # Right arm, to the trigger
 		[Vector3(0.16, 0.16, 0.85), Vector3(0.08, 1.08, 0.45), skin, -0.85],  # Left arm, across to the barrel
 	]
+	extras = extras.filter(func(part: Array) -> bool:
+		var at: Vector3 = part[1]
+		return not (_bare_head and at.y > 1.55) and not (_bare_back and at.z < -0.25 and at.y < 1.55))
 	var figure := _figure([
 		[Vector3(width, 0.75, 0.5), Vector3(0, 1.0, 0), shirt],
 		[Vector3(0.46, 0.42, 0.46), Vector3(0, 1.6, 0), skin],

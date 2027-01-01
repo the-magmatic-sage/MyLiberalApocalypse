@@ -4,6 +4,7 @@ extends GameScreen
 
 signal again
 signal change_hero
+signal shop
 signal quit
 
 const PER_LINE := 0.14
@@ -19,7 +20,7 @@ func _build() -> void:
 	_head = heading("", Vector2(0, 0.5), Vector2(110, -330), 130)
 	_line.rotation_degrees = -2.0
 	Look.place(root, _line, Vector2(0, 0.5), Rect2(140, -170, 1000, 60))
-	first = menu([["TRY AGAIN", again.emit], ["CHANGE HERO", change_hero.emit], ["QUIT TO TITLE", quit.emit]], Vector2(0, 0.5), Vector2(140, -40), 560)
+	first = menu([["TRY AGAIN", again.emit], ["SPEND IT AT THE MALL", shop.emit], ["CHANGE HERO", change_hero.emit], ["QUIT TO TITLE", quit.emit]], Vector2(0, 0.5), Vector2(140, -70), 640)
 	Look.place(root, _slip, Vector2(1, 0.5), Rect2(-720, -330, 560, 620))
 
 
@@ -38,7 +39,7 @@ func tell(won: bool, game: Main) -> void:
 	_slip.lines = [
 		["Time", PauseScreen.clock(game.mission.elapsed)], ["Zombies popped", str(game.kills)], ["Level reached", str(game.levels.level)],
 		["Citizens saved", str(game.citizens.saved_count)], ["Citizens turned", str(game.citizens.lost_count)], [],
-		["Causes outlived", str(game.causes.seen)], ["Apologies issued", "0"], []]
+		["Aura Coins earned", "+%d" % game.purse], ["Causes outlived", str(game.causes.seen)], ["Apologies issued", "0"], []]
 	_slip.stamp = "APOCALYPSE CANCELLED" if won else "UNPAID OVERTIME"
 	_slip.printed = 0
 	open()

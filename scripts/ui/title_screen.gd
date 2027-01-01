@@ -3,6 +3,7 @@ extends GameScreen
 ## The first thing anyone sees. The hero and the mob behind it are the real game world.
 
 signal play
+signal shop
 signal settings
 signal credits
 
@@ -52,7 +53,7 @@ func _build() -> void:
 	_ask.text = "CLICK TO CLOCK IN"
 	Look.place(root, _ask, Vector2(0, 0.5), Rect2(126, 40, 480, 78))
 	var start := root.get_child_count()
-	first = menu([["PLAY", play.emit], ["SETTINGS", settings.emit], ["CREDITS", credits.emit]], Vector2(0, 0.5), Vector2(126, 20))
+	first = menu([["PLAY", play.emit], ["THE MALL", shop.emit], ["SETTINGS", settings.emit], ["CREDITS", credits.emit]], Vector2(0, 0.5), Vector2(126, 20))
 	for i in range(start, root.get_child_count()):
 		_lines.append(root.get_child(i))
 

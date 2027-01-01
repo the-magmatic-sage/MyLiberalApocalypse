@@ -7,6 +7,7 @@ var _thing := ThingPanel.new()
 var _job := JobPanel.new()
 var _kill := KillPanel.new()
 var _gear := GearPanel.new()
+var _coins := CoinPanel.new()
 var _markers := CitizenMarkers.new()
 var _speed := Look.label(24)
 var _pain := TextureRect.new()
@@ -27,6 +28,7 @@ func _ready() -> void:
 	Look.place(root, _job, Vector2(1, 0), Rect2(-466, 30, 440, 210))
 	Look.place(root, _gear, Vector2(1, 1), Rect2(-760, -230, 730, 210))
 	Look.place(root, _kill, Vector2(0, 1), Rect2(40, -270, 700, 250))
+	Look.place(root, _coins, Vector2(0, 1), Rect2(40, -330, 260, 56))
 	root.add_child(_thing)
 	_thing.anchor_right = 1.0
 	_thing.offset_top = 28
@@ -75,6 +77,10 @@ func show_citizens(citizens: Citizens, mission: Mission, hero: Vector2, playing:
 	_markers.visible = playing
 	_markers.refresh(citizens, hero)
 	_job.refresh(mission, citizens.saved_count)
+
+
+func show_coins(amount: int, delta: float) -> void:
+	_coins.refresh(amount, delta)
 
 
 func show_speed(text: String, testing: bool) -> void:

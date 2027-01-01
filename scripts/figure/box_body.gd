@@ -12,6 +12,7 @@ const SHOULDER := 1.27
 const ASIDE := Transform3D(Basis(Vector3(0.73, 0, -0.68), Vector3(0.44, 0.76, 0.47), Vector3(0.52, -0.65, 0.56)), Vector3(0.28, 0.95, 0.24))
 const ARM := 0.62
 
+var id := ""
 var _box: MeshInstance3D
 var _rig: GunRig
 var _gun := Node3D.new()
@@ -21,7 +22,8 @@ var _windup := 0.0
 var _wind := Spring.new(260.0, 0.3)
 
 
-func _init(id: String) -> void:
+func _init(hero: String) -> void:
+	id = hero
 	_box = Shapes.hero(id)
 	add_child(_box)
 	_gun.position = GUN_AT

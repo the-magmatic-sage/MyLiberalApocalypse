@@ -11,10 +11,11 @@ import numpy as np
 import fight
 import guns
 import later
+import mall
 import synth
 
 OUT = Path(__file__).resolve().parents[2] / "assets/audio/sfx"
-SOUNDS = fight.SOUNDS | later.SOUNDS | guns.SOUNDS
+SOUNDS = fight.SOUNDS | later.SOUNDS | guns.SOUNDS | mall.SOUNDS
 
 for name in sys.argv[1:] or SOUNDS:
     recipe, versions = SOUNDS[name]
