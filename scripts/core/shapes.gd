@@ -1,21 +1,18 @@
 class_name Shapes
-## Placeholder toy figures built from boxes. Real models replace these later.
+## The figures on screen: the sculpted zombie, and Gus as placeholder boxes.
 
 
-static func zombie_mesh() -> ArrayMesh:
-	var skin := Color(0.45, 0.72, 0.42)
-	var shirt := Color(0.36, 0.33, 0.55)
-	var parts := [
-		[Vector3(0.55, 0.6, 0.35), Vector3(0, 0.85, 0), shirt],
-		[Vector3(0.42, 0.42, 0.42), Vector3(0, 1.38, 0), skin],
-		[Vector3(0.14, 0.14, 0.6), Vector3(-0.32, 1.0, 0.38), skin],
-		[Vector3(0.14, 0.14, 0.6), Vector3(0.32, 1.0, 0.38), skin],
-		[Vector3(0.2, 0.55, 0.22), Vector3(-0.15, 0.28, 0), Color(0.2, 0.2, 0.28)],
-		[Vector3(0.2, 0.55, 0.22), Vector3(0.15, 0.28, 0), Color(0.2, 0.2, 0.28)],
-	]
+static func zombie_mesh() -> Mesh:
+	var scene: Node = (load("res://assets/models/follower.glb") as PackedScene).instantiate()
+	var model := scene.find_children("*", "MeshInstance3D")[0] as MeshInstance3D
+	var mesh := model.mesh
+	scene.free()
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/swarm.gdshader")
-	return _merge(parts, material)
+	material.set_shader_parameter("colour_map", load("res://assets/models/follower_colour.png"))
+	material.set_shader_parameter("normal_map", load("res://assets/models/follower_normal.png"))
+	mesh.surface_set_material(0, material)
+	return mesh
 
 
 static func gus() -> MeshInstance3D:

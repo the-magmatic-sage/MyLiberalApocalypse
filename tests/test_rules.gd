@@ -108,3 +108,21 @@ func test_only_right_turns(t: Node) -> void:
 			last = moved.normalized()
 	t.check(turned > 0.0, "it should turn clockwise, got %.2f" % turned)
 	swarm.free()
+
+
+func test_walk_follows_movement(t: Node) -> void:
+	var swarm := Swarm.new(30.0)
+	swarm.spawn("follower", Vector2(0, 10))
+	var phase := swarm._phase[0]
+	swarm.step(TICK, Vector2(0, 10))
+	t.check(is_equal_approx(swarm._phase[0], phase), "legs should rest while a zombie stands still")
+	for i in 30:
+		swarm.step(TICK, Vector2.ZERO)
+	t.check(not is_equal_approx(swarm._phase[0], phase), "legs should move while a zombie walks")
+	swarm.free()
+
+
+func test_zombie_model_loads(t: Node) -> void:
+	var material := Shapes.zombie_mesh().surface_get_material(0) as ShaderMaterial
+	t.check(material.get_shader_parameter("colour_map") is Texture2D, "the zombie needs its colours")
+	t.check(material.get_shader_parameter("normal_map") is Texture2D, "the zombie needs its surface detail")

@@ -14,6 +14,12 @@ const MAX_NEIGHBOURS := 6
 const TURN_RATE := 9.0
 ## Floats per zombie in the buffer: 12 transform, 4 colour, 4 custom.
 const STRIDE := 20
+## Walk phase per metre moved. Tied to SWING in swarm.gdshader so feet barely slide.
+const WALK_PER_METRE := 2.6
+## Slightly larger than life, so one zombie still reads from the game camera.
+const MODEL_SCALE := 1.18
+## Speed in m/s at which the legs reach their full swing.
+const FULL_STRIDE_SPEED := 1.5
 
 var count := 0
 var half_size := 30.0
@@ -124,6 +130,7 @@ func step(delta: float, target: Vector2) -> void:
 		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
 		_pos[i] = _clamped(_pos[i] + (_vel[i] + _kick[i]) * delta)
 		_flash[i] = maxf(0.0, _flash[i] - delta * 8.0)
+		_phase[i] = fposmod(_phase[i] + _vel[i].length() * delta * WALK_PER_METRE, TAU * 2.0)
 		if _vel[i].length_squared() > 0.05:
 			_facing[i] = _vel[i].normalized()
 		if distance < TOUCH:
@@ -264,12 +271,13 @@ func _clamped(at: Vector2) -> Vector2:
 func _draw() -> void:
 	for i in count:
 		var o := i * STRIDE
-		var face := _facing[i]
+		var face := _facing[i] * MODEL_SCALE
 		_buffer[o] = face.y
 		_buffer[o + 1] = 0.0
 		_buffer[o + 2] = face.x
 		_buffer[o + 3] = _pos[i].x
 		_buffer[o + 4] = 0.0
+		_buffer[o + 5] = MODEL_SCALE
 		_buffer[o + 6] = 0.0
 		_buffer[o + 7] = 0.0
 		_buffer[o + 8] = -face.x
@@ -278,7 +286,7 @@ func _draw() -> void:
 		_buffer[o + 11] = _pos[i].y
 		_buffer[o + 16] = _flash[i]
 		_buffer[o + 17] = _phase[i]
-		_buffer[o + 18] = _speed[i]
+		_buffer[o + 18] = minf(1.0, _vel[i].length() / FULL_STRIDE_SPEED)
 	if _multimesh.instance_count == MAX:
 		_multimesh.buffer = _buffer
 		_multimesh.visible_instance_count = count

@@ -5,12 +5,13 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | Path | Holds |
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
-| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `shapes` (placeholder figures), `speed_meter` |
+| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `shapes` (the zombie model, Gus as boxes), `speed_meter` |
 | `scripts/player/` | `gus` (movement, dodge, swing, aim), `weapon` (fire timing and heat) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie) |
 | `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
 | `scripts/ui/` | `hud` |
-| `shaders/` | `swarm` (hop and hit flash) |
+| `assets/models/` | Sculpted models and their textures, made by `tools/sculpt/` |
+| `shaders/` | `swarm` (walk and hit flash) |
 | `tests/` | `runner` and `test_*.gd` |
 | `graphify-out/` | Code map for `graphify query "..."`. Graphify cannot read GDScript, so `tools/map_code.py` builds it |
 
