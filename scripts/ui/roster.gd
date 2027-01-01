@@ -1,74 +1,84 @@
 class_name Roster
-extends CanvasLayer
-## The character select screen: one card each, by mouse, 1 to 6, arrows or controller.
+extends GameScreen
+## Hero select. The real hero stands on the left, the employee file is on the right.
+## Mouse, 1 to 6, arrows or controller choose; the button or Enter starts.
 
 signal picked(id: String)
+signal shown(id: String)
+## The player wants to change guns first.
+signal bench
+signal shop
 
-const CARD := Vector2(570, 380)
-const GAP := 30.0
-const COLUMNS := 3
-const INPUT_DELAY := 0.3
+const TAB := Vector2(286, 118)
 
+var chosen := 0
 var _rows: Dictionary = Db.table("characters")
-var _cards: Array[Button] = []
-var _age := 0.0
+var _tabs: Array[Button] = []
+var _file := HeroFile.new()
+var _go: Button
 
 
-func _ready() -> void:
-	layer = 2
-	visible = false
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(root)
-	var shade := ColorRect.new()
-	shade.color = Color(0.06, 0.05, 0.12, 0.9)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(shade)
-	var title := Hud._label(64)
-	title.text = "WHO IS CANCELLING THE APOCALYPSE?"
-	Hud._place(root, title, Vector2(0.5, 0.5), Rect2(-900, -490, 1800, 90))
+func _build() -> void:
+	heading("WHO IS WORKING TODAY?", Vector2(0, 0), Vector2(70, 50), 84)
+	Look.place(root, _file, Vector2(1, 0.5), Rect2(-800, -450, 720, 690))
+	_go = menu_button("CLOCK IN", func() -> void: pick(chosen), 64)
+	_go.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Look.place(root, _go, Vector2(1, 0.5), Rect2(-640, 255, 400, 92))
+	var back := menu_button("BACK", closed.emit, 36)
+	Look.place(root, back, Vector2(0, 0), Rect2(74, 178, 150, 54))
+	var guns := menu_button("WEAPONS", bench.emit, 48)
+	guns.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Look.place(root, guns, Vector2(1, 0.5), Rect2(-960, 266, 290, 74))
+	var clothes := menu_button("THE MALL", shop.emit, 36)
+	Look.place(root, clothes, Vector2(0, 0), Rect2(244, 178, 210, 54))
+	var left := -(TAB.x + 14) * _rows.size() * 0.5
 	for id: String in _rows:
-		var i := _cards.size()
-		var row: Dictionary = _rows[id]
-		var colour := Color(row["colour"] as String)
-		var card := Choice.card(colour)
-		Choice.line(card, CARD.x, 12, 46, "%d   %s" % [i + 1, row["name"]], Color.WHITE)
-		Choice.line(card, CARD.x, 74, 25, "%s, %d" % [row["title"], int(row["age"])], Color(0.8, 0.8, 0.9))
-		Choice.line(card, CARD.x, 110, 25, row["build"], colour)
-		Choice.line(card, CARD.x, 154, 24, row["about"], Color(0.8, 0.8, 0.9))
-		Choice.line(card, CARD.x, 232, 24, row["passive"], Color(0.6, 1.0, 0.65))
-		Choice.line(card, CARD.x, 280, 28, "R: %s" % row["skill"]["name"], colour)
-		Choice.line(card, CARD.x, 322, 22, row["skill"]["text"], Color.WHITE)
-		var column := i % COLUMNS - (COLUMNS - 1) * 0.5
-		var at := Vector2(column * (CARD.x + GAP) - CARD.x * 0.5, -370 + floori(i / float(COLUMNS)) * (CARD.y + GAP))
-		Hud._place(root, card, Vector2(0.5, 0.5), Rect2(at, CARD))
-		card.pressed.connect(pick.bind(i))
-		_cards.append(card)
+		var i := _tabs.size()
+		var tab := HeroTab.new()
+		tab.number = i + 1
+		tab.row = _rows[id]
+		Look.place(root, tab, Vector2(0.5, 1), Rect2(left + i * (TAB.x + 14), -TAB.y - 36, TAB.x, TAB.y))
+		tab.focus_entered.connect(show_hero.bind(i))
+		tab.pressed.connect(func() -> void:
+			if is_ready():
+				show_hero(i))
+		_tabs.append(tab)
 
 
 func open() -> void:
-	_age = 0.0
-	visible = true
+	super()
+	show_hero(chosen)
 
 
-func close() -> void:
-	visible = false
+func show_hero(index: int) -> void:
+	if not visible or index >= _rows.size():
+		return
+	chosen = index
+	for i in _tabs.size():
+		(_tabs[i] as HeroTab).on = i == index
+	_file.row = _rows.values()[index]
+	shown.emit(_rows.keys()[index])
 
 
 func pick(index: int) -> void:
-	if visible and _age >= INPUT_DELAY and index < _rows.size():
+	if is_ready() and index < _rows.size():
+		chosen = index
 		picked.emit(_rows.keys()[index])
 
 
-func _process(delta: float) -> void:
-	_age += delta
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+func _input(event: InputEvent) -> void:
+	if not is_ready():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).physical_keycode
-		if key >= KEY_1 and key <= KEY_9:
-			pick(key - KEY_1)
-	Choice.focus_on_arrow(event, _cards)
+		if key >= KEY_1 and key < KEY_1 + _tabs.size():
+			_tabs[key - KEY_1].grab_focus()
+	# Enter on a tab starts at once. On the other buttons it does their own job.
+	if event.is_action_pressed("ui_accept") and root.get_viewport().gui_get_focus_owner() in _tabs:
+		root.get_viewport().set_input_as_handled()
+		pick(chosen)
+	elif event.is_action_pressed("ui_cancel"):
+		root.get_viewport().set_input_as_handled()
+		closed.emit()
+	else:
+		focus_on_arrow(event, _tabs[chosen])

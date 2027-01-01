@@ -16,8 +16,9 @@ func clear() -> void:
 
 
 ## The bonus as a share: 0.2 means 20%.
-func bonus(stat: String) -> float:
-	return minf(_sums.get(stat, 0.0), float(_caps[stat]))
+## `extra` comes from the gun in hand and shares the cap.
+func bonus(stat: String, extra := 0.0) -> float:
+	return minf(_sums.get(stat, 0.0) + extra, float(_caps[stat]))
 
 
 func raised(base: float, stat: String) -> float:

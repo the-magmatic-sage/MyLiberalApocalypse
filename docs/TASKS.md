@@ -13,15 +13,18 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 - [x] Brain Cells, levels, eleven Gains (stat boosts)
 - [x] Character select with all six heroes, as box figures
 - [x] Citizens to rescue, paid in Brain Cells
+- [x] Every menu and the fight display in one style: title, hero select, level-up, break, settings, results, credits
+- [x] Aura Coins, the mall, and 28 pieces of clothing
 - [ ] Four Bad Ideas, one fusion
-- [ ] Sounds: shots, hits, siren
+- [x] Sounds: shots, hits, siren, and the rest of the fight. Effects for loot, call-ins and bosses are made and wait for those features
 - [ ] **Gate:** in grey boxes, do you want another round?
 
 ## M2: Pleasant Acres (January 6 to 11)
 
-- [ ] Walls and a flow field so zombies walk around them
-- [ ] Layout, mascots, checkpoints, 90-second extraction
-- [ ] Petitioner, Hall Monitor, Screecher, Lawnmower Larry, The Board
+- [x] Walls and a flow field so zombies walk around them
+- [x] Layout in Texas, mascots, checkpoints, 90-second extraction
+- [x] Lawnmower Larry, The Board, as simple shapes
+- [ ] Petitioner, Hall Monitor, Screecher
 - [ ] Loot packs, three slots, saving, the van screen, Forklift Drop
 - [ ] First real models, following the art direction
 - [ ] **Gate:** two people from outside the jam Discord play it
@@ -41,7 +44,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 ## M5: polish and submit (January 22 to 29)
 
-- [ ] Balance, sound mix, options (volume, shake, flashes)
+- [ ] Balance, sound mix, check the options screen (volume, shake, flashes) with real sound
 - [ ] Trailer, 60+ seconds with 35 unedited, captured January 23 to 26
 - [ ] January 27, 1:59 PM: freeze. Full timed playthrough and ZIP check
 - [ ] January 27, evening: submit. A changed ZIP needs a new scan, so the spare day is for reviews only

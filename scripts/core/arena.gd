@@ -34,3 +34,13 @@ static func paint(colour: Color) -> StandardMaterial3D:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return material
+
+
+## A flat marker on the ground, 1 m in radius.
+static func disc(colour: Color) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 1.0
+	mesh.bottom_radius = 1.0
+	mesh.height = 0.02
+	mesh.material = paint(colour)
+	return mesh

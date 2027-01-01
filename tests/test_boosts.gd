@@ -95,6 +95,7 @@ func test_cells_are_pulled_in_and_never_lost(t: Node) -> void:
 
 func test_level_up_stops_the_fight_until_a_pick(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game.start()
 	await _frames(t, 30)

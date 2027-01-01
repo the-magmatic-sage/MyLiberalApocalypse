@@ -4,6 +4,8 @@ extends Node3D
 ## Positions are flat: Vector2(x, z). Only the public functions may change rows.
 
 signal killed(at: Vector2)
+## With gore off, a knocked-out zombie has finished falling and pops like a toy here.
+signal popped(at: Vector3)
 signal touched_player(damage: float)
 
 const MAX := 400
@@ -23,6 +25,10 @@ const TURN_RATE := 9.0
 var count := 0
 var half_size := 30.0
 var cause: Dictionary = {}
+## What blocks walking and shots. The level fills it in.
+var nav: Nav
+## Bosses and mascots. Weapons hit them, but they move by themselves.
+var foes: Array[Foe] = []
 ## How many zombies the latest damage_ray reached.
 var last_hits := 0
 ## Citizens the zombies may chase instead of the hero. An empty slot is Vector2.INF.
@@ -42,6 +48,7 @@ var _phase := PackedFloat32Array()
 var _clip := PackedInt32Array()
 var _seed := PackedFloat32Array()
 var _hunt := PackedInt32Array()  # The slot in prey this one chases, or -1 for the hero
+var _way := PackedVector2Array()  # Which way to walk, around whatever is in between
 var _stun := PackedFloat32Array()  # Seconds left switched off: no walking, no harm
 var _next := PackedInt32Array()
 var _heads := PackedInt32Array()
@@ -49,19 +56,25 @@ var _side := 0
 var _tick := 0
 var _grid_dirty := true
 var _view: SwarmView
+var _motion := CrowdMotion.new(MAX)
+var _casualties := Casualties.new()
+var _cuts := PackedInt32Array()  # What the last blow tears off, as bits of Wounds
 var _rng := RandomNumberGenerator.new()
 
 
 func _init(arena_half_size := 30.0) -> void:
 	half_size = arena_half_size
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _stun, _next]:
+	nav = Nav.new(half_size)
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts, _next]:
 		column.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
+	_casualties.popped.connect(popped.emit)
+	add_child(_casualties)
 
 
 func _ready() -> void:
-	_view = SwarmView.new(MAX, half_size)
+	_view = SwarmView.new(MAX, half_size, CrowdLook.mesh(), _casualties.fallen)
 	add_child(_view)
 
 
@@ -71,9 +84,8 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 		return false
 	var row := Db.row("enemies", id)
 	_pos[count] = _clamped(at)
-	_vel[count] = Vector2.ZERO
-	_push[count] = Vector2.ZERO
-	_kick[count] = Vector2.ZERO
+	for column: Variant in [_vel, _push, _kick]:
+		column[count] = Vector2.ZERO
 	_facing[count] = Vector2(0, 1)
 	_hp[count] = float(row["health"])
 	_speed[count] = float(row["speed"]) * _rng.randf_range(0.85, 1.15)
@@ -83,7 +95,9 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 	_clip[count] = CrowdLook.Clip.IDLE
 	_seed[count] = look if look >= 0.0 else _rng.randf()
 	_hunt[count] = -1
+	_way[count] = Vector2.ZERO
 	_stun[count] = 0.0
+	_motion.reset(count)
 	count += 1
 	_grid_dirty = true
 	return true
@@ -91,6 +105,7 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 
 func clear() -> void:
 	count = 0
+	_casualties.clear()
 	_grid_dirty = true
 	_draw()
 
@@ -107,6 +122,7 @@ func is_held(at: Vector2) -> bool:
 func step(delta: float, target: Vector2) -> void:
 	_tick += 1
 	_rebuild_grid()
+	nav.follow(target)
 	var speed_mult := float(cause.get("speed", 1.0))
 	var separation := float(cause.get("separation", 1.0))
 	var right_only := bool(cause.get("right_turns_only", false))
@@ -116,12 +132,16 @@ func step(delta: float, target: Vector2) -> void:
 		if (i + _tick) % 3 == 0:
 			_push[i] = _separation(i, separation)
 			_hunt[i] = Citizens.nearest(prey, _pos[i], minf(hunt_radius, _pos[i].distance_to(target)))
+			if not nav.empty:
+				_way[i] = nav.way(_pos[i], prey[_hunt[i]] if _hunt[i] >= 0 else target)
 		var hunt := _hunt[i]
 		var hunting := hunt >= 0 and hunt < prey.size() and prey[hunt] != Vector2.INF
 		var to_target := (prey[hunt] if hunting else target) - _pos[i]
 		var distance := to_target.length()
 		var wanted := _push[i] * 10.0
 		var ahead := to_target / maxf(distance, 0.01)
+		if not nav.empty and distance > 2.5 and _way[i] != Vector2.ZERO:
+			ahead = _way[i]
 		if distance > arm:
 			var blocked := maxf(0.0, -_push[i].dot(ahead)) * PATIENCE
 			wanted += ahead * _speed[i] * speed_mult * maxf(0.0, 1.0 - blocked)
@@ -130,28 +150,31 @@ func step(delta: float, target: Vector2) -> void:
 			_stun[i] -= delta
 			wanted = Vector2.ZERO
 		elif right_only:
-			wanted = _turn_right(_facing[i], wanted, delta)
+			wanted = CrowdMotion.turn_right(_facing[i], wanted, TURN_RATE * delta)
 		_vel[i] = _vel[i].lerp(wanted, minf(1.0, 8.0 * delta))
 		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
-		_pos[i] = _pos[i] + (_vel[i] + _kick[i]) * delta
+		var before := _pos[i]
+		_pos[i] = nav.slide(before, before + (_vel[i] + _kick[i]) * delta)
 		var gap := _pos[i] - target
 		if gap.length() < arm:
 			# Nobody stands on the hero. Walking or dodging into the crowd shoves it aside.
-			_pos[i] = target + (gap.normalized() if gap.length() > 0.01 else Vector2.from_angle(_seed[i] * TAU)) * arm
+			_pos[i] = nav.slide(before, target + (gap.normalized() if gap.length() > 0.01 else Vector2.from_angle(_seed[i] * TAU)) * arm)
 		_pos[i] = _clamped(_pos[i])
 		_flash[i] = maxf(0.0, _flash[i] - delta * 8.0)
 		if off:
 			continue  # Switched off: frozen in place, and harmless.
 		var pace := _vel[i].length()
 		_clip[i] = CrowdLook.next_clip(_clip[i], pace, distance)
-		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) * delta, 1.0)
+		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) / _motion.warp[i] * delta, 1.0)
 		if distance < CrowdLook.REACH and not right_only:
 			_facing[i] = ahead
 		elif _vel[i].length_squared() > 0.05:
 			_facing[i] = _vel[i].normalized()
-		if (gap.length() if hunting else distance) < TOUCH:
+		if (gap.length() if hunting else distance) < TOUCH and nav.is_clear(_pos[i], target):
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
+	_motion.step(delta, count, _vel, _clip, _phase)
+	_casualties.step(delta, count, _pos, _motion.lost)
 	if _view:
 		_view.keep_clear(target)
 	_draw()
@@ -159,9 +182,10 @@ func step(delta: float, target: Vector2) -> void:
 		touched_player.emit(worst_touch)
 
 
-## Hits up to `pierce` zombies along a line. Returns where the shot stops.
-func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float, kick: float, pierce: int) -> Vector2:
-	var found: Array[Vector2] = []  # x = distance along the line, y = row
+## Hits up to `pierce` zombies along a line. Returns where the shot stops. `kind` decides what it tears off.
+func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float, kick: float, pierce: int, kind := Wounds.Kind.SHOT) -> Vector2:
+	length = nav.shot_length(from, direction, length)
+	var found := Foe.on_ray(foes, from, direction, length)  # x = distance along the line, y = row
 	for i in count:
 		var offset := _pos[i] - from
 		var along := offset.dot(direction)
@@ -173,22 +197,47 @@ func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float,
 	var hits := mini(pierce, found.size())
 	last_hits = hits
 	for h in hits:
-		_hit(int(found[h].y), amount, direction * kick)
+		if found[h].y < 0.0:
+			foes[-1 - int(found[h].y)].take_hit(amount)
+			continue
+		var i := int(found[h].y)
+		var side := Wounds.side_of(from + direction * found[h].x - _pos[i], direction, _facing[i])
+		_hit(i, amount, direction * kick, kind, side)
 	_remove_dead()
 	return from + direction * (found[hits - 1].x if found.size() >= pierce else length)
 
 
-## Hits everyone in a wedge. Returns how many were hit.
-func damage_arc(center: Vector2, direction: Vector2, arc_degrees: float, radius: float, amount: float, kick: float) -> int:
+## Hits everyone in a wedge. Returns how many were hit. Bosses pass `spare_foes`, so they never hit themselves.
+func damage_arc(center: Vector2, direction: Vector2, arc_degrees: float, radius: float, amount: float, kick: float, kind := Wounds.Kind.BLUNT, spare_foes := false) -> int:
 	var half_arc := deg_to_rad(arc_degrees) * 0.5
 	var hits := 0
+	if not spare_foes:
+		for foe in Foe.in_arc(foes, center, direction, half_arc, radius):
+			foe.take_hit(amount)
+			hits += 1
 	for i in query_circle(center, radius + BODY):
 		var offset := _pos[i] - center
 		if offset.length() < 0.6 or absf(direction.angle_to(offset)) <= half_arc:
-			_hit(i, amount, offset.normalized() * kick)
+			_hit(i, amount, offset.normalized() * kick, kind, 0.0)
 			hits += 1
 	_remove_dead()
 	return hits
+
+
+## The closest thing in plain sight to shoot at, or Vector2.INF.
+func closest_target(from: Vector2, reach: float) -> Vector2:
+	var spots: Array[Vector2] = []
+	for i in query_circle(from, reach):
+		spots.append(_pos[i])
+	for foe in foes:
+		if foe.open and foe.at.distance_to(from) <= reach + foe.radius:
+			spots.append(foe.at)
+	var best := Vector2.INF
+	for at in spots:
+		var gap := at.distance_to(from)
+		if gap < best.distance_to(from) and nav.shot_length(from, (at - from).normalized(), gap) >= gap:
+			best = at
+	return best
 
 
 func stun(center: Vector2, radius: float, seconds: float) -> void:
@@ -213,10 +262,14 @@ func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 	return result
 
 
-func _hit(i: int, amount: float, kick: Vector2) -> void:
+func _hit(i: int, amount: float, kick: Vector2, kind: Wounds.Kind, side: float) -> void:
 	_hp[i] -= amount
 	_kick[i] += kick
 	_flash[i] = 1.0
+	_motion.hit(i, kick)
+	_cuts[i] = _casualties.hit(_pos[i], kick, kind, side, _hp[i] <= 0.0, _motion.lost[i], _rng)
+	if _cuts[i] and _hp[i] > 0.0:
+		_casualties.fell(i, SwarmView.place(_pos[i], _facing[i]), _seed[i], _kick[i], _vel[i], _motion, _cuts[i], true)
 
 
 func _remove_dead() -> void:
@@ -224,6 +277,7 @@ func _remove_dead() -> void:
 		if _hp[i] > 0.0:
 			continue
 		var at := _pos[i]
+		_casualties.fell(i, SwarmView.place(at, _facing[i]), _seed[i], _kick[i], _vel[i], _motion, _cuts[i])
 		count -= 1
 		_copy_row(count, i)
 		_grid_dirty = true
@@ -231,7 +285,7 @@ func _remove_dead() -> void:
 
 
 func _copy_row(from: int, to: int) -> void:
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _stun]:
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts] + _motion.columns():
 		column[to] = column[from]
 
 
@@ -256,14 +310,6 @@ func _separation(i: int, strength: float) -> Vector2:
 	return push
 
 
-## Screen-right is clockwise from above, which is a positive angle in (x, z).
-func _turn_right(facing: Vector2, wanted: Vector2, delta: float) -> Vector2:
-	var turn := facing.angle_to(wanted)
-	if turn < -0.05:
-		turn += TAU
-	return facing.rotated(clampf(turn, 0.0, TURN_RATE * delta)) * wanted.length()
-
-
 func _rebuild_grid() -> void:
 	_heads.fill(-1)
 	for i in count:
@@ -286,4 +332,4 @@ func _clamped(at: Vector2) -> Vector2:
 
 func _draw() -> void:
 	if _view:
-		_view.show_rows(count, _pos, _facing, _flash, _phase, _clip, _seed)
+		_view.show_rows(count, _pos, _facing, _flash, _phase, _clip, _seed, _motion)
