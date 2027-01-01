@@ -1,16 +1,120 @@
 shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_disabled;
-// INSTANCE_CUSTOM: x = hit flash, y = hop phase, z = hop speed.
+render_mode cull_disabled, diffuse_lambert, specular_disabled;
+// Draws the whole crowd in one call. Movement comes from a picture of every point in every frame,
+// made by tools/sculpt/make_crowd.py. Each zombie's seed picks its clothes, hair, hat and sign.
+// INSTANCE_CUSTOM: x = hit flash, y = place in the clip (0 to 1), z = clip, w = seed (0 to 1).
+uniform sampler2D positions : filter_nearest, repeat_disable;
+uniform sampler2D normals : filter_nearest, repeat_disable;
+uniform sampler2D colour_map : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D slogans : source_color, filter_linear_mipmap, repeat_disable;
+// First frame and frame count for idle, walk, run and attack.
+uniform vec2 clips[4];
+uniform vec3 shirts[8] : source_color;
+uniform vec3 trousers[4] : source_color;
+uniform vec3 hairs[6] : source_color;
+// White for zombies, whose skin colour is in the picture. Citizens get human tones.
+uniform vec3 skins[4] : source_color;
+uniform vec3 eye_glow : source_color = vec3(0.4, 1.0, 1.0);
+uniform float sign_share = 0.12;
+uniform float women_share = 0.5;
+// Where the hero stands. Signs closer than sign_gap metres are lowered, so they never cover the fight.
+uniform vec3 hero;
+uniform float sign_gap = 4.5;
+// The women's frames follow the men's in both pictures.
+uniform int body_frames = 76;
+
+const int SHIRT = 1;
+const int TROUSERS = 2;
+const int FIRST_HEAD = 4;
+const int SIGN = 8;
+const int STICK = 9;
+const int EYES = 10;
+const int LONG_HAIR = 11;
+const int MENS_HEADS[4] = { 4, 5, 7, 4 };
+const int WOMENS_HEADS[4] = { 6, 11, 11, 5 };
+const vec2 BOARD = vec2(0.62, 0.5);
+
 varying float flash;
+varying flat vec3 dye;
+varying flat vec3 stripe;
+varying flat float board;
+varying flat float glow;
+varying float height;
+
+float pick(float seed, float salt) {
+	return fract(sin(seed * 91.7 + salt * 37.3) * 4375.85);
+}
 
 void vertex() {
-	float hop = TIME * INSTANCE_CUSTOM.z * 3.0 + INSTANCE_CUSTOM.y;
-	VERTEX.y += abs(sin(hop)) * 0.16;
-	VERTEX.x += sin(hop) * VERTEX.y * 0.10;
+	float seed = INSTANCE_CUSTOM.w;
+	int kind = int(UV2.x + 0.5);
+	bool woman = pick(seed, 10.0) < women_share;
+	vec2 clip = clips[int(INSTANCE_CUSTOM.z + 0.5)];
+	clip.x += woman ? float(body_frames) : 0.0;
+	float frame = fract(INSTANCE_CUSTOM.y) * clip.y;
+	float now = floor(frame);
+	float next = mod(now + 1.0, clip.y);
+	vec3 a = texelFetch(positions, ivec2(VERTEX_ID, int(clip.x + now)), 0).xyz;
+	vec3 b = texelFetch(positions, ivec2(VERTEX_ID, int(clip.x + next)), 0).xyz;
+	VERTEX = mix(a, b, frame - now);
+	NORMAL = normalize(texelFetch(normals, ivec2(VERTEX_ID, int(clip.x + now)), 0).xyz * 2.0 - 1.0);
+
 	flash = INSTANCE_CUSTOM.x;
+	height = UV2.y;
+	board = 0.0;
+	glow = kind == EYES ? 1.0 : 0.0;
+	dye = vec3(1.0);
+	stripe = vec3(0.0);
+	int choice = int(pick(seed, 1.0) * 4.0);
+	int head = woman ? WOMENS_HEADS[choice] : MENS_HEADS[choice];
+	if (kind == 0) {
+		dye = skins[int(pick(seed, 11.0) * 4.0)];
+	} else if (kind == SHIRT) {
+		dye = shirts[int(pick(seed, 2.0) * 8.0)];
+		if (pick(seed, 3.0) > 0.6) {
+			stripe = shirts[int(pick(seed, 4.0) * 8.0)];
+		}
+	} else if (kind == TROUSERS) {
+		dye = trousers[int(pick(seed, 5.0) * 4.0)];
+	} else if (kind == 4 || kind == 6 || kind == LONG_HAIR) {
+		dye = hairs[int(pick(seed, 6.0) * 6.0)];
+	} else if (kind == 5 || kind == 7) {
+		dye = shirts[int(pick(seed, 7.0) * 8.0)];
+	}
+	bool hidden = ((kind >= FIRST_HEAD && kind < SIGN) || kind == LONG_HAIR) && kind != head;
+	if (kind == SIGN || kind == STICK) {
+		hidden = pick(seed, 8.0) > sign_share || distance(MODEL_MATRIX[3].xz, hero.xz) < sign_gap;
+		dye = vec3(0.55, 0.38, 0.22);
+	}
+	if (kind == SIGN && !hidden) {
+		// The board faces the camera, so its joke can be read from any side.
+		board = 1.0 + floor(pick(seed, 9.0) * 8.0);
+		float grow = length(MODEL_MATRIX[1].xyz);
+		vec3 right = INV_VIEW_MATRIX[0].xyz;
+		vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[1].xyz, 0.75));
+		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		world += right * (UV.x - 0.5) * 2.0 * BOARD.x * grow + up * (0.5 - UV.y) * 2.0 * BOARD.y * grow;
+		world += INV_VIEW_MATRIX[2].xyz * 0.12;
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
+		float slot = board - 1.0;
+		UV = (vec2(mod(slot, 4.0), floor(slot / 4.0)) + clamp(UV, 0.01, 0.99)) / vec2(4.0, 2.0);
+	}
+	if (hidden) {
+		VERTEX = vec3(0.0, 1.0, 0.0);
+	}
 }
 
 void fragment() {
-	ALBEDO = mix(COLOR.rgb, vec3(1.0), flash);
-	EMISSION = vec3(flash * 0.6);
+	vec3 paint = texture(colour_map, UV).rgb;
+	vec3 colour = dye;
+	if (stripe != vec3(0.0) && fract(height * 7.0) > 0.5) {
+		colour = stripe;
+	}
+	paint *= colour;
+	if (board > 0.5) {
+		paint = texture(slogans, UV).rgb;
+		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	}
+	ALBEDO = mix(paint * COLOR.rgb, vec3(1.0), flash);
+	EMISSION = vec3(flash * 0.6) + (board > 0.5 ? paint * 0.25 : vec3(0.0)) + eye_glow * glow * 1.5;
 }

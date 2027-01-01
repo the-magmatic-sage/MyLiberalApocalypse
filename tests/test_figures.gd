@@ -1,0 +1,65 @@
+extends RefCounted
+## Skeletons and full-body IK.
+
+const RIGS: Array[String] = ["res://assets/models/chad.glb", "res://tools/rigs/zombie_rig.glb",
+	"res://tools/rigs/citizen_man.glb", "res://tools/rigs/citizen_woman.glb"]
+
+
+func test_every_rig_solves_full_body_ik(t: Node) -> void:
+	for path in RIGS:
+		var figure: Node3D = load(path).instantiate()
+		t.add_child(figure)
+		var skeleton: Skeleton3D = figure.find_children("*", "Skeleton3D", true, false)[0]
+		t.check(FullBodyIK.missing_bones(skeleton).is_empty(), "%s lacks %s" % [path, FullBodyIK.missing_bones(skeleton)])
+		var ik := FullBodyIK.attach(skeleton)
+		var wanted := {"LeftHand": Vector3(0.35, 1.5, 0.3), "RightHand": Vector3(-0.35, 1.2, 0.25),
+			"LeftFoot": Vector3(0.2, 0.3, 0.25), "RightFoot": Vector3(-0.2, 0.15, -0.1)}
+		for end: String in wanted:
+			ik.targets[end].position = wanted[end]
+		var seen := {}
+		skeleton.skeleton_updated.connect(func() -> void:
+			for end: String in wanted:
+				seen[end] = skeleton.get_bone_global_pose(skeleton.find_bone(end)).origin)
+		for i in 3:
+			await t.get_tree().process_frame
+		for end: String in wanted:
+			t.check(seen.has(end) and seen[end].distance_to(wanted[end]) < 0.02,
+				"%s of %s should reach its target, got %s" % [end, path.get_file(), seen.get(end)])
+		figure.queue_free()
+
+
+func test_chad_keeps_both_hands_on_the_gun(t: Node) -> void:
+	var body := HeroBody.new()
+	t.add_child(body)
+	var skeleton := body.ik.skeleton
+	var worst := [0.0, 0.0]
+	skeleton.skeleton_updated.connect(func() -> void:
+		for hand in FullBodyIK.HANDS:
+			var at := skeleton.get_bone_global_pose(skeleton.find_bone(hand)).origin
+			worst[0] = maxf(worst[0], at.distance_to(body.ik.targets[hand].position))
+		for foot in FullBodyIK.FEET:
+			var at := skeleton.get_bone_global_pose(skeleton.find_bone(foot)).origin
+			worst[1] = maxf(worst[1], at.distance_to(body.ik.targets[foot].position)))
+	for i in 90:
+		body.velocity = Vector2.from_angle(i * 0.07) * 5.0
+		if i == 40:
+			body.kick()
+		if i == 60:
+			body.swing()
+		await t.get_tree().process_frame
+	t.check(worst[0] < 0.03, "a hand left the gun by %.3f m" % worst[0])
+	t.check(worst[1] < 0.06, "a foot missed its step by %.3f m" % worst[1])
+	body.queue_free()
+
+
+func test_switching_hero_switches_the_model(t: Node) -> void:
+	var player := Player.new()
+	t.add_child(player)
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	for id: String in Db.table("characters").keys() + ["chad"]:
+		player.become(id)
+		await t.get_tree().process_frame
+		t.check((player.body != null) == (id in Player.SCULPTED), "%s has the wrong kind of body" % id)
+		var bodies := player.find_children("*", "HeroBody", true, false).size()
+		t.check(bodies == (1 if player.body else 0), "%s left %d sculpted bodies behind" % [id, bodies])
+	player.queue_free()

@@ -11,6 +11,8 @@ signal companion_fired(from: Vector2, to: Vector2)
 signal skill_shown(radius: float)
 
 const CRIT_DAMAGE := 2.0
+## Heroes with a real model. The others are box figures until theirs is made.
+const SCULPTED: Array[String] = ["chad"]
 
 var swarm: Swarm
 var boosts := Boosts.new()
@@ -24,6 +26,8 @@ var weapon_index := 0
 var weapons: Array[Weapon] = []
 var dodge_wait := 0.0
 
+## The sculpted hero, or null while this hero is still a box figure.
+var body: HeroBody
 var _stats: Dictionary = Db.table("player")
 var _stick_aim := false
 var _dodge_left := 0.0
@@ -65,7 +69,9 @@ func become(id: String) -> void:
 		_figure.queue_free()
 	for old in companions:
 		old.queue_free()
-	_figure = Shapes.hero(id)
+	body = HeroBody.new() if id in SCULPTED else null
+	_figure = body if body else Shapes.hero(id)
+	_figure.add_child(Shapes.ring(Color(character["colour"] as String)))
 	add_child(_figure)
 	companions.clear()
 	var row: Dictionary = character.get("companions", {})
@@ -162,6 +168,9 @@ func _update_move(delta: float) -> void:
 		flat_velocity *= 0.35
 	velocity = Vector3(flat_velocity.x, 0.0, flat_velocity.y)
 	move_and_slide()
+	if body:
+		body.velocity = flat_velocity
+		body.dodging = _dodge_left > 0.0
 	rotation.y = atan2(aim.x, aim.y)
 
 
@@ -208,10 +217,14 @@ func _update_swing(delta: float) -> void:
 		_swing_windup -= delta
 		if _swing_windup <= 0.0:
 			_swing_wait = float(swing["recovery"])
+			if body:
+				body.swing()
 			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
 				boosts.raised(float(swing["range"]), "area"), _rolled(float(swing["damage"]) * float(character.get("swing", 1.0))), float(swing["knockback"])))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
 		_swing_windup = float(swing["windup"])
+		if body:
+			body.wind_up(_swing_windup)
 
 
 func _fire() -> void:
@@ -228,4 +241,6 @@ func _fire() -> void:
 		ends.append(end)
 		if swarm.last_hits > 0 and amount > boosts.raised(float(stats["damage"]), "damage"):
 			crit.emit(end, amount)
+	if body:
+		body.kick()
 	shot.emit(ends)

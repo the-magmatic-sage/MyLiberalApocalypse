@@ -108,3 +108,69 @@ func test_only_right_turns(t: Node) -> void:
 			last = moved.normalized()
 	t.check(turned > 0.0, "it should turn clockwise, got %.2f" % turned)
 	swarm.free()
+
+
+func test_crowd_moves(t: Node) -> void:
+	var swarm := Swarm.new(30.0)
+	swarm.spawn("follower", Vector2(0, 20))
+	for i in 60:
+		swarm.step(TICK, Vector2.ZERO)
+	t.check(swarm._clip[0] == CrowdLook.Clip.RUN, "a zombie far away should run")
+	swarm.cause = CauseDirector.row("ban_running")
+	for i in 90:
+		swarm.step(TICK, Vector2.ZERO)
+	t.check(swarm._clip[0] == CrowdLook.Clip.WALK, "BAN RUNNING should make it walk")
+	for i in 900:
+		swarm.step(TICK, Vector2.ZERO)
+	t.check(swarm._clip[0] == CrowdLook.Clip.ATTACK, "a zombie next to Chad should attack")
+	swarm.free()
+
+
+func test_crowd_stops_at_arms_length(t: Node) -> void:
+	for id: String in ["", "end_personal_space"]:
+		var swarm := Swarm.new(30.0)
+		swarm.cause = CauseDirector.row(id) if id else {}
+		seed(3)
+		for i in 150:
+			swarm.spawn("follower", Vector2.from_angle(randf() * TAU) * randf_range(8, 20))
+		var touches := [0]
+		swarm.touched_player.connect(func(_damage: float) -> void: touches[0] += 1)
+		for i in 900:
+			swarm.step(TICK, Vector2.ZERO)
+		var closest := INF
+		var gaps := 0.0
+		for i in swarm.count:
+			closest = minf(closest, swarm.position_of(i).length())
+			var near := INF
+			for k in swarm.count:
+				if k != i:
+					near = minf(near, swarm.position_of(i).distance_to(swarm.position_of(k)))
+			gaps += near / swarm.count
+		var in_swing := swarm.query_circle(Vector2.ZERO, 3.0 + Swarm.BODY).size()
+		print("  %s: closest %.2f m, neighbour gap %.2f m, %d in swing range" % [id, closest, gaps, in_swing])
+		var arm := Swarm.ARM * (1.0 if id == "" else Swarm.CLOSEST)
+		t.check(closest > arm - 0.01, "nobody should stand on the hero, got %.2f" % closest)
+		t.check(touches[0] > 0, "the front row should still hurt")
+		t.check(gaps > 0.45 if id == "" else true, "the crowd should not pile up, got %.2f" % gaps)
+		t.check(in_swing >= 15, "a heavy swing should still have a crowd to hit, got %d" % in_swing)
+		# A dodge of 4 m in a quarter second pushes through instead of getting stuck.
+		for i in 15:
+			swarm.step(TICK, Vector2(0, 4.0 * (i + 1) / 15.0))
+		t.check(swarm.query_circle(Vector2(0, 4), arm - 0.01).is_empty(), "a dodge should shove the crowd aside")
+		swarm.free()
+
+
+func test_crowd_art_fits_together(t: Node) -> void:
+	for mesh: Mesh in [CrowdLook.mesh(), CrowdLook.citizen_mesh()]:
+		_check_art(t, mesh)
+
+
+func _check_art(t: Node, mesh: Mesh) -> void:
+	var material := mesh.surface_get_material(0) as ShaderMaterial
+	var points: int = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+	var body := CrowdLook.CLIPS[-1].x + CrowdLook.CLIPS[-1].y
+	t.check(body == CrowdLook.BODY_FRAMES, "the women's frames should start after the men's")
+	var frames := body * 2
+	for map: String in ["positions", "normals"]:
+		var picture: Texture2D = material.get_shader_parameter(map)
+		t.check(picture.get_size() == Vector2(points, frames), "%s should hold every point of every frame" % map)

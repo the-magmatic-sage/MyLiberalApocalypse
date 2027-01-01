@@ -9,11 +9,16 @@ signal touched_player(damage: float)
 const MAX := 400
 const CELL := 1.5
 const BODY := 0.5
-const TOUCH := 1.0
+## The front row stops ARM metres from the hero and hurts within TOUCH, so TOUCH must be larger.
+## A cause that packs them (separation under 1) shrinks ARM, never below CLOSEST of it.
+const ARM := 1.3
+const TOUCH := 1.5
+const CLOSEST := 0.75
+## Room each zombie wants, in metres, and how readily it waits behind a blocked neighbour (0 = never).
+const SPACING := 1.15
+const PATIENCE := 4.0
 const MAX_NEIGHBOURS := 6
 const TURN_RATE := 9.0
-## Floats per zombie in the buffer: 12 transform, 4 colour, 4 custom.
-const STRIDE := 20
 
 var count := 0
 var half_size := 30.0
@@ -31,14 +36,15 @@ var _speed := PackedFloat32Array()
 var _damage := PackedFloat32Array()
 var _flash := PackedFloat32Array()
 var _phase := PackedFloat32Array()
+var _clip := PackedInt32Array()
+var _seed := PackedFloat32Array()
 var _stun := PackedFloat32Array()  # Seconds left switched off: no walking, no harm
 var _next := PackedInt32Array()
 var _heads := PackedInt32Array()
 var _side := 0
 var _tick := 0
 var _grid_dirty := true
-var _buffer := PackedFloat32Array()
-var _multimesh := MultiMesh.new()
+var _view: SwarmView
 var _rng := RandomNumberGenerator.new()
 
 
@@ -54,28 +60,17 @@ func _init(arena_half_size := 30.0) -> void:
 	_damage.resize(MAX)
 	_flash.resize(MAX)
 	_phase.resize(MAX)
+	_clip.resize(MAX)
+	_seed.resize(MAX)
 	_stun.resize(MAX)
 	_next.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
-	_buffer.resize(MAX * STRIDE)
-	_buffer.fill(1.0)
 
 
 func _ready() -> void:
-	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	# Without instance colours the web renderer draws the swarm black.
-	_multimesh.use_colors = true
-	_multimesh.use_custom_data = true
-	_multimesh.mesh = Shapes.zombie_mesh()
-	_multimesh.instance_count = MAX
-	_multimesh.visible_instance_count = 0
-	var view := MultiMeshInstance3D.new()
-	view.multimesh = _multimesh
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# The engine cannot work out the bounds of a hand-filled buffer.
-	view.custom_aabb = AABB(Vector3(-half_size, 0, -half_size), Vector3(half_size * 2, 3, half_size * 2))
-	add_child(view)
+	_view = SwarmView.new(MAX, half_size)
+	add_child(_view)
 
 
 func spawn(id: String, at: Vector2) -> bool:
@@ -91,7 +86,9 @@ func spawn(id: String, at: Vector2) -> bool:
 	_speed[count] = float(row["speed"]) * _rng.randf_range(0.85, 1.15)
 	_damage[count] = float(row["damage"])
 	_flash[count] = 0.0
-	_phase[count] = _rng.randf() * TAU
+	_phase[count] = _rng.randf()
+	_clip[count] = CrowdLook.Clip.IDLE
+	_seed[count] = _rng.randf()
 	_stun[count] = 0.0
 	count += 1
 	_grid_dirty = true
@@ -114,6 +111,7 @@ func step(delta: float, target: Vector2) -> void:
 	var speed_mult := float(cause.get("speed", 1.0))
 	var separation := float(cause.get("separation", 1.0))
 	var right_only := bool(cause.get("right_turns_only", false))
+	var arm := ARM * clampf(separation, CLOSEST, 1.0)
 	var worst_touch := 0.0
 	for i in count:
 		var to_target := target - _pos[i]
@@ -121,22 +119,39 @@ func step(delta: float, target: Vector2) -> void:
 		if (i + _tick) % 3 == 0:
 			_push[i] = _separation(i, separation)
 		var wanted := _push[i] * 10.0
-		if distance > 0.7:
-			wanted += to_target / distance * _speed[i] * speed_mult
-		if _stun[i] > 0.0:
+		var ahead := to_target / maxf(distance, 0.01)
+		if distance > arm:
+			var blocked := maxf(0.0, -_push[i].dot(ahead)) * PATIENCE
+			wanted += ahead * _speed[i] * speed_mult * maxf(0.0, 1.0 - blocked)
+		var off := _stun[i] > 0.0
+		if off:
 			_stun[i] -= delta
 			wanted = Vector2.ZERO
 		elif right_only:
 			wanted = _turn_right(_facing[i], wanted, delta)
 		_vel[i] = _vel[i].lerp(wanted, minf(1.0, 8.0 * delta))
 		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
-		_pos[i] = _clamped(_pos[i] + (_vel[i] + _kick[i]) * delta)
+		_pos[i] = _pos[i] + (_vel[i] + _kick[i]) * delta
+		var gap := _pos[i] - target
+		if gap.length() < arm:
+			# Nobody stands on the hero. Walking or dodging into the crowd shoves it aside.
+			_pos[i] = target + (gap.normalized() if gap.length() > 0.01 else Vector2.from_angle(_seed[i] * TAU)) * arm
+		_pos[i] = _clamped(_pos[i])
 		_flash[i] = maxf(0.0, _flash[i] - delta * 8.0)
-		if _vel[i].length_squared() > 0.05:
+		if off:
+			continue  # Switched off: frozen in place, and harmless.
+		var pace := _vel[i].length()
+		_clip[i] = CrowdLook.next_clip(_clip[i], pace, distance)
+		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) * delta, 1.0)
+		if distance < CrowdLook.REACH and not right_only:
+			_facing[i] = ahead
+		elif _vel[i].length_squared() > 0.05:
 			_facing[i] = _vel[i].normalized()
-		if distance < TOUCH and _stun[i] <= 0.0:
+		if distance < TOUCH:
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
+	if _view:
+		_view.keep_clear(target)
 	_draw()
 	if worst_touch > 0.0:
 		touched_player.emit(worst_touch)
@@ -224,11 +239,13 @@ func _copy_row(from: int, to: int) -> void:
 	_damage[to] = _damage[from]
 	_flash[to] = _flash[from]
 	_phase[to] = _phase[from]
+	_clip[to] = _clip[from]
+	_seed[to] = _seed[from]
 	_stun[to] = _stun[from]
 
 
 func _separation(i: int, strength: float) -> Vector2:
-	var reach := 0.9 * maxf(strength, 0.5)
+	var reach := SPACING * maxf(strength, 0.5)
 	var push := Vector2.ZERO
 	var seen := 0
 	var low := _cell(_pos[i] - Vector2(reach, reach))
@@ -243,7 +260,7 @@ func _separation(i: int, strength: float) -> Vector2:
 					if gap < reach:
 						seen += 1
 						# Rows on the same spot still need a direction to part in.
-						push += away / gap * (1.0 - gap / reach) if gap > 0.01 else Vector2.from_angle(_phase[i])
+						push += away / gap * (1.0 - gap / reach) if gap > 0.01 else Vector2.from_angle(_seed[i] * TAU)
 				other = _next[other]
 	return push
 
@@ -277,23 +294,5 @@ func _clamped(at: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	for i in count:
-		var o := i * STRIDE
-		var face := _facing[i]
-		_buffer[o] = face.y
-		_buffer[o + 1] = 0.0
-		_buffer[o + 2] = face.x
-		_buffer[o + 3] = _pos[i].x
-		_buffer[o + 4] = 0.0
-		_buffer[o + 6] = 0.0
-		_buffer[o + 7] = 0.0
-		_buffer[o + 8] = -face.x
-		_buffer[o + 9] = 0.0
-		_buffer[o + 10] = face.y
-		_buffer[o + 11] = _pos[i].y
-		_buffer[o + 16] = _flash[i]
-		_buffer[o + 17] = _phase[i]
-		_buffer[o + 18] = _speed[i]
-	if _multimesh.instance_count == MAX:
-		_multimesh.buffer = _buffer
-		_multimesh.visible_instance_count = count
+	if _view:
+		_view.show_rows(count, _pos, _facing, _flash, _phase, _clip, _seed)

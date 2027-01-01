@@ -6,3 +6,4 @@ builds/
 export_credentials.cfg
 graphify-out/*
 !graphify-out/graph.json
+__pycache__/

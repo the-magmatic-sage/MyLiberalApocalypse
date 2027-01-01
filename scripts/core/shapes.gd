@@ -1,21 +1,5 @@
 class_name Shapes
-## Placeholder toy figures built from boxes. Real models replace these later.
-
-
-static func zombie_mesh() -> ArrayMesh:
-	var skin := Color(0.45, 0.72, 0.42)
-	var shirt := Color(0.36, 0.33, 0.55)
-	var parts := [
-		[Vector3(0.55, 0.6, 0.35), Vector3(0, 0.85, 0), shirt],
-		[Vector3(0.42, 0.42, 0.42), Vector3(0, 1.38, 0), skin],
-		[Vector3(0.14, 0.14, 0.6), Vector3(-0.32, 1.0, 0.38), skin],
-		[Vector3(0.14, 0.14, 0.6), Vector3(0.32, 1.0, 0.38), skin],
-		[Vector3(0.2, 0.55, 0.22), Vector3(-0.15, 0.28, 0), Color(0.2, 0.2, 0.28)],
-		[Vector3(0.2, 0.55, 0.22), Vector3(0.15, 0.28, 0), Color(0.2, 0.2, 0.28)],
-	]
-	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/swarm.gdshader")
-	return _merge(parts, material)
+## Box figures for heroes and companions without a real model yet, and the ring under every hero.
 
 
 const PANTS := Color(0.2, 0.3, 0.55)
@@ -81,6 +65,31 @@ static func companion(kind: String) -> MeshInstance3D:
 		[Vector3(0.46, 0.1, 0.46), Vector3.ZERO, Color(0.56, 0.48, 1.0)],
 		[Vector3(0.9, 0.04, 0.12), Vector3(0, 0.22, 0), GUN],
 	])
+
+
+## A ring in the hero's colour. A fainter copy shows through the crowd, so nobody gets lost in it.
+static func ring(colour: Color) -> Node3D:
+	var holder := Node3D.new()
+	var shape := TorusMesh.new()
+	shape.inner_radius = 0.66
+	shape.outer_radius = 0.78
+	shape.rings = 32
+	shape.ring_segments = 4
+	for through: bool in [false, true]:
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.albedo_color = Color(colour, 0.45 if through else 1.0)
+		paint.no_depth_test = through
+		if through:
+			paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var view := MeshInstance3D.new()
+		view.mesh = shape
+		view.material_override = paint
+		view.scale.y = 0.1
+		view.position.y = 0.03
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(view)
+	return holder
 
 
 static func _hero(shirt: Color, skin: Color, width: float, extras: Array) -> MeshInstance3D:
