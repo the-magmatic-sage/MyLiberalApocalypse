@@ -26,3 +26,4 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert approved merging the heroes, the models and the ten bosses into one game. Chad uses his sculpted model; the other five keep their box figures for now. Every hero has a ring in their own colour.
 - Engelbert renamed Kevin to Red, who is Asian, and John to Mark, who is Indian American.
 - Engelbert approved citizens in the fight: they run from the horde, turn if bitten, drop Brain Cells when saved, and shots cannot hurt them. Built with Claude, using the citizen models above. Claude proposed the way to save them: stand close until the badge fills.
+- Engelbert asked for sound effects. Built with Claude: 81 effects synthesised in code (`tools/sound/`), with no recordings, played through a limit of 24 at once. The ones for the current fight and menus are in the game; those for loot, call-ins, later enemies and bosses are ready and unused.

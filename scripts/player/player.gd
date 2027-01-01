@@ -5,7 +5,10 @@ extends CharacterBody3D
 signal died
 signal hurt
 signal shot(ends: PackedVector2Array)
+signal winding_up
 signal swung(hits: int)
+signal dodged
+signal healed
 signal crit(at: Vector2, amount: float)
 signal companion_fired(from: Vector2, to: Vector2)
 signal skill_shown(radius: float)
@@ -102,6 +105,8 @@ func protect(seconds: float) -> void:
 
 
 func heal(amount: float) -> void:
+	if amount > 0.0 and health < max_health():
+		healed.emit()
 	health = minf(max_health(), health + amount)
 
 
@@ -155,6 +160,7 @@ func start_dodge(direction: Vector2) -> bool:
 	_dodge_pulse = 0.0
 	dodge_wait = boosts.lowered(float(dodge["recovery"]), "dodge_recovery")
 	_safe_for = maxf(_safe_for, float(dodge["invulnerable"]))
+	dodged.emit()
 	return true
 
 
@@ -228,6 +234,7 @@ func _update_swing(delta: float) -> void:
 				boosts.raised(float(swing["range"]), "area"), _rolled(float(swing["damage"]) * float(character.get("swing", 1.0))), float(swing["knockback"])))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
 		_swing_windup = float(swing["windup"])
+		winding_up.emit()
 		if body:
 			body.wind_up(_swing_windup)
 		else:

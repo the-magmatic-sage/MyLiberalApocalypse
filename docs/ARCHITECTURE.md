@@ -14,6 +14,8 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `choice` (level-up cards), `roster` (character select) |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/` |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
+| `scripts/audio/` | `sfx` (plays effects, autoload `Sfx`), `sound_table` (loudness and limits), `game_sounds` (listens to the fight) |
+| `assets/audio/sfx/` | Sound effects, made by `tools/sound/` |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
 | `tests/` | `runner` and `test_*.gd` |
 | `graphify-out/` | Code map for `graphify query "..."`. Graphify cannot read GDScript, so `tools/map_code.py` builds it |
@@ -37,6 +39,14 @@ Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that use
 ## Heroes
 
 One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`, `marksman`) and a `skill`. A skill is one of four kinds: `blast`, `freeze`, `buff`, `summon`. A new hero is a new row plus a figure in `shapes.gd`.
+
+## Sound effects
+
+`Sfx.play("explosion", at)` from anywhere. Leave `at` out for sounds without a place. `Sfx.loop("van_loop", true)` starts a repeating one. At most 24 effects sound at once, and each has its own limit in `sound_table`, so 300 zombies stay readable. Important sounds take a voice from chatter.
+
+`GameSounds` connects to signals and watches the run, so fight code has no audio in it. Every button clicks by itself. Effects use the `Sfx` bus, or `Master` while that bus does not exist. Big moments call `duck(seconds)` on the group `music`.
+
+Names ending in a number are versions of one sound, picked at random. To add a sound: a recipe in `tools/sound/`, then a row in `sound_table`.
 
 ## Rules
 

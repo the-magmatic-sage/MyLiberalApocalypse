@@ -9,6 +9,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Code, placeholder shapes, tests, build scripts, documents | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes every sound effect from maths. No recordings, samples or sound-generating AI model | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 
 ## Engine, add-ons and assets
@@ -18,6 +19,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Godot Engine 4.7.2 | godotengine.org | MIT. Show its licence text in the credits | Engine, web template, default font |
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
 | 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting tool only. Not in the ZIP |
+| 2027-01-01 | numpy, scipy | PyPI | BSD | Sound effect maker only. Not in the ZIP |
 | 2027-01-01 | xatlas, fast-simplification, trimesh | PyPI | MIT | Sculpting tool only. Not in the ZIP |
 | 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting tool only. Not in the ZIP |
 
@@ -30,7 +32,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 
 What we changed: bigger head, hands and chest; a second, slimmer body for women; fewer triangles; new shirts, trousers, shoes, five kinds of hair and hats, glowing eyes and protest signs; new colours and texture; its idle, walk, run and attack clips stored as pictures for the crowd; bones renamed. The uninfected citizens use the same bodies with human skin, clean clothes and our own stand, walk, panic and cower moves.
 
-No music or sound yet.
+Sound effects are our own, made in code. No music yet.
 
 ## Rejected
 

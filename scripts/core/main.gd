@@ -41,7 +41,7 @@ func _ready() -> void:
 	citizens = Citizens.new(swarm)
 	player = Player.new()
 	player.swarm = swarm
-	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, player, _camera]:
+	for node: Node in [swarm, citizens, cells, _fx, _hud, _choice, _roster, player, _camera, GameSounds.new(self)]:
 		add_child(node)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
