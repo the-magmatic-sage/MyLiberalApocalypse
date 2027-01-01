@@ -6,7 +6,7 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
 | `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (test ground), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
-| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement) |
+| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement), `hero_look` (skin and eyes; each hero sets their own melanin and iris), `hero_cloth` (loose cloth that collides with hips and legs), `forearm_twist` (shares a wrist's turn with the forearm) |
 | `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |

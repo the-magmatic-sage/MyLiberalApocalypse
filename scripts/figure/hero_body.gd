@@ -42,6 +42,7 @@ var _tuck := 0.0
 var _time := 0.0
 var _grips: Dictionary[String, Transform3D] = {}
 var _rest: Dictionary[String, Transform3D] = {}
+var look: HeroLook
 
 
 func _ready() -> void:
@@ -64,6 +65,9 @@ func _ready() -> void:
 		_grips[hand] = Transform3D(turn, GRIPS[hand][0])
 	ik = FullBodyIK.attach(skeleton)
 	ik.posing.connect(_pose)
+	skeleton.add_child(ForearmTwist.new())
+	look = HeroLook.new(skeleton, load(model.trim_suffix(".glb") + "_surface.png"))
+	add_child(HeroCloth.new(skeleton))
 
 
 ## Where shots leave the gun, in world space.
