@@ -116,7 +116,10 @@ func _depths(skeleton: Skeleton3D) -> Dictionary:
 
 func _dress_boxes(figure: Figure, outfit: Dictionary) -> void:
 	var box := (figure as BoxBody)._box
-	box.mesh = Shapes.hero_mesh((figure as BoxBody).id, outfit.has("head"), outfit.has("back"))
+	var head := box.get_node("Head") as MeshInstance3D
+	var shapes := Shapes.hero_meshes((figure as BoxBody).id, outfit.has("head"), outfit.has("back"))
+	box.mesh = shapes[0]
+	head.mesh = shapes[1]
 	for arm: MeshInstance3D in (figure as BoxBody)._arms.values():
 		arm.material_override = Tailor.paint(Wardrobe.row(outfit["top"])) if outfit.has("top") else null
 	for slot: String in outfit:
@@ -130,7 +133,11 @@ func _dress_boxes(figure: Figure, outfit: Dictionary) -> void:
 			var item := _item(row["model"])
 			item.position = ON_BOXES[slot][0]
 			item.scale = ON_BOXES[slot][1]
-			_keep(box, item)
+			if BONES[slot] == "Head":
+				item.position -= head.position
+				_keep(head, item)
+			else:
+				_keep(box, item)
 
 
 ## Boxes around the box body, mapped as if they were Chad's.

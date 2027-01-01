@@ -11,16 +11,16 @@ static var _bare_head := false
 static var _bare_back := false
 
 
-## Only the mesh, with what would stick through a hat or a backpack left out.
-static func hero_mesh(id: String, bare_head: bool, bare_back: bool) -> Mesh:
+## Only the body's mesh and the head's, with what would stick through a hat or a backpack left out.
+static func hero_meshes(id: String, bare_head: bool, bare_back: bool) -> Array[Mesh]:
 	_bare_head = bare_head
 	_bare_back = bare_back
 	var figure := hero(id)
 	_bare_head = false
 	_bare_back = false
-	var shape := figure.mesh
+	var shapes: Array[Mesh] = [figure.mesh, (figure.get_node("Head") as MeshInstance3D).mesh]
 	figure.free()
-	return shape
+	return shapes
 
 
 ## Placeholder heroes. Each has its own colour and head shape, to read from above.
