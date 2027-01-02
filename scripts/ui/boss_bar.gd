@@ -7,7 +7,7 @@ const WIDTH := 780.0
 const TALL := 30.0
 const TOP := 128.0
 ## Everything else on the screen keeps out of this much while a boss is here.
-const BOTTOM := 264.0
+const BOTTOM := 284.0
 
 var _name := ""
 var _line := ""
