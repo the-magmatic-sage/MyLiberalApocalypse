@@ -121,9 +121,9 @@ def hoodie(P,v,body,arm,B):
     P.add('shirt',ts,g,mix(np.tile(rgb('d9d5cc'),(len(ts),1)),np.tile(rgb('a9a49c'),(len(ts),1)),near(neck(ts)-ts[:,1],.012,.0018)),.88); return t,f
 def hood(P,surface):
     """A padded ring round the neck, and behind it the hood that hangs down and swings."""
-    t,f=surface; tree=cKDTree(t); nt=normals(t,f)
+    t,f=surface; nt=normals(t,f); out=oval(t[:,0],t[:,2]-.004,.084,.108,2.)>0; tree=cKDTree(t[out]); nt,lie=nt[out],t[out]  # not the wall of the neck hole
     def rest_on(p,gap): # lifts points that would sink into the hoodie
-        d,i=tree.query(p,k=6); w=1/(d+1e-4)**2; w/=w.sum(1,keepdims=True); n=(nt[i]*w[:,:,None]).sum(1); h=((p[:,None]-t[i])*n[:,None]).sum(2); h=(h*w).sum(1); return p+n*np.maximum(gap-h,0)[:,None]*(h>-.05)[:,None]
+        d,i=tree.query(p,k=6); w=1/(d+1e-4)**2; w/=w.sum(1,keepdims=True); n=(nt[i]*w[:,:,None]).sum(1); h=((p[:,None]-lie[i])*n[:,None]).sum(2); h=(h*w).sum(1); return p+n*np.clip(gap-h,0,.012)[:,None]
     half=[[(0,1.430,.096),(0,1.444,.106),(0,1.447,.114),(0,1.440,.124),(0,1.430,.130),(0,1.418,.126),(0,1.420,.112)],
         [(.030,1.450,.084),(.034,1.470,.096),(.040,1.476,.103),(.054,1.466,.112),(.062,1.448,.118),(.058,1.432,.116),(.044,1.432,.102)],
         [(.058,1.474,.064),(.066,1.498,.074),(.078,1.511,.080),(.097,1.506,.086),(.112,1.486,.090),(.108,1.464,.090),(.085,1.456,.080)],
@@ -253,7 +253,7 @@ DYE=(["hoodie","hood","hood back"],["trousers","turn-ups"])
 REGION={"shirt": "trunk", "turn-ups": "foot", "shoes": "foot"}
 HANGS={"Phys_Hood": (["hood back"],0,(0,1.545,-.130),(0,1.47,-.175),(0,1.385,-.165))}
 CARRIED={"head": ({"phones": 1300, "pads": 400},{}), "chest": ({"hood": 1150, "hood back": 700, "cords": 260, "rings": 120},HANGS)}
-COLLIDE={"Col_Chest": ("Spine","UpperChest",.125), "Col_Neck": ("UpperChest","Head",.06)}
+COLLIDE={"Col_Chest": ("Spine","UpperChest",.08), "Col_Neck": ("UpperChest","Head",.03)}
 SHEET_POSE=(11,3.2)
 VIEWS={'body':([(a,(0,.93,0),2.0) for a in (0,35,90,180)],(500,640)),'face':([(a,(0,1.68,.01),.46) for a in (0,38,90,180)],(600,600)),'hands':([(a,(x,1.05,0),.5) for a,x in ((0,.40),(90,.40),(180,.40),(-90,.4))],(450,450)),'legs':([(a,(0,.45,0),.98) for a in (0,90,180)],(560,620))}
 if __name__=='__main__': check('mark',int(sys.argv[1]) if len(sys.argv)>1 else 48)

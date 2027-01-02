@@ -1,6 +1,6 @@
 # Heroes built in Blender
 
-Chad is made here, and Engelbert approved him on 2027-01-02. The others follow one by one. A hero with `assets/models/<name>_fit.tres` is made here; the rest still come from `tools/sculpt/`.
+Chad is made here, and Engelbert approved him on 2027-01-02. Mark (`mark.py`) is made here too and waits for his review. The others follow one by one. A hero with `assets/models/<name>_fit.tres` is made here; the rest still come from `tools/sculpt/`.
 
 Nothing here needs a graphics card: Blender runs as a Python module and draws with Cycles on the processor.
 
@@ -79,3 +79,7 @@ All six together: 353c97aa. All heads: close-ups/2e4d4366. Base bodies: da2bbb85
 - Warm light in the game turns blue cloth grey, so paint it bluer than the sheet.
 - `portraits.tscn -- dot` redraws one badge. Without a name it redraws all six.
 - Arms that are too short cannot reach the front of every gun. After moving shoulders or arms run `tools/test.sh test_weapons` and `tools/test.sh test_figures`.
+- Loose sweaters come out best as one distance field for trunk and sleeves (`hoodie_field` in `mark.py`), with the neck hole cut out of it.
+- Cloth laid on other cloth with a nearest point search must leave out the walls of holes, or it gets a rough skin.
+- Locks that stand upright on the crown look like horns. Raise the scalp under them and let them lie over each other.
+- Forearms sink into a thick sweater when the gun sits close. Move the gun's place forward in `put_joints`, then run `test_figures`.
