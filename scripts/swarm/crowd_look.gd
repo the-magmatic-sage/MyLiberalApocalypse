@@ -44,7 +44,6 @@ static func citizen_mesh() -> Mesh:
 	material.set_shader_parameter("trousers", PackedColorArray(CITIZEN_TROUSERS))
 	material.set_shader_parameter("sign_share", 0.0)
 	material.set_shader_parameter("eye_glow", Color.BLACK)
-	material.set_shader_parameter("wreck", 0.0)
 	figure.surface_set_material(0, material)
 	return figure
 

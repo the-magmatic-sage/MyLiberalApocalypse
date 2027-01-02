@@ -8,7 +8,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | --- | --- | --- | --- |
 | 2027-01-01 | Claude Opus 5.6 | Code, placeholder shapes, tests, build scripts, documents | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Sculpting the six heroes and the nail gun in Python code (`tools/sculpt/`), their skeletons, faces and full-body IK movement, and the skin, eye and cloth code | Yes |
-| 2027-01-01 | Claude Opus 5.6 | Movement code: footsteps, body weight, hit reactions, ragdolls, blood, torn limbs, and the heroes' and zombies' moves (`scripts/motion/`, `scripts/figure/`, `scripts/swarm/`) | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Movement code: footsteps, body weight, hit reactions, ragdolls, blood and torn limbs (`scripts/motion/`, `scripts/swarm/`) | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes the sound effects from maths, except the recorded ones listed below. No sound-generating AI model | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Design, drawing code and text of every menu and the fight display | Yes |

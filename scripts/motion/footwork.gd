@@ -46,9 +46,6 @@ class Foot:
 var feet: Array[Foot] = [Foot.new(), Foot.new()]
 ## Where the legs are in their cycle, from 0 to 1. The left foot lands at 0, the right at half.
 var turn := 0.0
-## How this body walks: length of a step and height of the foot, against the usual.
-var step_length := 1.0
-var step_lift := 1.0
 var space: PhysicsDirectSpaceState3D
 var skip: Array[RID] = []
 var _started := false
@@ -73,7 +70,7 @@ func step(delta: float, place: Transform3D, yaw: float, velocity: Vector2, airbo
 		var behind := 0.5 if (feet[0].at - feet[1].at).dot(Vector3(velocity.x, 0, velocity.y)) <= 0.0 else 0.0
 		turn = contact(speed) * 0.5 + behind
 	if walking and not airborne:
-		turn = fposmod(turn + speed * delta / (stride(speed) * step_length), 1.0)
+		turn = fposmod(turn + speed * delta / stride(speed), 1.0)
 	var size := place.basis.get_scale().x
 	var along := Vector3(velocity.x, 0, velocity.y) / maxf(speed, 0.001)
 	for i in 2:
@@ -104,7 +101,7 @@ func step(delta: float, place: Transform3D, yaw: float, velocity: Vector2, airbo
 
 
 func _walk(foot: Foot, around: float, home: Vector3, yaw: float, along: Vector3, speed: float, changed: bool) -> void:
-	var length := stride(speed) * step_length
+	var length := stride(speed)
 	var down := contact(speed)
 	# Only steps in the direction he faces roll from heel to toe.
 	var rolls := maxf(0.0, along.dot(Basis(Vector3.UP, yaw).z)) * clampf(speed / 3.0, 0.4, 1.0)
@@ -122,7 +119,7 @@ func _walk(foot: Foot, around: float, home: Vector3, yaw: float, along: Vector3,
 		foot.lift(air, home)
 	foot.share = clampf((air - foot.start) / maxf(1.0 - foot.start, 0.01), 0.0, 1.0)
 	# Stride warping: reach ahead of the hip by half of what this speed covers with the foot down.
-	_swing(foot, home, along * length * down * 0.5, LIFT * step_lift * clampf(speed / 3.0, 0.35, 1.3))
+	_swing(foot, home, along * length * down * 0.5, LIFT * clampf(speed / 3.0, 0.35, 1.3))
 	foot.pitch = lerpf(HEEL, -0.3, smoothstep(0.0, 0.8, foot.share)) * rolls
 	foot.yaw = lerp_angle(foot.yaw, yaw, foot.share)
 

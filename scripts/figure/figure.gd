@@ -68,11 +68,6 @@ func dodge() -> void:
 	weight.jump()
 
 
-## A whole-body move by name, see Act. Looks only.
-func act(_move: String) -> void:
-	pass
-
-
 func flinch(push: Vector2) -> void:
 	weight.shove(push)
 

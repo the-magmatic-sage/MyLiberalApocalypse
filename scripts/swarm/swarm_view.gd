@@ -71,7 +71,7 @@ func show_rows(count: int, at: PackedVector2Array, facing: PackedVector2Array, f
 		_buffer[o + 15] = motion.warp[i]
 		# The four arm bits of Wounds share a number with the flash.
 		_buffer[o + 16] = flash[i] + (motion.lost[i] >> 2)
-		_buffer[o + 17] = phase[i] + motion.drag[i]
+		_buffer[o + 17] = phase[i]
 		_buffer[o + 18] = clip[i] + 4 * motion.from[i]
 		_buffer[o + 19] = seeds[i]
 	var shown := _add_fallen(count) if _fallen else count
