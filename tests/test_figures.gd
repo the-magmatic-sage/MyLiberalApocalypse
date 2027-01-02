@@ -219,3 +219,27 @@ func test_tools_on_the_belt_swing_and_hang_down_again(t: Node) -> void:
 		await t.get_tree().process_frame
 	t.check(swing[0] < 0.35, "the hammer should hang down again, got %.2f" % swing[0])
 	body.queue_free()
+
+
+func test_marks_hood_and_cords_swing_and_take_the_locker_colour(t: Node) -> void:
+	var body := HeroBody.new()
+	body.model = "res://assets/models/mark.glb"
+	t.add_child(body)
+	var springs: Swinging = body.find_children("*", "Swinging", true, false)[0]
+	t.check(springs.setting_count == 3, "the hood and two cords should swing, got %d" % springs.setting_count)
+	var hood := springs.get_skeleton()
+	var bone := hood.find_bone("Phys_Hood_02")
+	var swing := [0.0]
+	springs.modification_processed.connect(func() -> void:
+		swing[0] = hood.get_bone_pose_rotation(bone).angle_to(hood.get_bone_rest(bone).basis.get_rotation_quaternion()))
+	var most := 0.0
+	for i in 90:
+		body.velocity = Vector2(0, 5.5 if i % 40 < 20 else -5.5)
+		body.position.z += body.velocity.y / 60.0
+		await t.get_tree().process_frame
+		most = maxf(most, swing[0])
+	t.check(most > 0.01 and most < 0.9, "the hood should swing a little, got %.2f" % most)
+	var cloth: MeshInstance3D = body.find_children("OwnChest", "", true, false)[0]
+	body.look.dye({"main": "d8342c"})
+	t.check(cloth.material_override != null, "the hood should take the colour of the hoodie")
+	body.queue_free()

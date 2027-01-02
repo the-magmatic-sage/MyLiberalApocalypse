@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfl7lfqchdh0w"
-path="res://.godot/imported/mark_head_2.png-6fa3da1738a4275e9407de5fe7350560.ctex"
+uid="uid://b5cm5g4mur1mu"
+path="res://.godot/imported/mark_chest_1.png-07c6115b8303202cef6a61691ba2dffd.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "5a8091a70b3d4051f658a3f92523e6dd"
+"md5": "2773fef33616a7746b5c5f6f6abb4ca2"
 }
 
 [deps]
 
-source_file="res://assets/models/mark_head_2.png"
-dest_files=["res://.godot/imported/mark_head_2.png-6fa3da1738a4275e9407de5fe7350560.ctex"]
+source_file="res://assets/models/mark_chest_1.png"
+dest_files=["res://.godot/imported/mark_chest_1.png-07c6115b8303202cef6a61691ba2dffd.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=256
-detect_3d/compress_to=0
+detect_3d/compress_to=1

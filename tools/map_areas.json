@@ -155,6 +155,7 @@
     "scripts/figure/swinging.gd",
     "tools/characters/README.md",
     "tools/characters/chad.py",
+    "tools/characters/mark.py",
     "tools/sculpt/heroes.py",
     "tools/sculpt/anatomy.py",
     "tools/sculpt/make_hero.py",
