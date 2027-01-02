@@ -4,17 +4,20 @@ extends Node
 
 const LOW_HEALTH := 0.3
 const STREAK_TIME := 0.7
+## What each kind of skill sounds like.
+const SKILLS := {"blast": "skill_blast", "freeze": "skill_freeze", "buff": "skill_buff", "summon": "skill_summon",
+	"rush": "skill_kick", "shot": "shot_sniper", "throw": "swing_miss", "pull": "skill_freeze", "burn": "swing_miss"}
 
 var _game: Main
 var _player: Player
 var _causes: CauseDirector
 var _mission: Mission
-var _skill: Skill
+var _skills: Array[Skill] = []
 var _state := Main.State.TITLE
 var _objective := 0
 var _weapon := 0
 var _jammed := false
-var _skill_waiting := false
+var _skills_waiting := 0
 var _groan_in := 1.0
 var _help_in := 2.0
 var _beat_in := 0.0
@@ -65,11 +68,11 @@ func _watch_run() -> void:
 	if _mission != _game.mission:
 		_mission = _game.mission
 		_objective = _mission.index  # A checkpoint starts further in
-	if _skill != _player.skill:
-		_skill = _player.skill
+	if _skills != _player.skills:
+		_skills = _player.skills.duplicate()
 		_weapon = _player.weapon_index
 		_jammed = false
-		_skill_waiting = false
+		_skills_waiting = 0
 		_streak = 0
 
 
@@ -106,10 +109,10 @@ func _watch_hero() -> void:
 	elif jammed != _jammed:
 		Sfx.play("weapon_jam" if jammed else "weapon_ready")
 	_jammed = jammed
-	var waiting := _skill.wait > 0.0
-	if _skill_waiting and not waiting:
+	var waiting := _skills.filter(func(one: Skill) -> bool: return one.wait > 0.0).size()
+	if waiting < _skills_waiting:
 		Sfx.play("skill_ready")
-	_skill_waiting = waiting
+	_skills_waiting = waiting
 
 
 func _tick_hero(delta: float) -> void:
@@ -154,8 +157,8 @@ func _on_cells(_amount: int) -> void:
 	Sfx.play("cell_pickup", Vector2.INF, Sfx.streak_pitch(_streak))
 
 
-func _on_skill(_radius: float) -> void:
-	var kind: String = _skill.row["kind"]
-	if kind == "blast" and int(_skill.row["pulses"]) > 1:
-		kind = "kick"
-	Sfx.play("skill_" + kind)
+func _on_skill(skill: Skill, at: Vector2, _radius: float) -> void:
+	var sound: String = SKILLS[skill.row["kind"]]
+	if sound == "skill_blast" and int(skill.row["pulses"]) > 1:
+		sound = "skill_kick"
+	Sfx.play(sound, at)

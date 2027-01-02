@@ -49,3 +49,7 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert approved merging all open work. Claude joined pull requests 10 to 21 into one game: route, sounds, music, menus, guns and crates, movement and gore, the mall, Mission 1, ground and light, props, vehicles, houses, size savings and Chad's new look. The parts were made to work together and the menus moved to the front road, where nothing hides the hero.
 - The camera now stops short of the map edge, so the bare land outside the walls no longer fills half the screen at the armadillo and the cactus.
 - Engelbert asked that the best upgrades arrive like a slot machine, with the chest of Vampire Survivors as the reference. Built with Claude: when a level-up holds a GOATED card, three reels spin and the best one stops last. Look, pictures, name (The Invisible Hand) and sounds are our own, and the odds did not change. It can be skipped.
+
+## 2027-01-02
+
+- Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.

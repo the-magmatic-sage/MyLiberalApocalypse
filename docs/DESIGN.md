@@ -63,9 +63,11 @@ Death restarts from the last checkpoint (mission start, objective done, or boss 
 | Shoot | Left click | Right trigger |
 | Heavy swing | Right click | Right bumper |
 | Dodge | Space | A |
-| Hero skill | R | Left trigger |
-| Call-in | Hold Q, enter the code on WASD (Chad stands still) | Hold left bumper + D-pad |
-| Interact | E | X |
+| Hero skills | Q, E, R | Left bumper, B, left trigger |
+| Weapons | 1 to 4, or the mouse wheel | D-pad, or Y for the next one |
+| Reload | C | X |
+| Pick up | F | X |
+| Call-in | Not decided: Q is a skill now. See `FLAGS.md` | Not decided |
 
 Do not bind Ctrl: Ctrl+W closes the browser tab.
 
@@ -78,16 +80,27 @@ Do not bind Ctrl: Ctrl+W closes the browser tab.
 
 Choose one before the run. Numbers live in `data/characters.json`. The numbers above are Chad's.
 
-| Hero | Build | Always on | Skill (R) | Cooldown | Trade-off |
-| --- | --- | --- | --- | --- | --- |
-| Chad, 32, construction worker | Strength | Heavy swing does 40% more | **Brute Strength:** ground punch, 90 damage within 5 m, huge knockback | 12 s | None |
-| Dot, 24, ex-private, courier and student | Dexterity | Marksman: 15% crit chance, half the spread, +25% range. +10% move speed | **Rush Order:** 5 s of +20% speed, +30% fire rate, +20% crit chance | 16 s | -20% health |
-| Mark, 28, night-shift robotics engineer | Intelligence | A robot he built that shoots by itself, +25% pickup radius | **Lights Out:** zombies within 8 m stop for 3 s | 16 s | -10% health |
-| Roxy, 27, karate champion | Strength and dexterity | Dodge is a flying kick, 25 damage. 15% shorter dodge wait | **Roundhouse:** four spins of 30 damage within 3 m | 10 s | None |
-| Aleika, 30, sous chef | Strength and intelligence | Every 20th kill heals 8, +10% health | **Order Up:** heals 30, then 8 s of +30% damage and -20% damage taken | 18 s | -5% move speed |
-| Red, 34, ex-captain and intern | Dexterity and intelligence | Marksman: 8% crit chance, 30% less spread, +10% range. Starts with a free Gain | **Fall In:** two temps fight beside him for 10 s. Leadership: +20% fire rate and +15% damage for him and the temps meanwhile | 20 s | None |
+| Hero | Build | Always on | Trade-off |
+| --- | --- | --- | --- |
+| Chad, 32, construction worker | Strength | Heavy swing does 40% more | None |
+| Dot, 24, ex-private, courier and student | Dexterity | Marksman: 15% crit chance, half the spread, +25% range. +10% move speed | -20% health |
+| Mark, 28, night-shift robotics engineer | Intelligence | A robot he built that shoots by itself, +25% pickup radius | -10% health |
+| Roxy, 27, karate champion | Strength and dexterity | Dodge is a flying kick, 25 damage. 15% shorter dodge wait | None |
+| Aleika, 30, sous chef | Strength and intelligence | Every 20th kill heals 8, +10% health | -5% move speed |
+| Red, 34, ex-captain and intern | Dexterity and intelligence | Marksman: 8% crit chance, 30% less spread, +10% range. Starts with a free Gain | None |
 
-**No hero is locked to a weapon.** As in Path of Exile 2, anyone can use anything they find, and the skill is what sets a hero apart. A skill uses the same caps as Gains, so a boost never goes past them.
+Three skills each, with the cooldown in brackets:
+
+| Hero | Q | E | R |
+| --- | --- | --- | --- |
+| Chad | **Coming Through** (8 s): charges 6 m, 45 damage and a big shove on the way | **Hard Hat** (16 s): heals 15, then 5 s of -40% damage taken | **Brute Strength** (12 s): ground punch, 90 damage within 5 m, huge knockback |
+| Dot | **Signature Required** (9 s): one shot of 140 damage through everyone in a 26 m line | **Fragile** (10 s): throws a package, 70 damage within 3 m | **Rush Order** (16 s): 5 s of +20% speed, +30% fire rate, +20% crit chance |
+| Mark | **Magnet Test** (11 s): drags zombies within 8 m in and leaves them dizzy for 1.5 s | **Overclock** (16 s): 6 s of +35% fire rate, robot included, and +40% heat capacity | **Lights Out** (16 s): zombies within 8 m stop for 3 s |
+| Roxy | **Flying Kick** (7 s): leaps 7 m, 35 damage on the way | **Kiai** (13 s): zombies within 5 m stop for 2 s | **Roundhouse** (10 s): four spins of 30 damage within 3 m |
+| Aleika | **Flambé** (10 s): six licks of fire in front, 18 damage each, 5 m | **Hot Oil** (14 s): a 3 m patch that burns for 5 s, 14 damage twice a second | **Order Up** (18 s): heals 30, then 8 s of +30% damage and -20% damage taken |
+| Red | **Covering Fire** (9 s): a fan of seven shots, 30 damage each, through two zombies | **Coffee Run** (18 s): heals 20, reloads every gun, 4 s of +20% speed | **Fall In** (20 s): two temps fight beside him for 10 s, with +20% fire rate and +15% damage for all |
+
+**No hero is locked to a weapon.** As in Path of Exile 2, anyone can use anything they find, up to four weapons at once, and the skills are what set a hero apart. A skill uses the same caps as Gains, so a boost never goes past them.
 
 Each hero is offered the Gains that suit them twice as often. A hero's own bonuses count toward the caps. Six heroes is the limit; models share one skeleton.
 
@@ -272,6 +285,7 @@ Each drops one Goated or Cursed item. Neither is needed to finish the game, so b
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2027-01-02 | New controls: F picks up, 1 to 4 choose between up to four weapons, and Q, E and R are skills. Every hero has three skills instead of one | Engelbert asked for these keys and for more skills; the twelve new skills, their numbers, C for reload, the mouse wheel and the controller buttons are proposed by Claude |
 | 2027-01-01 | Mission 1 is in Texas. The mascots are an armadillo, a cactus and a longhorn, with timed shields so a strong build cannot rush them. Health comes back slowly after 4 s without a hit, and a finished objective heals 50 | Engelbert chose Texas; the mascots, shields and healing are proposed by Claude |
 | 2027-01-01 | Citizens to rescue: they flee the horde, turn if bitten, and drop Brain Cells when saved. Shots cannot hurt them | Engelbert approved the idea; the way to save them and the numbers are proposed by Claude |
 | 2027-01-01 | Causes were "invented nonsense, never a real cause". They may now closely parody real slogans and movements: "close to life but still satire" | Engelbert |

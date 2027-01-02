@@ -414,9 +414,10 @@ func _on_picked(offer: Levels.Offer) -> void:
 		_enter(State.PLAY)
 
 
-func _on_skill_shown(radius: float) -> void:
-	_shake = 0.3
-	_fx.ring(player.flat(), radius, Color(player.character["colour"] as String))
+func _on_skill_shown(skill: Skill, at: Vector2, radius: float) -> void:
+	_shake = maxf(_shake, 0.06 if skill.row["kind"] == "burn" else 0.3)
+	if radius > 0.0:
+		_fx.ring(at, radius, Color(player.character["colour"] as String))
 
 
 func _on_swung(hits: int) -> void:
