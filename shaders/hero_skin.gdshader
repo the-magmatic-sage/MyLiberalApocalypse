@@ -12,6 +12,7 @@ uniform float melanin : hint_range(0.0, 1.0) = 0.2;
 uniform float blood : hint_range(0.0, 2.0) = 0.6;
 uniform float veins : hint_range(0.0, 2.0) = 1.0;
 uniform float scatter : hint_range(0.0, 2.0) = 1.0;
+uniform vec3 rim_light : source_color = vec3(1.0, 0.90, 0.78);
 uniform float transmission : hint_range(0.0, 2.0) = 1.0;
 
 // The mouth is drawn here instead of sculpted, so it can move. UV2 is the place on the face, with the mouth in the middle.
@@ -54,7 +55,7 @@ void fragment() {
 	float skin = smoothstep(0.1, 0.35, surface.b);
 	float vein = clamp((surface.b - 0.4) / 0.6, 0.0, 1.0) * veins * skin;
 	float thin = smoothstep(0.38, 0.9, surface.r) * skin;
-	vec3 flesh = colour / PAINTED * skin_colour(melanin, blood + thin * 0.5);
+	vec3 flesh = colour / PAINTED * skin_colour(melanin, blood + thin * 0.2);
 	flesh *= mix(vec3(1.0), vec3(0.62, 0.86, 0.98), min(vein * (1.0 - 0.7 * melanin), 1.0));
 	ALBEDO = mix(colour, flesh, skin);
 	float wet = 0.0;
@@ -65,6 +66,10 @@ void fragment() {
 	}
 	smooth_normal = NORMAL;
 	skin_and_thin = vec2(skin, thin * (1.0 - 0.6 * melanin));
+	// Light from behind and above draws the outline, so the hero stands out from any ground.
+	float up = 0.5 + 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6) * up;
+	EMISSION = (ALBEDO * 0.9 + 0.06) * rim_light * rim;
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	ROUGHNESS = mix(clamp(surface.g, mix(0.2, 0.5, skin), 1.0), 0.38, wet);
 	SPECULAR = mix(0.35, 0.5, skin);

@@ -222,8 +222,13 @@ void fragment() {
 	}
 	// Darker in the shade of a house or a tree.
 	float shade = read_ground((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz).r;
+	// A dark edge all round and a warm one on top, so that each body stands out from the crowd behind it.
+	float facing = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+	float solid = board > 0.5 ? 0.0 : 1.0 - glow;
+	float rim = pow(1.0 - facing, 3.0) * smoothstep(0.1, 0.8, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y) * solid;
+	paint *= mix(1.0, smoothstep(0.02, 0.42, facing) * 0.62 + 0.38, solid * (1.0 - rim));
 	ALBEDO = mix(paint * (1.0 - 0.45 * shade), vec3(1.0), flash);
 	// Subsurface scattering, the cheap way: low sun comes through thin limbs, redder than it went in.
 	BACKLIGHT = paint * vec3(0.5, 0.2, 0.14) * (1.0 - shade);
-	EMISSION = vec3(flash * 0.6) + (board > 0.5 ? paint * 0.25 : vec3(0.0)) + eye_glow * glow * 1.5;
+	EMISSION = vec3(flash * 0.6) + (board > 0.5 ? paint * 0.25 : vec3(0.0)) + eye_glow * glow * 1.5 + paint * vec3(1.0, 0.85, 0.65) * rim * 0.8 * (1.0 - shade);
 }

@@ -4,6 +4,7 @@ extends RefCounted
 
 const SKIN := preload("res://shaders/hero_skin.gdshader")
 const EYE := preload("res://shaders/hero_eye.gdshader")
+const OUTLINE := preload("res://shaders/hero_outline.gdshader")
 ## Eyes are not drawn further away than this. The painted ones in the sculpt take over.
 const EYES_TO := 9.0
 ## Middle and half size of the left eye, from the Head bone. The right one is its mirror.
@@ -25,6 +26,7 @@ const LOOKS := {
 
 var skin := ShaderMaterial.new()
 var eye := ShaderMaterial.new()
+var outline := ShaderMaterial.new()
 
 
 ## `path` is where the hero's files are, without the ending: res://assets/models/chad
@@ -32,6 +34,7 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 	var look: Dictionary = LOOKS.get(path.get_file(), LOOKS["chad"])
 	skin.shader = SKIN
 	eye.shader = EYE
+	outline.shader = OUTLINE
 	skin.set_shader_parameter("surface_map", load(path + "_surface.png"))
 	skin.set_shader_parameter("lips", look["lips"])
 	skin.set_shader_parameter("mouth_width", look["width"])
@@ -50,6 +53,7 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 		skin.set_shader_parameter("colour_map", old.albedo_texture)
 		skin.set_shader_parameter("normal_map", old.normal_texture)
 		body.material_override = skin
+		body.material_overlay = outline
 	var eyes := MeshInstance3D.new()
 	eyes.mesh = _eyes(look.get("eye", Vector2.ONE), deg_to_rad(look.get("tilt", 0.0)))
 	eyes.material_override = eye
@@ -64,6 +68,7 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 			mesh.owner = null
 			mesh.reparent(_hold(skeleton, part[2]), false)
 			mesh.name = part[1]
+			mesh.material_overlay = outline
 			model.free()
 
 
