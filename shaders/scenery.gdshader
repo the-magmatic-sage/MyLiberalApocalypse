@@ -69,9 +69,8 @@ void fragment() {
 	EMISSION = paint * LAMP * read_ground(world.xz).a * 0.5 * (1.0 - smoothstep(0.5, 3.0, world.y));
 	FOG = mist_over(world, CAMERA_POSITION_WORLD);
 	// A roof or a tree between the camera and the hero opens up around the hero, with a dotted edge.
-	// The camera always stands 17 m above the hero and 10.5 m to the south.
 	vec3 eye = CAMERA_POSITION_WORLD;
-	vec3 hero = eye - vec3(0.0, 16.0, 10.5);
+	vec3 hero = vec3(hero_at.x, 1.0, hero_at.y);
 	if (world.y > 0.3 && world.z > hero.z + 0.2 && eye.y > 12.0) {
 		vec3 ray = normalize(world - eye);
 		float off = length(cross(hero - eye, ray));
