@@ -37,6 +37,43 @@ func test_every_piece_is_complete(t: Node) -> void:
 		t.check(size > 0 and size <= MallScreen.ACROSS * 2, "the %s store should fit its shelves, got %d" % [slot, size])
 
 
+func test_every_locker_is_complete(t: Node) -> void:
+	for id: String in Db.table("lockers")["things"]:
+		var row := Wardrobe.row(id)
+		t.check(not Db.table("mall")["clothes"].has(id) and Db.table("characters").has(row["hero"]) and int(row["price"]) > 0, "%s needs an id of its own, a hero and a price" % id)
+		t.check(ResourceLoader.exists("res://assets/ui/clothes/%s.png" % id), "%s needs a picture" % id)
+		match row["slot"]:
+			"uniform": t.check(row.has("main") and row.has("second"), "%s needs two colours" % id)
+			"hair": t.check(row.has("hair"), "%s needs a colour" % id)
+			_: t.check(row["slot"] in Wardrobe.SLOTS and Dresser.mesh_of(row["model"]) != null, "%s needs its model" % id)
+	for hero: String in Db.table("characters"):
+		t.check(ResourceLoader.exists("res://assets/models/%s_dye.png" % hero) and Db.table("dye_shades").has(hero), "%s needs make_dyes.py" % hero)
+		for page: String in Db.table("lockers")["pages"]:
+			var size := Wardrobe.in_locker(hero, page).size()
+			t.check(size > 0 and size <= MallScreen.ACROSS * 2, "%s's %s page should fit its shelves, got %d" % [hero, page, size])
+
+
+func test_things_from_a_locker_fit_one_hero(t: Node) -> void:
+	Progress.reset()
+	Progress.unlock("clothes", "chad_lime")
+	t.check(Wardrobe.fits("chad", "chad_lime") and not Wardrobe.fits("dot", "chad_lime"), "the vest is Chad's alone")
+	Wardrobe.put_on("chad", "chad_lime")
+	# A save file that someone changed by hand
+	Wardrobe.worn["dot"] = {"uniform": "chad_lime"}
+	Wardrobe.save()
+	Wardrobe.load_saved()
+	t.check(Wardrobe.wears("chad", "chad_lime") and Wardrobe.outfit("dot").is_empty(), "Dot should not get it from a changed file")
+	var player := Player.new()
+	t.add_child(player)
+	await t.get_tree().process_frame
+	var look := (player.figure as HeroBody).look
+	t.check((look.skin.get_shader_parameter("dye_main") as Color).is_equal_approx(Color("c4ee1c")), "the vest should be lime")
+	player.dresser.dress({})
+	t.check((look.skin.get_shader_parameter("dye_main") as Color).a == 0.0, "and orange again without it")
+	player.queue_free()
+	_forget()
+
+
 func test_clothes_on_both_kinds_of_body(t: Node) -> void:
 	var player := Player.new()
 	t.add_child(player)
@@ -101,6 +138,13 @@ func test_shopping(t: Node) -> void:
 	t.check(game.state == Main.State.MALL and mall.visible and game._mall_set.visible, "the title should lead to the mall")
 	for i in 25:
 		await t.get_tree().process_frame
+	mall.visit(MallScreen.LOCKER)
+	t.check(mall._cards[0].id == "chad_lime" and mall._tabs[0].title == "CHAD'S LOCKER", "the locker should be Chad's")
+	mall.try_on("chad_lime")
+	t.check(mall.tried["uniform"] == "chad_lime", "work clothes should be tried on like the rest")
+	mall.next_hero(1)
+	t.check(mall._cards[0].id == "dot_fragile" and mall.tried.is_empty(), "the next hero brings another locker")
+	mall.next_hero(-1)
 	mall.visit("head")
 	mall.try_on("gold_crown")
 	t.check(mall.tried["head"] == "gold_crown" and Wardrobe.outfit("chad").is_empty(), "trying on should be free and not last")

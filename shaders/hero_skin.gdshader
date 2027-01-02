@@ -22,6 +22,15 @@ uniform float mouth_width = 0.56;
 uniform vec2 lips = vec2(0.09, 0.13);  // upper and lower
 uniform vec3 lip_tint = vec3(0.78, 0.50, 0.50);
 
+// What the mall sells for this hero. Red: main work clothes. Green: second colour. Blue: hair. Made by tools/clothes/make_dyes.py.
+uniform sampler2D dye_map : hint_default_black, filter_linear_mipmap;
+// Without alpha the painted colour stays.
+uniform vec4 dye_main : source_color = vec4(0.0);
+uniform vec4 dye_second : source_color = vec4(0.0);
+uniform vec4 dye_hair : source_color = vec4(0.0);
+// How bright each of the three is painted, so that folds and shadows stay. Paint sits at about half its full colour.
+uniform vec3 dye_shades = vec3(0.2);
+
 varying vec3 smooth_normal;
 varying vec2 skin_and_thin;
 
@@ -50,6 +59,11 @@ vec4 mouth(vec2 at, vec3 flesh) {
 
 void fragment() {
 	vec3 colour = texture(colour_map, UV).rgb;
+	vec3 dyed = texture(dye_map, UV).rgb * vec3(dye_main.a, dye_second.a, dye_hair.a);
+	vec3 folds = clamp(vec3(dot(colour, vec3(0.2126, 0.7152, 0.0722))) / dye_shades * 0.55, 0.0, 1.0);
+	colour = mix(colour, dye_main.rgb * folds.r, dyed.r);
+	colour = mix(colour, dye_second.rgb * folds.g, dyed.g);
+	colour = mix(colour, dye_hair.rgb * folds.b, dyed.b);
 	vec3 surface = texture(surface_map, UV).rgb;
 	float skin = smoothstep(0.1, 0.35, surface.b);
 	float vein = clamp((surface.b - 0.4) / 0.6, 0.0, 1.0) * veins * skin;

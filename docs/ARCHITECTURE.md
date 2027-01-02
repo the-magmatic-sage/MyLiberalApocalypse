@@ -90,6 +90,8 @@ Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The ot
 - A built-in hat or backpack that should hide is a mesh called `OwnHead` or `OwnBack` under the skeleton.
 - Remake the items with `python3 tools/clothes/make_clothes.py`. See them on any hero in `tools/rigs/fitting_room.tscn`; run it with `-- icons assets/ui/clothes` to redraw the mall's pictures.
 - A new piece: a row in `data/mall.json`, its model or pattern, and its picture. A store holds six at most.
+- Each hero also has a locker with things nobody else can wear: `data/lockers.json`, rows with a `hero`. `Wardrobe.fits()` guards it. Slots `uniform` and `hair` are colours, the rest are items from `python3 tools/clothes/make_lockers.py`.
+- Those colours go through `HeroLook.dye()`. `NAME_dye.png` marks the work clothes and hair, and `data/dye_shades.json` holds how bright they are painted. **Run `python3 tools/clothes/make_dyes.py` after every hero bake**, or the colours land in the wrong places. Then redraw the pictures with `-- icons`. `-- locker FOLDER chad dot` shows everything in a hero's locker.
 
 ## Sound effects
 

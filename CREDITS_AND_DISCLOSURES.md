@@ -14,6 +14,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Design, drawing code and text of every menu and the fight display | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Taking the guns below apart in code (`tools/guns/`), the attachments, reload animation, effects, cutting and layering the recorded gun sounds (`tools/sound/recorded.py`), the supply crates, names, jokes and numbers | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Clothes in the mall: models (`tools/clothes/`), patterns, auras, the mall hall, pictures, coin sounds from maths, names, jokes and prices | Yes |
+| 2027-01-02 | Claude Opus 5.6 | Each hero's locker: 18 items (`tools/clothes/make_lockers.py`), outfit and hair colours, pictures, names, jokes and prices | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Ground pictures drawn with maths in Python (`tools/textures/`), and the ground, water, mist and shadow shaders | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Rebuilding 32 props, 24 vehicles, 9 garden things and 13 plants after the packs below: shapes, paint and lettering written in Python (`tools/props/`) and GDScript (`scripts/level/plants.gd`) | Yes |
 | 2027-01-02 | Claude Opus 5.6 | Size and speed work: stochastic ground tiling, smaller crowd and prop files, automatic resolution, size report. The tiling follows published methods by Heitz and Neyret (2018) and Mikkelsen (2022); the code is our own | Yes |

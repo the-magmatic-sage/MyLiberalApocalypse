@@ -426,7 +426,8 @@ def build(item):
             corner = tris.reshape(-1, 3)
             normal = slope(lambda q: item.part(g, q), corner)
             colour = g["paint"](corner) if smooth else np.repeat(g["paint"](tris.mean(1)), 3, 0)
-            index = np.arange(len(corner))
+            _, first, index = np.unique(np.round(np.c_[corner, colour] * 5000), axis=0, return_index=True, return_inverse=True)
+            corner, normal, colour = corner[first], normal[first], colour[first]
         else:
             used, index = np.unique(faces, return_inverse=True)
             corner, normal = v[used], slope(lambda q: item.part(g, q), v[used])

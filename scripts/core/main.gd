@@ -359,7 +359,8 @@ func _open_mall() -> void:
 		_mall_set = MallSet.new()
 		add_child(_mall_set)
 	_mall_set.visible = true
-	_menus.mall.tell(self, _mall_set)
+	# From hero select it is about this hero.
+	_menus.mall.tell(self, _mall_set, MallScreen.LOCKER if _mall_from == State.ROSTER else "")
 
 
 func _open_showcase(new_state: State) -> void:

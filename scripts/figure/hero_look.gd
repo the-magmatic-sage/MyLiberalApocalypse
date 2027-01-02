@@ -4,6 +4,7 @@ extends RefCounted
 
 const SKIN := preload("res://shaders/hero_skin.gdshader")
 const EYE := preload("res://shaders/hero_eye.gdshader")
+const DYED := preload("res://shaders/dyed.gdshader")
 ## Eyes are not drawn further away than this. The painted ones in the sculpt take over.
 const EYES_TO := 9.0
 ## Middle and half size of the left eye, from the Head bone. The right one is its mirror.
@@ -11,6 +12,8 @@ const EYE_AT := Vector3(0.0370, 0.0686, 0.1369)
 const EYE_SIZE := Vector3(0.0174, 0.0109, 0.0136)
 ## Parts that bought clothes can replace: file ending, node name, bone.
 const OWN: Array[Array] = [["head", "OwnHead", "Head"], ["back", "OwnBack", "UpperChest"], ["waist", "OwnWaist", "Hips"]]
+## Heroes whose own hat belongs to the work clothes, and is dyed with them.
+const HAT_DYED: Array[String] = ["dot", "aleika"]
 
 ## melanin and blood set the skin. lips: how thick the upper and lower one are. lid: how far the eyelid hangs at rest.
 const LOOKS := {
@@ -24,6 +27,8 @@ const LOOKS := {
 
 var skin := ShaderMaterial.new()
 var eye := ShaderMaterial.new()
+var _hat: MeshInstance3D
+var _shades: Array
 
 
 ## `path` is where the hero's files are, without the ending: res://assets/models/chad
@@ -32,6 +37,9 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 	skin.shader = SKIN
 	eye.shader = EYE
 	skin.set_shader_parameter("surface_map", load(path + "_surface.png"))
+	skin.set_shader_parameter("dye_map", load(path + "_dye.png"))
+	_shades = Db.table("dye_shades")[path.get_file()]
+	skin.set_shader_parameter("dye_shades", Vector3(_shades[0], _shades[1], _shades[2]))
 	skin.set_shader_parameter("lips", look["lips"])
 	skin.set_shader_parameter("mouth_width", look["width"])
 	eye.set_shader_parameter("iris", Color(look["iris"] as String))
@@ -63,6 +71,8 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 			mesh.owner = null
 			mesh.reparent(_hold(skeleton, part[2]), false)
 			mesh.name = part[1]
+			if part[0] == "head" and path.get_file() in HAT_DYED:
+				_hat = mesh
 			model.free()
 
 
@@ -71,6 +81,24 @@ func tint(melanin: float, blood: float) -> void:
 	for paint: ShaderMaterial in [skin, eye]:
 		paint.set_shader_parameter("melanin", melanin)
 		paint.set_shader_parameter("blood", blood)
+
+
+## Colours for the work clothes ("main" and "second") and the "hair". What is left out stays as painted.
+func dye(colours: Dictionary) -> void:
+	for part: String in ["main", "second", "hair"]:
+		skin.set_shader_parameter("dye_" + part, Color(colours[part] as String) if colours.has(part) else Color(0, 0, 0, 0))
+	if _hat == null:
+		return
+	_hat.material_override = null
+	if colours.has("main"):
+		var old := _hat.mesh.surface_get_material(0) as BaseMaterial3D
+		var paint := ShaderMaterial.new()
+		paint.shader = DYED
+		paint.set_shader_parameter("colour_map", old.albedo_texture)
+		paint.set_shader_parameter("normal_map", old.normal_texture)
+		paint.set_shader_parameter("dye", Color(colours["main"] as String))
+		paint.set_shader_parameter("shade", _shades[0])
+		_hat.material_override = paint
 
 
 func _hold(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:

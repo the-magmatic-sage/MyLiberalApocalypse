@@ -8,11 +8,11 @@ const ROWS := 4
 ## hips, seat and thigh: how thick the body is under it.
 const CUTS := {
 	"chad": {"panels": [Vector3(20, 52, 3), Vector3(308, 340, 3), Vector3(128, 232, 6)], "top": 1.10, "length": 0.25, "waist": Vector2(0.200, 0.160),
-		"hips": 0.150, "seat": 0.130, "thigh": 0.115, "colour": "ff7410", "band": "f2f7b8", "band_at": Vector2(0.52, 0.76)},
+		"hips": 0.150, "seat": 0.130, "thigh": 0.115, "colour": "ff7410", "dye": "main", "reflects": true, "band": "f2f7b8", "band_at": Vector2(0.52, 0.76)},
 	"aleika": {"panels": [Vector3(-58, 58, 7)], "top": 1.005, "length": 0.44, "waist": Vector2(0.186, 0.140),
-		"hips": 0.152, "seat": 0.096, "thigh": 0.114, "colour": "3f86dd", "band": "2f6cba", "band_at": Vector2(0.0, 0.05)},
+		"hips": 0.152, "seat": 0.096, "thigh": 0.114, "colour": "3f86dd", "dye": "second", "band": "2f6cba", "band_at": Vector2(0.0, 0.05)},
 	"roxy": {"panels": [Vector3(3, 88, 5), Vector3(272, 357, 5), Vector3(104, 256, 7)], "top": 1.045, "length": 0.23, "waist": Vector2(0.172, 0.126),
-		"hips": 0.146, "seat": 0.120, "thigh": 0.110, "colour": "f1efe6", "band": "dcd8cc", "band_at": Vector2(0.90, 0.95)},
+		"hips": 0.146, "seat": 0.120, "thigh": 0.110, "colour": "f1efe6", "dye": "main", "band": "dcd8cc", "band_at": Vector2(0.90, 0.95)},
 }
 const FLARE := 0.045
 const STEP := 1.0 / 60.0
@@ -62,10 +62,9 @@ func _init(on: Skeleton3D, hero := "chad") -> void:
 	mesh = _sheet
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/hero_cloth.gdshader")
-	paint.set_shader_parameter("colour", Color(_cut["colour"] as String))
-	paint.set_shader_parameter("band", Color(_cut["band"] as String))
 	paint.set_shader_parameter("band_at", _cut["band_at"])
 	material_override = paint
+	dye({})
 	for panel: Vector3 in _cut["panels"]:
 		_add_panel(deg_to_rad(panel.x), deg_to_rad(panel.y), int(panel.z))
 	_now.resize(_rest.size())
@@ -78,6 +77,15 @@ func _init(on: Skeleton3D, hero := "chad") -> void:
 
 func _ready() -> void:
 	rig.skeleton_updated.connect(_follow)
+
+
+## The same colours as HeroLook.dye(). Reflective bands stay, sewn edges follow the cloth.
+func dye(colours: Dictionary) -> void:
+	var colour := Color(colours.get(_cut["dye"], _cut["colour"]) as String)
+	var sewn: bool = colours.has(_cut["dye"]) and not _cut.get("reflects", false)
+	var paint := material_override as ShaderMaterial
+	paint.set_shader_parameter("colour", colour)
+	paint.set_shader_parameter("band", colour.darkened(0.2) if sewn else Color(_cut["band"] as String))
 
 
 ## Deepest that any point is inside the body, in metres. For tests.
