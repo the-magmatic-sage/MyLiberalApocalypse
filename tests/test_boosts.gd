@@ -107,10 +107,12 @@ func test_level_up_stops_the_fight_until_a_pick(t: Node) -> void:
 	t.check(game.levels.waiting == 2, "a click meant for the fight should not pick")
 	await _frames(t, 40)
 	t.check(game.mission.elapsed == elapsed, "the mission should wait")
+	await _past_jackpot(t, game)
 	game._choice._ask_reroll()
 	t.check(game.levels.rerolls == 1, "a reroll should be spent")
 	for left: int in [1, 0]:
 		await _frames(t, 40)
+		await _past_jackpot(t, game)
 		game._choice.pick(1)
 		t.check(game.levels.waiting == left, "two levels should mean two picks")
 	t.check(game.state == Main.State.PLAY and not game._choice.visible, "the fight should go on")
@@ -122,6 +124,14 @@ func test_level_up_stops_the_fight_until_a_pick(t: Node) -> void:
 	t.check(game.levels.owned.is_empty() and game.player.max_health() == 100.0, "a new run should start without Gains")
 	game.queue_free()
 	await _frames(t, 2)
+
+
+## A lucky card brings the slot machine first.
+func _past_jackpot(t: Node, game: Main) -> void:
+	if game._jackpot.visible:
+		game._jackpot.skip()
+		game._jackpot.skip()
+		await _frames(t, 40)
 
 
 func _frames(t: Node, amount: int) -> void:

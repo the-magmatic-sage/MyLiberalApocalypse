@@ -71,6 +71,10 @@ func test_aleika_eats_and_red_comes_prepared(t: Node) -> void:
 	game.start("red")
 	await _frames(t, 40)
 	t.check(game.state == Main.State.CHOICE and game.levels.rerolls == 2, "Red should open with a choice")
+	if game._jackpot.visible:
+		game._jackpot.skip()
+		game._jackpot.skip()
+		await _frames(t, 40)
 	game._choice.pick(0)
 	t.check(game.state == Main.State.PLAY and game.levels.level == 1, "the free Gain should not cost a level")
 	await _close(t, game)
