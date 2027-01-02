@@ -89,6 +89,14 @@ func reload() -> bool:
 	return true
 
 
+## Full and cool at once, without the reload.
+func refill() -> void:
+	cancel_reload()
+	rounds = magazine()
+	heat = 0.0
+	locked_for = 0.0
+
+
 func cancel_reload() -> void:
 	reload_left = 0.0
 

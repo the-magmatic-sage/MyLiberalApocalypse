@@ -70,10 +70,15 @@ func test_crates_in_a_run(t: Node) -> void:
 		t.check(chests.stage == Chests.Step.CLOSED, "it should wait for the hero")
 		game.player.global_position = Vector3(chests.at.x, 0, chests.at.y)
 		await _frames(t, 3)
-		t.check(chests.stage == Chests.Step.OPEN and chests._card.is_up(), "standing next to it should open it")
+		t.check(chests.stage == Chests.Step.CLOSED and chests.in_reach(), "it should wait for the key")
+		Input.action_press("interact")
+		await _frames(t, 2)
+		Input.action_release("interact")
+		t.check(chests.stage == Chests.Step.OPEN and chests._card.is_up(), "F next to it should open it")
 		game.player.global_position = Vector3.ZERO
 		if i == 0:
 			t.check(game.player.weapon().id == "smg" and game.player.rig().is_inside_tree(), "the new gun should be in hand")
+			t.check(game.player.weapons.size() == 3 and game.player.rigs.size() == 3, "next to the two starter guns")
 		if i == 1:
 			t.check(game.player.rig().silenced and Armoury.parts("smg") == (["silencer"] as Array[String]), "the silencer should be on it")
 		await _frames(t, 210)
@@ -83,7 +88,7 @@ func test_crates_in_a_run(t: Node) -> void:
 	t.check(Finds.owns("gun", "smg") and Finds.owns("attachment", "silencer") and Finds.owns("melee", "axe"), "finds should be kept")
 	game.start("dot")
 	await _frames(t, 2)
-	t.check(game.player.weapons[0].id == "smg" and chests.dropped == 0, "the next run should start with them, and with new crates")
+	t.check(game.player.weapons[2].id == "smg" and chests.dropped == 0, "the next run should start with them, and with new crates")
 	game.queue_free()
 	_fresh()
 	await _frames(t, 2)
