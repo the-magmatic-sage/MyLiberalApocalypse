@@ -4,10 +4,22 @@ extends Level
 ## hall cut open so the camera sees in, and the library. Built from the same pieces as every other place.
 
 const GRASS: Array[Color] = [Color("5f7d52"), Color("69885a")]
-const GROUND := {
-	"path": [Color("a8674c"), Terrain.Kind.BRICKS, 0.02], "walk": [Color("b9b4a6"), Terrain.Kind.SLABS, 0.03],
-	"plaza": [Color("aaa9a4"), Terrain.Kind.SLABS, 0.025],
-}
+## Short cuts between the paths, and flat things on the ground, as in Level.
+const WAYS := [
+	[Vector2(-3, 37), Vector2(-9, 29), Vector2(-14, 23), Vector2(-19, 22)], [Vector2(3, 35), Vector2(6, 27), Vector2(12, 22.5), Vector2(19, 24)],
+	[Vector2(-3, 1), Vector2(-5, -5), Vector2(-11, -8.5), Vector2(-19, -10)], [Vector2(3, 1), Vector2(5, -6), Vector2(12, -8.5), Vector2(19, -7)],
+	[Vector2(-24, 30), Vector2(-27, 28), Vector2(-33, 30), Vector2(-37, 33)], [Vector2(24, 39), Vector2(28, 41), Vector2(37, 40.5)],
+	[Vector2(-24, -6), Vector2(-30, -14), Vector2(-37, -20)], [Vector2(24, -18), Vector2(30, -18), Vector2(38, -20)],
+	[Vector2(25, 15), Vector2(33, 23), Vector2(38, 27)], [Vector2(-9, 41), Vector2(-16, 43), Vector2(-24, 45)],
+]
+const LITTER := [
+	[Terrain.Detail.MANHOLE, -21, -4, 0.9, 20], [Terrain.Detail.MANHOLE, 21, 29, 0.9, 0], [Terrain.Detail.MANHOLE, 9, -30, 0.9, 40], [Terrain.Detail.MANHOLE, 30, -2, 0.9, 0],
+	[Terrain.Detail.DRAIN, -19.2, 14, 1.0, 90], [Terrain.Detail.DRAIN, 19.2, 1, 1.0, 90], [Terrain.Detail.DRAIN, -19.2, 36, 1.0, 90], [Terrain.Detail.DRAIN, -6, -26, 1.0, 0], [Terrain.Detail.DRAIN, 38, 3, 1.0, 0],
+	[Terrain.Detail.PAPERS, -6, -19, 2.6, 20], [Terrain.Detail.PAPERS, 13, -23, 2.8, 120], [Terrain.Detail.PAPERS, -14, -36, 2.4, 200], [Terrain.Detail.PAPERS, 1, 19, 2.2, 60],
+	[Terrain.Detail.PAPERS, -4, 35, 2.4, 300], [Terrain.Detail.PAPERS, 31, 8, 2.6, 15], [Terrain.Detail.PAPERS, 43, -4, 2.4, 110], [Terrain.Detail.PAPERS, 21, 12, 2.0, 80], [Terrain.Detail.PAPERS, -21, 23, 2.2, 160],
+	[Terrain.Detail.LEAVES, -1, 14.5, 2.6, 0], [Terrain.Detail.LEAVES, 12, 8, 2.6, 90], [Terrain.Detail.LEAVES, -21, -11, 2.8, 30], [Terrain.Detail.LEAVES, 20, 40, 2.8, 70], [Terrain.Detail.LEAVES, -18, -28, 3.0, 10],
+	[Terrain.Detail.OIL, 4, 34, 1.5, 0],
+]
 const BRICKS := Color(Color("9a5440"), Mason.BRICK)
 const TRIM := Color("ddd6c2")
 const ROOF := Color(Color("3f5c68"), Mason.METAL)
@@ -71,18 +83,24 @@ func _barrier(area: Rect2) -> Node3D:
 
 func _lay_ground() -> void:
 	terrain.lay_hills(30.0, Color("4c5f45"))
-	for i in range(int(-half), int(half), 2):
-		_flat(Rect2(i, -half, 2, half * 2), 0.0, GRASS[posmod(i >> 1, 2)])
+	terrain.lay_plan(GRASS[1], PAINT["road"], Color("b9b4a6"), Color("a8674c"), 0.8, 2.0)
 	for row: Array in map["paint"]:
 		var area := _area(row)
-		if row[4] == "lawn":
-			continue
-		if row[4] == "tiles":
-			_tiles(area)
-			continue
-		_flat(area, GROUND[row[4]][2], GROUND[row[4]][0], GROUND[row[4]][1])
-		terrain.wear(area.grow(-0.8))
-	_flat(Rect2(-4, half, 8, 30), 0.02, PAINT["road"], Terrain.Kind.ASPHALT)
+		match row[4]:
+			"path":
+				terrain.plan.pave(area, GroundPlan.Layer.BRICKS)
+			"walk":
+				terrain.plan.pave(area, GroundPlan.Layer.SLABS)
+			"plaza":
+				terrain.plan.pave(area, GroundPlan.Layer.SLABS)
+				terrain.plan.shade_slabs(area, 0.85)
+			"tiles":
+				terrain.plan.pave(area, GroundPlan.Layer.SLABS)
+				_tiles(area)
+	# The path widens to a round square at the founder's feet.
+	terrain.plan.pave_round(Vector2(map["pond"][0], map["pond"][1]), float(map["pond"][2]) + 3.6, GroundPlan.Layer.BRICKS)
+	_road_south()
+	_wear_and_tear(WAYS, LITTER, map["oaks"], ["grass", "grass_blue", "grass", "fern"])
 	for i in 1100:
 		var at := Vector2(_rng.randf_range(-half, half), _rng.randf_range(-half, half))
 		if _is_lawn(at) and _nav.is_open(at):
@@ -95,9 +113,9 @@ func _lay_ground() -> void:
 		_plant("grass_tall" if at.y > half - 4.0 else ["fir_tall", "fir", "fir_small"][i % 3], at, _rng.randf_range(0.8, 1.3))
 
 
-func _is_lawn(at: Vector2) -> bool:
+func _is_lawn(at: Vector2, clear := 0.3) -> bool:
 	for row: Array in map["paint"]:
-		if row[4] != "lawn" and _area(row).grow(0.3).has_point(at):
+		if row[4] != "lawn" and _area(row).grow(clear).has_point(at):
 			return false
 	return at.distance_to(Vector2(map["pond"][0], map["pond"][1])) > float(map["pond"][2]) + 1.0
 

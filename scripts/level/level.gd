@@ -22,6 +22,27 @@ const SURFACES := {
 	"terrace": Terrain.Kind.BRICKS, "garden": Terrain.Kind.LAWN,
 }
 
+## Short cuts people take across the grass.
+const TRAILS := [
+	[Vector2(-24, 7), Vector2(-15, 1.5), Vector2(-6, -1.6), Vector2(6, -1.6), Vector2(15, 1.5), Vector2(24, 7)],
+	[Vector2(-24, -18), Vector2(-17, -11), Vector2(-10, -5), Vector2(-6, -2)],
+	[Vector2(24, -20), Vector2(18, -12), Vector2(10.5, -5), Vector2(6, -2)],
+	[Vector2(-5, 46), Vector2(-14, 41), Vector2(-24, 42), Vector2(-31, 37)],
+	[Vector2(9, 39), Vector2(18, 41.5), Vector2(25, 37), Vector2(31, 38)],
+	[Vector2(-17, -40), Vector2(-24, -39), Vector2(-31, -34)], [Vector2(17, -40), Vector2(24, -39), Vector2(31, -34)],
+]
+## Flat things on the ground: what, x, z, size in metres, degrees.
+const DETAILS := [
+	[Terrain.Detail.PATCH, -11, 28.4, 2.8, 0], [Terrain.Detail.PATCH, 28.3, 2, 2.6, 90], [Terrain.Detail.PATCH, -28.2, -7, 2.2, 90], [Terrain.Detail.PATCH, 9, -25.7, 2.6, 0],
+	[Terrain.Detail.TAR, 17, 26, 4.5, 4], [Terrain.Detail.TAR, -25.9, 17, 4.5, 84], [Terrain.Detail.TAR, 26.5, -13, 4.5, 95], [Terrain.Detail.TAR, -9, -27.5, 4.5, -3], [Terrain.Detail.TAR, -1.5, 40, 3.5, 88],
+	[Terrain.Detail.SKID, 8, 27.6, 6, 3], [Terrain.Detail.SKID, -26.5, 3, 6, 86], [Terrain.Detail.SKID, 2, 46, 5, 84], [Terrain.Detail.SKID, 20, -27.8, 6, -8],
+	[Terrain.Detail.MANHOLE, -25.6, -15, 0.9, 20], [Terrain.Detail.MANHOLE, 25.7, 15, 0.9, 0], [Terrain.Detail.MANHOLE, 2, 36.5, 0.9, 50], [Terrain.Detail.MANHOLE, 13, -25.6, 0.9, 10],
+	[Terrain.Detail.DRAIN, -29.6, -19, 1.0, 90], [Terrain.Detail.DRAIN, -29.6, 15, 1.0, 90], [Terrain.Detail.DRAIN, 29.6, -4, 1.0, 90], [Terrain.Detail.DRAIN, 29.6, 20, 1.0, 90],
+	[Terrain.Detail.DRAIN, -16, 29.6, 1.0, 0], [Terrain.Detail.DRAIN, 16, 29.6, 1.0, 0], [Terrain.Detail.DRAIN, -12, -29.6, 1.0, 0], [Terrain.Detail.DRAIN, 18, -29.6, 1.0, 0],
+	[Terrain.Detail.OIL, -33, -24.4, 1.4, 0], [Terrain.Detail.OIL, 33.2, 9, 1.5, 70], [Terrain.Detail.OIL, -33, 43, 1.2, 130], [Terrain.Detail.OIL, 6, 35, 1.6, 200], [Terrain.Detail.OIL, 27.5, -19, 1.3, 20],
+	[Terrain.Detail.PAPERS, -7, -36, 2.4, 20], [Terrain.Detail.PAPERS, 8, -42, 2.6, 140], [Terrain.Detail.PAPERS, -1, 27.5, 2.2, 75], [Terrain.Detail.PAPERS, -27.5, 9, 2.0, 210],
+]
+
 var id := ""
 var map: Dictionary
 var half := 30.0
@@ -255,22 +276,31 @@ func _plant(id: String, at: Vector2, size := 1.0) -> void:
 func _lay_ground() -> void:
 	terrain.lay_hills(30.0, Color("b0754a"))
 	# Mown in stripes. The association insists.
-	for i in range(int(-half), int(half), 2):
-		_flat(Rect2(i, -half, 2, half * 2), 0.0, LAWN[posmod(i >> 1, 2)])
+	terrain.lay_plan(LAWN[1], PAINT["road"], PAINT["walk"], PAINT["terrace"], 0.1, 2.0)
 	for row: Array in map["paint"]:
-		if row[4] == "lawn":
-			continue
 		var area := _area(row)
-		var height: float = {"garden": 0.01, "walk": 0.03, "drive": 0.04, "road": 0.02, "terrace": 0.03}[row[4]]
-		_flat(area, height, PAINT[row[4]], SURFACES[row[4]])
-		if row[4] != "garden":
-			terrain.wear(area)
-		if row[4] == "road" and maxf(area.size.x, area.size.y) > 20.0:
-			_dashes(area)
-	var green := _area(map["green"])
-	for i in int(green.size.y / 2.0):
-		_flat(Rect2(green.position.x, green.position.y + i * 2, green.size.x, 2), 0.015, Color("78964c") if i % 2 == 0 else Color("84a154"))
-
+		match row[4]:
+			"garden":
+				terrain.plan.tint_lawn(area, PAINT["garden"])
+			"road":
+				terrain.plan.pave(area, GroundPlan.Layer.ROAD)
+				if maxf(area.size.x, area.size.y) > 20.0:
+					_dashes(area)
+			"walk":
+				terrain.plan.pave(area, GroundPlan.Layer.SLABS)
+			"drive":
+				terrain.plan.pave(area, GroundPlan.Layer.SLABS)
+				terrain.plan.shade_slabs(area, 0.62)
+			"terrace":
+				terrain.plan.pave(area, GroundPlan.Layer.BRICKS)
+	# The van's forecourt opens onto the ring road.
+	terrain.plan.pave(Rect2(-9, 30, 18, 1), GroundPlan.Layer.ROAD)
+	terrain.plan.tint_lawn(_area(map["green"]), Color("84a154"))
+	_road_south()
+	for row: Array in map["houses"]:
+		# Dug earth all around the house, for the flowers along its front.
+		terrain.plan.pave(_area(row).grow(1.0), GroundPlan.Layer.SOIL)
+	_wear_and_tear(TRAILS, DETAILS, map["trees"], ["grass", "grass_dry", "grass", "grass_tall"])
 
 	for i in 900:
 		var at := Vector2(_rng.randf_range(-half, half), _rng.randf_range(-half, half))
@@ -286,9 +316,49 @@ func _lay_ground() -> void:
 				_plant(["agave", "grass_dry", "grass_dry", "grass_blue"][i % 4], at, _rng.randf_range(1.0, 1.7))
 
 
-func _is_lawn(at: Vector2) -> bool:
+## The van's road, on through the gate and out of the map.
+func _road_south() -> void:
+	terrain.plan.pave(Rect2(-4, half - 1.0, 8, 10), GroundPlan.Layer.ROAD)
+	terrain.flat(Rect2(-8, half, 16, 30), 0.0, Terrain.Kind.PLANNED, Color.WHITE)
+
+
+## What ten years without the association's permission do to a place: trails, stains, leaves under the
+## trees, and weeds along every path. Its own dice, so that nothing else on the map moves.
+func _wear_and_tear(trails: Array, details: Array, trees: Array, weeds: Array[String]) -> void:
+	for points: Array in trails:
+		terrain.trail(points, 1.3)
+	for row: Array in details:
+		terrain.detail(row[0], Vector2(row[1], row[2]), row[3], deg_to_rad(row[4]))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 2046
+	for row: Array in trees:
+		for i in 3:
+			terrain.detail(Terrain.Detail.LEAVES, Vector2(row[0], row[1]) + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(0.8, 2.8), dice.randf_range(1.8, 2.8), dice.randf() * TAU)
 	for row: Array in map["paint"]:
-		if row[4] != "lawn" and _area(row).grow(0.3).has_point(at):
+		if row[4] in ["lawn", "garden", "tiles"]:
+			continue
+		var area := _area(row).grow(0.28)
+		var round_it := (area.size.x + area.size.y) * 2.0
+		for i in int(round_it / 2.2):
+			var along := dice.randf() * round_it
+			var wide := area.size.x
+			var high := area.size.y
+			var at := area.position
+			if along < wide:
+				at += Vector2(along, 0)
+			elif along < wide + high:
+				at += Vector2(wide, along - wide)
+			elif along < wide * 2.0 + high:
+				at += Vector2(along - wide - high, high)
+			else:
+				at += Vector2(0, along - wide * 2.0 - high)
+			if _is_lawn(at, 0.15) and maxf(absf(at.x), absf(at.y)) < half - 1.0:
+				_plants.add(weeds[i % weeds.size()], Vector3(at.x, 0, at.y), dice.randf() * TAU, dice.randf_range(0.4, 0.75))
+
+
+func _is_lawn(at: Vector2, clear := 0.3) -> bool:
+	for row: Array in map["paint"]:
+		if row[4] != "lawn" and _area(row).grow(clear).has_point(at):
 			return false
 	return not _area(map["green"]).has_point(at) and at.distance_to(Vector2(map["pond"][0], map["pond"][1])) > float(map["pond"][2]) + 1.0
 
@@ -299,7 +369,7 @@ func _garden(row: Array) -> void:
 	var out := 1.0 if row[5] == "east" else -1.0
 	var x := house.end.x + 3.0 if house.position.x > 0.0 else house.position.x - 3.0
 	var z := house.get_center().y
-	_flat(Rect2(x - 2.0, z + 6.0, 4.0, 3.0), 0.03, Color("b98d6c"), Terrain.Kind.BRICKS)
+	terrain.plan.pave(Rect2(x - 2.0, z + 6.0, 4.0, 3.0).grow(0.25), GroundPlan.Layer.BRICKS)
 	for i in 2:
 		var seat := Vector3(x - 1.0 + i * 2.0, 0.04, z + 7.5)
 		_stone.box(seat, Vector3(0.7, 0.35, 0.9), [Color("e8e2d2"), Color("5f8a8c")][i], 0.3 * out)
