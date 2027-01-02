@@ -10,14 +10,14 @@ from PIL import Image
 import chars, glb, heroes
 
 MODELS = HERE.parents[1] / "assets/models"
-TRIANGLES, TEXTURE = 9000, 1024  # pictures are baked at twice this size and shrunk, for smooth edges
+TRIANGLES, TEXTURE = 14000, 1024  # pictures are baked at twice this size and shrunk, for smooth edges
 GUN_AT = np.array([0.08, 1.25, 0.34])
 OWN = {"head": ("Head", ("cap", "hat", "headset")), "back": ("UpperChest", ("pack", "roll")), "waist": ("Hips", ("hardhat", "brim", "strap", "hammer", "hammerhead", "towel"))}  # models of their own, so that bought clothes can replace them
 SKIN = ("skin", "hands", "feet")
-FACE = ("skin", "eyes", "pupils", "beard", "brows", "sides", "hair", "tail", "fringe", "bun", "band", "knot")
+FACE = ("skin", "eyes", "pupils", "beard", "brows", "sides", "hair", "tail", "fringe", "locks", "sweep", "crop", "bun", "band", "knot")
 HIPS = ("belt", "metal")
 ARMS = ("hands", "gloves", "sleeves", "cuffs", "wraps")
-LEGS = ("pants", "shoes", "soles", "feet")
+LEGS = ("pants", "shoes", "soles", "laces", "feet")
 MOUTH = 0.06 * heroes.HEAD  # one unit of UV2, which tells the skin shader where the mouth is
 
 
@@ -32,10 +32,11 @@ def solid(sculpt, triangles, texture, path, pivot, step=0.006):
     points = np.stack(np.meshgrid(*[np.arange(a, b, 0.03) for a, b in ((-1, 1), (0, 2.2), (-0.6, 1.2))], indexing="ij"), -1).reshape(-1, 3).astype(np.float32)
     near = points[sculpt.d(points) < 0.03]
     with tempfile.TemporaryDirectory() as tmp:
-        sdf.bake(sculpt, near.min(0) - 0.05, near.max(0) + 0.05, triangles, texture, f"{tmp}/g.glb", step=step)
+        sdf.bake(sculpt, near.min(0) - 0.05, near.max(0) + 0.05, triangles, texture, f"{tmp}/g.glb", step=step, clear=SKIN)
         mesh = next(iter(trimesh.load(f"{tmp}/g.glb").geometry.values()))
     mesh.apply_translation(-np.array(pivot, float))
     mesh.export(path)
+    glb.add_tangents(path)
 
 
 def ramp(x, low, high):
@@ -165,10 +166,10 @@ def make(name):
         veins = np.where(kind == "hands", chars.arm_veins(p, arm), np.where(kind == "skin", on_head, 0)) * min(1.0, veiny)
         q = np.abs((p - H) / heroes.HEAD)
         shines = (kind != "skin") | (q[:, 0] > 0.088) | ((q[:, 0] < 0.022) & ((p - H)[:, 2] > 0.108 * heroes.HEAD) & ((p - H)[:, 1] < 0))  # on the head only ears and nose let light through
-        return np.stack([sdf.thin(sculpt, p, n) * skin * shines, rough, np.where(skin, 0.4 + 0.6 * veins, 0)], 1)
+        return np.stack([sdf.thin(sculpt, p, n) * skin * np.where(shines & (kind == "skin") & (q[:, 0] < 0.05), 0.55, 1) * shines, rough, np.where(skin, 0.4 + 0.6 * veins, 0)], 1)
 
     with tempfile.TemporaryDirectory() as tmp:
-        sdf.bake(body, (-0.95, -0.02, -0.45), (0.95, 2.15, 0.45), TRIANGLES, TEXTURE * 2, f"{tmp}/g.glb", step=0.0085, focus=focus, surface=surface)
+        sdf.bake(body, (-0.95, -0.02, -0.45), (0.95, 2.15, 0.45), TRIANGLES, TEXTURE * 2, f"{tmp}/g.glb", step=0.0085, focus=focus, surface=surface, clear=SKIN)
         Image.open(f"{tmp}/g.glb.png").resize((TEXTURE // 2,) * 2, Image.LANCZOS).save(MODELS / f"{name}_surface.png", optimize=True)
         mesh = next(iter(trimesh.load(f"{tmp}/g.glb").geometry.values()))
     v, n = np.array(mesh.vertices, float), np.array(mesh.vertex_normals, float)
@@ -187,6 +188,7 @@ def make(name):
     look = mesh.visual.material
     glb.write(MODELS / f"{name}.glb", v, n, uv, faces, W, names, [names.index(hero.B[k][0]) if hero.B[k][0] else -1 for k in names], rest,
               *(picture.convert("RGB").resize((TEXTURE,) * 2, Image.LANCZOS) for picture in (look.baseColorTexture, look.normalTexture)), uv2=mouth)
+    glb.add_tangents(MODELS / f"{name}.glb")
     print(name, len(faces), "triangles", len(names), "bones", flush=True)
 
 

@@ -162,3 +162,22 @@ func test_faces_move_and_settle_again(t: Node) -> void:
 			body.face._process(1.0 / 60.0)
 		t.check(absf(body.face.now["open"]) < 0.02 and absf(body.face.now["left_brow"]) < 0.02, "%s does not go back to a calm face" % id)
 		body.queue_free()
+
+
+func test_drawn_eyes_fit_the_sculpted_sockets(t: Node) -> void:
+	var source := FileAccess.get_file_as_string("res://tools/sculpt/heroes.py")
+	var finder := RegEx.create_from_string("eye=\\(([\\d.]+), ([\\d.]+)\\), tilt=(-?\\d+)")
+	for hero: String in HeroLook.LOOKS:
+		var look: Dictionary = HeroLook.LOOKS[hero]
+		var made := finder.search(source, source.find("def %s(" % hero))
+		if look.has("eye"):
+			t.check(made != null, "%s has no eye sockets in heroes.py" % hero)
+			var shape := Vector2(made.get_string(1).to_float(), made.get_string(2).to_float())
+			t.check(shape.is_equal_approx(look["eye"]), "%s: sockets are %s, eyes %s" % [hero, shape, look["eye"]])
+			t.check(is_equal_approx(made.get_string(3).to_float(), look["tilt"]), "%s: the sockets tilt by another angle" % hero)
+
+
+func test_hero_pictures_stay_small(t: Node) -> void:
+	for hero: String in HeroLook.LOOKS:
+		var bumps: Texture2D = load("res://assets/models/%s_1.png" % hero)
+		t.check(bumps.get_width() <= 512, "%s's bump picture is %d wide, 512 is enough" % [hero, bumps.get_width()])

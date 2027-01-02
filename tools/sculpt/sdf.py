@@ -79,7 +79,8 @@ def spread(f,*arrays):
 def thin(S,p,n):
     """How easily light gets through the sculpt at p: 0 for a chest, near 1 for an ear."""
     return sum(w*np.clip((h+S.d(p-n*h))/h,0,1) for h,w in((.014,.5),(.026,.3),(.045,.2)))
-def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.,focus=None,surface=None):
+def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.,focus=None,surface=None,clear=None):
+    # clear names the skin groups and paints strong light and depth, see detail.py
     # focus stretches the parts that deserve more texels; surface(p,group) gives the third picture, see make_hero.py
     import xatlas,fast_simplification,trimesh
     from skimage.measure import marching_cubes
@@ -115,7 +116,7 @@ def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.,focus=None,surface=None):
     p=pos[mask]; N=nn[mask]; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
     for _ in range(4): p=p-N*np.clip(spread(S.d,p),-.03,.03)[:,None]*.8
     gi=spread(lambda q:S.all(q).argmin(0),p); sn=spread(S.nrm,p); m=np.array([g['soft'] for g in S.g])[gi]
-    if m.any(): sn[m]=spread(lambda q:S.nrm(q,.01),p[m])   # soft parts skip the small creases where shapes meet
+    if m.any(): sn[m]=spread(lambda q:S.nrm(q,.01 if clear is None else .0045),p[m])   # soft parts skip the small creases where shapes meet
     ao=np.ones(len(p))
     for h,w in((.02,.9),(.05,.7),(.11,.55),(.2,.35)): ao-=w*np.clip(h-spread(S.d,p+sn*h),0,h)/h*.42
     ao=np.clip(ao,.25,1); col=np.zeros((len(p),3)); em=np.zeros((len(p),3)); ro=np.zeros(len(p))
@@ -124,12 +125,15 @@ def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.,focus=None,surface=None):
         if not m.any(): continue
         c=np.repeat(g['col'][None],m.sum(),0); q=p[m]
         if g['pat']: c=g['pat'](q,c)
-        if not g['glow']: c=c*(.82+.36*fbm(q,14,i))[:,None]
+        if not g['glow']: c=c*((.82+.36*fbm(q,14,i)) if clear is None else (.94+.12*fbm(q,14,i)))[:,None]
         col[m]=c; ro[m]=g['rough']; em[m]=c*g['glow']
     dirt=np.clip((.45-p[:,1])/.45,0,1)*.5*fbm(p,9,5); col=col*(1-dirt[:,None])+np.array([.25,.2,.15])*dirt[:,None]
-    col=col*(.35+.65*ao)[:,None]*(.9+.1*np.clip(sn[:,1],-1,1))[:,None]
+    if clear is None: col=col*(.35+.65*ao)[:,None]; col=col*(.9+.1*np.clip(sn[:,1],-1,1))[:,None]
+    else:
+        import detail
+        kinds=np.array([g['name'] for g in S.g]); col=col*np.where(kinds[gi]=='skin',.68+.32*ao,.35+.65*ao)[:,None]; col=detail.paint(S,p,sn,col,kinds,gi,np.isin(kinds,clear)[gi])
     TT=tt[mask]; TT=TT-N*(TT*N).sum(1,keepdims=True); TT/=np.linalg.norm(TT,axis=1,keepdims=True)+1e-9; BB=np.cross(N,TT)*hd[mask][:,None]
-    tn=np.stack([(sn*TT).sum(1),(sn*BB).sum(1),np.clip((sn*N).sum(1),.15,1)],1); tn/=np.linalg.norm(tn,axis=1,keepdims=True)
+    tn=np.stack([(sn*TT).sum(1),-(sn*BB).sum(1),np.clip((sn*N).sum(1),.15,1)],1); tn/=np.linalg.norm(tn,axis=1,keepdims=True)
     near=ndimage.distance_transform_edt(~mask,return_distances=False,return_indices=True)
     def im(a,d):
         o=np.zeros((T,T,3)); o[mask]=a; o=o[near[0],near[1]]; return Image.fromarray((np.clip(o,0,1)*255).astype(np.uint8))
