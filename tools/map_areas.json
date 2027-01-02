@@ -208,7 +208,10 @@
     "data/weapons.json",
     "data/attachments.json",
     "data/gun_looks.json",
+    "data/melee.json",
     "tools/guns/make_guns.py",
+    "tools/guns/more_guns.py",
+    "tools/guns/more_melee.py",
     "tools/rigs/gun_room.gd",
     "tests/test_weapons.gd",
     "tests/test_melee.gd"
