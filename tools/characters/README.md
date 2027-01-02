@@ -35,7 +35,7 @@ Copy `chad.py`. Nothing shared has to change, so heroes can be made side by side
 | `faces(v)` | `calm` and `shout`, as moves from the face the hero is built with. `calm` is the stern face for shooting |
 | `brow(v)`, `jaw(v)` | Places of two face bones |
 | `BUDGET`, `STRANDS`, `DYE` | Triangles for each part, colours of the light locks, parts that the locker dyes. Optional `dyed(points, colours)` leaves out stripes |
-| `CARRIED` | `{ending: (triangles, swinging bones, picture size)}` for models of their own. Endings: `head` (hat), `hair` (tails, buns, ribbons), `back`, `chest` (ties, cords, scarves), `waist` (bags, tools, belts, skirts, aprons) |
+| `CARRIED` | `{ending: (triangles, swinging bones, picture size)}` for models of their own. Endings: `head` (hat), `hair` (tails, buns, ribbons), `back`, `chest` (ties, cords, scarves), `waist` (bags, tools, belts; goes when bought trousers or a bought belt is worn), `skirt` (the lower part of a jacket, aprons; goes when a bought top is worn). Parts named in `DYE` take the locker's colours here too |
 | `REGION` | Optional: which part of the body moves a part with a new name: `head`, `brows`, `mouth`, `trunk`, `foot` or `body` |
 | `COLLIDE` | Optional: `{"Col_Thigh_L": ("LeftUpperLeg", "LeftLowerLeg", 0.09)}`, what swinging parts bump into |
 | `VIEWS`, `SHEET_POSE` | Optional: cameras, and how far to lower arms and legs for the pictures |
