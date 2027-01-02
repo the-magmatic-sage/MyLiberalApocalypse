@@ -11,10 +11,10 @@ import glb
 
 MODELS = pathlib.Path(__file__).resolve().parents[2] / "assets/models"
 SIZE = 1024
-# Triangles for each part. What a hero does not have is skipped.
-BUDGET = {"skin": 4000, "teeth": 90, "lower teeth": 60, "mouth": 24, "tank": 600, "vest": 1500, "trousers": 1700, "belt": 260, "buckle": 130, "gloves": 1800, "boots": 1000, "soles": 320, "tongue": 90, "laces": 420, "hair": 1200, "beard": 1100, "moustache": 400, "brows": 160}
-WAIST = {"pouch": 420, "tool": 160, "hammer": 320}
-DYE = {"chad": (["vest"], ["trousers"])}
+# What moves a part: the skin under it ("body"), or only the part of the body it belongs to. Not listed: "body". A hero may add to this with REGION.
+REGION = {"hair": "head", "brows": "brows", "teeth": "mouth", "lower teeth": "mouth", "mouth": "mouth", "tank": "trunk", "vest": "trunk", "belt": "trunk", "buckle": "trunk", "trousers": "trunk", "boots": "foot", "soles": "foot", "tongue": "foot", "laces": "foot"}
+# The bone that each kind of carried model hangs on, as OWN in scripts/figure/hero_look.gd.
+HOLD = {"head": "Head", "hair": "Head", "back": "UpperChest", "chest": "UpperChest", "waist": "Hips", "skirt": "Hips"}
 HAIR = ["hair", "beard", "moustache", "brows"]
 
 
@@ -189,19 +189,20 @@ def pictures(s):
     return small(picture(lay(s["colour"]), True), s["size"]), small(picture(lay(flat * 0.5 + 0.5)), s["size"]), lay
 
 
-def bind(s, v, W, names, B, order):
+def bind(s, v, W, names, B, order, region=REGION):
     """Which bones move each point: those of the body underneath it."""
     out = np.zeros((len(s["v"]), len(order))); arm = W[:NB, [i for i, k in enumerate(names) if "Arm" in k or "Hand" in k]].sum(1); leg = W[:NB, [i for i, k in enumerate(names) if "Leg" in k or "Foot" in k or "Toes" in k]].sum(1); col = [order.index(k) for k in names]
     for i, n in enumerate(s["names"]):
         m = s["own"] == i; p = s["v"][m]
-        if n in ("hair", "brows"):
-            side = np.where(p[:, 0] > 0, order.index("LeftBrow"), order.index("RightBrow")) if n == "brows" else np.full(len(p), order.index("Head")); out[np.flatnonzero(m), side] = 1; continue
+        where = region.get(n, "body")
+        if where in ("head", "brows"):
+            side = np.where(p[:, 0] > 0, order.index("LeftBrow"), order.index("RightBrow")) if where == "brows" else np.full(len(p), order.index("Head")); out[np.flatnonzero(m), side] = 1; continue
         ok = np.ones(NB, bool)
-        if n in ("tank", "vest", "belt", "buckle", "trousers"): ok = arm < 0.55
-        if n in ("boots", "soles", "tongue", "laces"): ok = leg > 0.9
-        if "teeth" in n or n == "mouth": ok = W[:NB, names.index("Head")] > 0.95
+        if where == "trunk": ok = arm < 0.55
+        if where == "foot": ok = leg > 0.9
+        if where == "mouth": ok = W[:NB, names.index("Head")] > 0.95
         at = np.flatnonzero(ok); d, k = cKDTree(v[at]).query(p, k=8); g = 1 / (d + 0.004) ** 2; g /= g.sum(1, keepdims=True); w = (W[at[k]] * g[:, :, None]).sum(1)
-        if n in ("boots", "soles", "tongue", "laces"):
+        if where == "foot":
             for side in ("Left", "Right"):
                 mine = (p[:, 0] > 0) == (side == "Left"); w[mine] = 0; up = step(p[mine][:, 1], 0.10, 0.20); toe = step(p[mine][:, 2], 0.06, 0.13) * (1 - up); a = np.flatnonzero(mine); w[a, names.index(side + "LowerLeg")] = up; w[a, names.index(side + "Toes")] = toe; w[a, names.index(side + "Foot")] = 1 - up - toe
         out[np.ix_(m, col)] = w
@@ -229,12 +230,12 @@ def make(name):
     import importlib
     T = time.time(); hero = importlib.import_module(name); studio.reset(); P, v, names, W, B = hero.build(); faces = hero.faces(v); print("built", round(time.time() - T), flush=True)
     head = (v[:NB][W[:NB, names.index("Head")] > 0.9].min(0) + v[:NB][W[:NB, names.index("Head")] > 0.9].max(0)) / 2; face = head + [0, -0.01, 0.09]
-    parts = [p for p in P.all if p["name"] in BUDGET]; s = solid(parts, BUDGET, [(head, 0.16, 0.75), (face, 0.07, 0.6), (B["LeftHand"] + [0.06, -0.07, 0.03], 0.12, 0.2), (B["RightHand"] + [-0.06, -0.07, 0.03], 0.12, 0.2)], SIZE, hero.STRANDS)
+    parts = [p for p in P.all if p["name"] in hero.BUDGET]; s = solid(parts, hero.BUDGET, [(head, 0.16, 0.75), (face, 0.07, 0.6), (B["LeftHand"] + [0.06, -0.07, 0.03], 0.12, 0.2), (B["RightHand"] + [-0.06, -0.07, 0.03], 0.12, 0.2)], SIZE, hero.STRANDS)
     joints = bones(name); eye = (v[hero.EYES].max(0) + v[hero.EYES].min(0)) / 2; lift = {"LeftBrow": hero.brow(v), "RightBrow": hero.brow(v) * [-1, 1, 1], "Jaw": hero.jaw(v)}
     order = list(joints); at = {k: np.array(lift.get(k, q), float) for k, (_, q) in joints.items()}; rest = []
     for k in order:
         m = np.eye(4); m[:3, 3] = at[k]; rest.append(m)
-    w = bind(s, v, W, names, {**B, **lift}, order); colour, bump, lay = pictures(s); flip = s["uv"] * [1, -1] + [0, 1]; path = MODELS / f"{name}.glb"
+    w = bind(s, v, W, names, {**B, **lift}, order, REGION | getattr(hero, "REGION", {})); colour, bump, lay = pictures(s); flip = s["uv"] * [1, -1] + [0, 1]; path = MODELS / f"{name}.glb"
     glb.write(path, s["v"], s["n"], flip, s["f"], w, order, [order.index(joints[k][0]) if joints[k][0] else -1 for k in order], rest, colour, bump, credit=CREDIT, uv2=np.full((len(s["v"]), 2), 1.5)); glb.add_tangents(path)
     on_face = np.isin(np.array(s["names"])[s["own"]], ["skin", "beard", "moustache", "teeth", "lower teeth"]); near, k = cKDTree(v[:NB]).query(s["v"], k=6); g = 1 / (near + 0.002) ** 2; g /= g.sum(1, keepdims=True)
     moves = {n: (d[:NB][k] * g[:, :, None]).sum(1) * on_face[:, None] for n, d in faces.items()}; owners = np.array(s["names"])[s["own"]]
@@ -245,22 +246,69 @@ def make(name):
     add_shapes(path, moves)
     skin = (np.array(s["names"])[s["who"]] == "skin").astype(float); thin = hero.thin(v, s["p"]) * skin
     lay_ = lay(np.stack([thin, s["rough"], skin * 0.4], 1)); picture(lay_).resize((SIZE // 2,) * 2, Image.LANCZOS).save(MODELS / f"{name}_surface.png", optimize=True)
-    owner = np.array(s["names"])[s["who"]]; marks = np.stack([np.isin(owner, DYE[name][0]) & hero.dyed(s["p"], s["colour"]), np.isin(owner, DYE[name][1]), np.isin(owner, HAIR)], 1).astype(float)
+    owner = np.array(s["names"])[s["who"]]; marks = np.stack([np.isin(owner, hero.DYE[0]) & (hero.dyed(s["p"], s["colour"]) if hasattr(hero, "dyed") else True), np.isin(owner, hero.DYE[1]), np.isin(owner, [*HAIR, *hero.STRANDS])], 1).astype(float)
     picture(lay(marks)).resize((512, 512), Image.NEAREST).save(MODELS / f"{name}_dye.png", optimize=True); grey = s["colour"] @ [0.2126, 0.7152, 0.0722]
-    note = MODELS.parents[1] / "data/dye_shades.json"; shades = json.loads(note.read_text()); shades[name] = [round(float(np.median(grey[marks[:, c] > 0.5])), 4) for c in range(3)]; note.write_text("{\n" + ",\n".join(f'  "{k}": {json.dumps(q)}' for k, q in shades.items()) + "\n}\n")
-    carried = [p for p in P.all if p["name"] in WAIST]; c = solid(carried, WAIST, [], 512); a, b, _ = pictures(c); hanging(MODELS / f"{name}_waist.glb", c, a, b, at["Hips"], hero.HANGS)
-    print(name, len(s["f"]), "triangles,", len(c["f"]), "on the belt; eye from Head", (eye - at["Head"]).round(4), "half size", ((v[hero.EYES].max(0) - v[hero.EYES].min(0)) / 2).round(4), round(time.time() - T), "s", flush=True)
+    shades = [round(float(np.median(grey[marks[:, c] > 0.5])), 4) if (marks[:, c] > 0.5).any() else 0.2 for c in range(3)]; carried = 0
+    for ending, (budget, hangs, *size) in hero.CARRIED.items():
+        c = solid([p for p in P.all if p["name"] in budget], budget, [], *(size or [512]), hero.STRANDS); a, b, _ = pictures(c); hanging(MODELS / f"{name}_{ending}.glb", c, a, b, at[HOLD[ending]], hangs, dye_slots(hero, c, ending)); carried += len(c["f"])
+    fit_file(name, eye - at["Head"], (v[hero.EYES].max(0) - v[hero.EYES].min(0)) / 2, shades, getattr(hero, "COLLIDE", {}))
+    print(name, len(s["f"]), "triangles,", carried, "carried", round(time.time() - T), "s", flush=True)
 
 
-def hanging(path, s, colour, bump, pivot, hangs):
-    """Things on the belt, on small bones of their own, so that the game can let them swing. hangs: {bone: (part names, side, top, bottom)}."""
-    order, parents, at, weight = ["Belt"], [-1], [np.array(pivot, float)], np.zeros((len(s["v"]), 1 + 2 * len(hangs))); own = np.array(s["names"])[s["own"]]
-    for bone, (parts, side, top, bottom) in hangs.items():
-        k = len(order); order += [bone + "_01", bone + "_02"]; parents += [0, k]; at += [np.array(top, float), np.array(bottom, float)]; weight[np.isin(own, parts) & (s["v"][:, 0] * side > 0), k] = 1
+def fit_file(name, eye, size, shades, collide):
+    """What the game has to know about this body: see scripts/figure/hero_fit.gd. collide: {name: (bone, bone, radius)}."""
+    three = lambda a: "Vector3(%s)" % ", ".join(f"{x:.4f}" for x in a); ends = ", ".join(f'["{a}", "{b}", {r}]' for a, b, r in collide.values())
+    (MODELS / f"{name}_fit.tres").write_text(f"""[gd_resource type="Resource" script_class="HeroFit" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure/hero_fit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+eye_at = {three(eye)}
+eye_size = {three(size)}
+dye_shades = {three(shades)}
+collide = [{ends}]
+""")
+
+
+def along(p, points):
+    """How much each bone of a chain moves each point: whole in the middle of its stretch, shared near the joints."""
+    points = np.array(points, float); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))]; best, at = np.full(len(p), np.inf), np.zeros(len(p))
+    for i in range(len(points) - 1):
+        d = points[i + 1] - points[i]; t = np.clip((p - points[i]) @ d / (d @ d), 0, 1); away = np.linalg.norm(p - points[i] - np.outer(t, d), axis=1); near = away < best; best[near] = away[near]; at[near] = (far[i] + t * (far[i + 1] - far[i]))[near]
+    middle = (far[1:] + far[:-1]) / 2; w = np.zeros((len(p), len(points)))
+    for i in range(len(middle)):
+        w[:, i] = np.interp(at, middle, np.eye(len(middle))[i])
+    return w
+
+
+def nearness(p, points, chains):
+    """How much one of several chains through the same cloth moves each point, such as the left, middle and right of an apron."""
+    def away(chain):
+        chain = np.array(chain, float); d = np.diff(chain, axis=0); t = np.clip(((p[:, None] - chain[:-1]) * d).sum(2) / (d * d).sum(1), 0, 1); return np.linalg.norm(p[:, None] - chain[:-1] - t[:, :, None] * d, axis=2).min(1) + 1e-4
+    return away(points) ** -3.0 / sum(away(c) ** -3.0 for c in chains)
+
+
+def dye_slots(hero, s, ending):
+    """Which locker colour each point of a carried model takes, for shaders/dyed.gdshader: 0 none, 1 main, 2 second, 3 hair. The quarter keeps it off the edge."""
+    own = np.array(s["names"])[s["own"]]; main = np.isin(own, hero.DYE[0])
+    if hasattr(hero, "dyed"): main &= hero.dyed(s["v"], s["colour"][cKDTree(s["p"]).query(s["v"])[1]])
+    hair = ~np.isin(own, hero.DYE[0] + hero.DYE[1]) & (np.isin(own, HAIR) | (ending == "hair")); return np.column_stack([main + 2.0 * np.isin(own, hero.DYE[1]) + 3.0 * hair + 0.25, np.zeros(len(own))])
+
+
+def hanging(path, s, colour, bump, pivot, hangs, slots=None):
+    """A carried model on a skeleton of its own, so that the game can let parts of it swing. What hangs names is fixed to the first bone.
+    hangs: {bone: (part names, side or 0 for both, top, ..., tip)}. Two places make one stiff piece, more make a chain that bends.
+    Chains that name the same parts and side share them by nearness."""
+    order, parents, at, own = ["Belt"], [-1], [np.array(pivot, float)], np.array(s["names"])[s["own"]]; weight = np.zeros((len(s["v"]), 1 + sum(len(h) - 2 for h in hangs.values())))
+    for bone, (parts, side, *points) in hangs.items():
+        k = len(order); order += [f"{bone}_{i + 1:02}" for i in range(len(points))]; parents += [0, *range(k, k + len(points) - 1)]; at += [np.array(q, float) for q in points]
+        mine = np.isin(own, parts) & ((s["v"][:, 0] * side > 0) if side else True); share = nearness(s["v"][mine], points, [h[2:] for h in hangs.values() if h[:2] == (parts, side)])
+        weight[np.ix_(mine, range(k, k + len(points)))] = along(s["v"][mine], points) * share[:, None]
     weight[weight.sum(1) == 0, 0] = 1; rest = []
     for q in at:
         m = np.eye(4); m[:3, 3] = q - at[0]; rest.append(m)
-    glb.write(path, s["v"] - at[0], s["n"], s["uv"] * [1, -1] + [0, 1], s["f"], weight, order, parents, rest, colour, bump, credit="Made for this game."); glb.add_tangents(path)
+    glb.write(path, s["v"] - at[0], s["n"], s["uv"] * [1, -1] + [0, 1], s["f"], weight, order, parents, rest, colour, bump, credit="Made for this game.", uv2=slots); glb.add_tangents(path)
 
 
 if __name__ == "__main__":

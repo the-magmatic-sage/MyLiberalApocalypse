@@ -35,9 +35,11 @@ def write(path, v, n, uv, f, weights, names, parents, rest, colour, normal=None,
         return {"bufferView": len(views) - 1, "mimeType": "image/png"}
 
     F = lambda a: np.ascontiguousarray(a, np.float32)
+    weights = np.pad(weights, ((0, 0), (0, max(0, 4 - weights.shape[1]))))
     best = np.argsort(-weights, 1)[:, :4]
     w4 = np.take_along_axis(weights, best, 1)
     w4 = w4 / w4.sum(1, keepdims=True)
+    best[w4 == 0] = 0
     best = np.where(w4 > 0, best, 0)
     attributes = {"POSITION": put(F(v), "VEC3", 5126, 34962, True), "NORMAL": put(F(n), "VEC3", 5126, 34962), "TEXCOORD_0": put(F(uv), "VEC2", 5126, 34962),
                   "JOINTS_0": put(best.astype(np.uint16), "VEC4", 5123, 34962), "WEIGHTS_0": put(F(w4), "VEC4", 5126, 34962)}

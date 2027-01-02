@@ -1,6 +1,7 @@
 extends Node
 ## Photographs every hero for their badge and saves assets/ui/heroes/*.png. Run it again when a face changes:
-##   godot --path . --rendering-driver opengl3 --fixed-fps 60 res://tools/rigs/portraits.tscn
+##   godot --path . --rendering-driver opengl3 --fixed-fps 60 res://tools/rigs/portraits.tscn -- dot
+## Without a name after the two dashes it draws all six.
 
 const SIZE := 256
 
@@ -30,7 +31,10 @@ func _ready() -> void:
 		lamp.light_color = light[1]
 		lamp.light_energy = light[2]
 		studio.add_child(lamp)
+	var wanted := OS.get_cmdline_user_args()
 	for id: String in Db.table("characters"):
+		if not wanted.is_empty() and id not in wanted:
+			continue
 		var hero := HeroBody.new()
 		hero.model = "res://assets/models/%s.glb" % id
 		hero.rotation.y = 0.3

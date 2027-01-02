@@ -43,7 +43,7 @@ func _init(skeleton: Skeleton3D, look: HeroLook, hero: String) -> void:
 	_skeleton = skeleton
 	_look = look
 	_habit = HABITS.get(hero, HABITS["chad"])
-	_rest_lid = HeroLook.LOOKS.get(hero, HeroLook.LOOKS["chad"])["lid"]
+	_rest_lid = 0.0 if look.fit else HeroLook.LOOKS.get(hero, HeroLook.LOOKS["chad"])["lid"]
 	for bone: String in ["Jaw", "LeftBrow", "RightBrow"]:
 		_bones[bone] = skeleton.find_bone(bone)
 

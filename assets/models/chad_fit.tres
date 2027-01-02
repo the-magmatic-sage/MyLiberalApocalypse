@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HeroFit" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure/hero_fit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+eye_at = Vector3(0.0349, 0.0987, 0.0914)
+eye_size = Vector3(0.0188, 0.0174, 0.0200)
+dye_shades = Vector3(0.2926, 0.0674, 0.2516)
+collide = []
