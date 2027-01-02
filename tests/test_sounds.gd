@@ -51,7 +51,7 @@ func test_the_game_plays_them(t: Node) -> void:
 	game.swarm.spawn("follower", game.player.flat() + game.player.aim * 2.0)
 	game.player._fire()
 	game.player.start_dodge(Vector2(1, 0))
-	game.player.skill.use()
+	game.player.skills[2].use()
 	game.player.health = 10.0
 	game.causes.tick(game.causes.next_in - 1.0)
 	game.causes.tick(1.5)

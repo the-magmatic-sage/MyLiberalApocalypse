@@ -49,3 +49,8 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert approved merging all open work. Claude joined pull requests 10 to 21 into one game: route, sounds, music, menus, guns and crates, movement and gore, the mall, Mission 1, ground and light, props, vehicles, houses, size savings and Chad's new look. The parts were made to work together and the menus moved to the front road, where nothing hides the hero.
 - The camera now stops short of the map edge, so the bare land outside the walls no longer fills half the screen at the armadillo and the cactus.
 - Engelbert asked to continue with the heroes. Built with Claude: Dot, Mark, Roxy, Aleika and Red got faces of their own, with different skulls, noses, brows, eyes and hair, and marks such as freckles, stubble and a scar. New collars for Dot, Red and Roxy. Bump pictures shrank, so each hero takes a third to a half less graphics memory.
+
+## 2027-01-02
+
+- Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.
+- Engelbert decided that the ending does not put zombies back together: torn limbs stay off, and some gritty realism balances the satire. The line in `LORE.md` that said nobody dies on screen was changed to match, worded by Claude.

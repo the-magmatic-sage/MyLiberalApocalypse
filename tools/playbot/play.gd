@@ -110,7 +110,10 @@ func _play(delta: float) -> void:
 		_say("STUCK at %s going to %s" % [me, goal])
 		_stuck = 0.0
 	_press("dodge", (danger or close.size() >= 4) and game.player.dodge_wait <= 0.0)
-	_press("skill", game.player.skill.wait <= 0.0 and game.swarm.query_circle(me, 4.5).size() >= 6)
+	var packed := game.swarm.query_circle(me, 4.5).size() >= 6
+	for i in game.player.skills.size():
+		_press("skill_%d" % (i + 1), game.player.skills[i].wait <= 0.0 and packed)
+	_press("interact", game.chests.in_reach())
 	var aim := _aim_at(me)
 	var tight := game.swarm.query_circle(me, 2.8).size()
 	_press("swing", tight >= 3)

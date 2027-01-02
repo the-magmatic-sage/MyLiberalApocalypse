@@ -32,11 +32,18 @@ func _draw() -> void:
 	Look.write(self, "ALWAYS", Vector2(40, 348), 28, Look.RED, Look.SLANT)
 	Look.write(self, row["passive"], Vector2(150, 343), Look.fit(row["passive"], Look.PLAIN, 34, wide - 110), Look.INK)
 	_draw_bonuses(Vector2(150, 392))
-	draw_style_box(Look.slab(Look.INK, 0.0, colour, 6), Rect2(40, 468, wide, 160))
-	Look.burst(self, Vector2(112, 548), 54, colour)
-	Look.write(self, "R", Vector2(62, 508), 76, Look.INK, Look.LOUD, 100, HORIZONTAL_ALIGNMENT_CENTER)
-	Look.write(self, row["skill"]["name"], Vector2(188, 482), 48, colour, Look.LOUD)
-	_wrap(row["skill"]["text"], Vector2(188, 540), 29, wide - 170, Look.PAPER)
+	for i in Player.SKILL_KEYS.size():
+		_draw_skill(row["skills"][i], Player.SKILL_KEYS[i], Rect2(40, 442 + i * 80, wide, 74), colour)
+
+
+func _draw_skill(skill: Dictionary, key: String, box: Rect2, colour: Color) -> void:
+	draw_style_box(Look.slab(Look.INK, 0.0, colour, 4), box)
+	draw_rect(Rect2(box.position, Vector2(66, box.size.y)), colour)
+	Look.write(self, key, box.position + Vector2(0, 10), 52, Look.INK, Look.LOUD, 66, HORIZONTAL_ALIGNMENT_CENTER)
+	Look.write(self, skill["name"], box.position + Vector2(82, 4), 34, colour, Look.LOUD)
+	Look.write(self, "%d s" % int(skill["wait"]), box.position + Vector2(0, 8), 26, Look.MUTED, Look.SLANT, box.size.x - 14, HORIZONTAL_ALIGNMENT_RIGHT)
+	var wide := box.size.x - 96
+	Look.write(self, skill["text"], box.position + Vector2(82, 40), Look.fit(skill["text"], Look.PLAIN, 25, wide), Look.PAPER)
 
 
 func _draw_bonuses(at: Vector2) -> void:
