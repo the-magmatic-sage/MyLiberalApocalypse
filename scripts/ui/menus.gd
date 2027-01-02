@@ -10,6 +10,9 @@ signal leave_bench
 signal shop
 signal leave_mall
 signal quit
+## On to the next place after a win, and another place from the title.
+signal next_stop
+signal change_stop
 
 var title := TitleScreen.new()
 var pause := PauseScreen.new()
@@ -36,6 +39,8 @@ func _ready() -> void:
 	pause.quit.connect(quit.emit)
 	results.again.connect(restart.emit)
 	results.change_hero.connect(change_hero.emit)
+	results.next_stop.connect(next_stop.emit)
+	title.change_stop.connect(change_stop.emit)
 	results.quit.connect(quit.emit)
 	title.shop.connect(shop.emit)
 	results.shop.connect(shop.emit)

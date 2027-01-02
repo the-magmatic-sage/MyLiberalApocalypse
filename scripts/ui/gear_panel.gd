@@ -25,6 +25,7 @@ func refresh(player: Player, delta: float) -> void:
 	var blink := int(_clock * 8.0) % 2 if weapon.locked_for > 0.0 else int(_clock * 3.0) % 2
 	var now := "%s %d %.2f %.2f %d %.1f %d %s %s" % [weapon.id, weapon.rounds, weapon.reload_share(), weapon.heat / weapon.heat_capacity(), blink,
 		player.dodge_wait, int(weapon.locked_for > 0.0), player.character["name"], player.by_stick]
+	now += str(player.disputed, player.hands_full)
 	for i in player.skills.size():
 		var skill := player.skills[i]
 		if skill.wait <= 0.0 and not _was_ready[i]:
@@ -50,6 +51,10 @@ func _draw() -> void:
 		var box := IN_HAND if held else SLOT
 		x -= box.x
 		_draw_slot(i, Rect2(Vector2(x, size.y - METER - 10 - box.y), box), held, colour)
+		if i == _player.disputed:
+			_draw_tag(Vector2(x, size.y - METER - 50 - box.y), box.x, "DISPUTED: HALF DAMAGE", Look.RED)
+		elif held and _player.hands_full:
+			_draw_tag(Vector2(x, size.y - METER - 50 - box.y), box.x, "SHOOT TO THROW", Look.TAPE)
 		x -= GAP
 	var meter := _draw_rounds if _player.weapon().has_magazine() else _draw_heat
 	meter.call(Vector2(size.x - wide, size.y - METER), wide)
@@ -58,6 +63,11 @@ func _draw() -> void:
 		_draw_skill(i, Vector2(left - 62 - (SKILL * 2 + 18) * (_player.skills.size() - 1 - i), size.y - 92), colour)
 	var recovery := _player.boosts.lowered(float(Db.table("player")["dodge"]["recovery"]), "dodge_recovery")
 	_draw_dodge(Rect2(left - 62 - (SKILL * 2 + 18) * 2 - SKILL, size.y - 20, (SKILL * 2 + 18) * 2 + SKILL * 2, 14), 1.0 - clampf(_player.dodge_wait / recovery, 0.0, 1.0))
+
+
+func _draw_tag(at: Vector2, wide: float, text: String, colour: Color) -> void:
+	draw_style_box(Look.slab(colour, 0.12, Look.INK, 4), Rect2(at, Vector2(wide, 34)))
+	Look.write(self, text, at + Vector2(6, 3), Look.fit(text, Look.SLANT, 24, wide - 22), Look.INK if colour == Look.TAPE else Look.PAPER, Look.SLANT, wide - 12, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_slot(i: int, box: Rect2, held: bool, colour: Color) -> void:

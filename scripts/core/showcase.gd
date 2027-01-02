@@ -9,7 +9,6 @@ const SPOT := Vector3(0, 0, 36)
 ## The hero stands to the right of the title, and to the left of the employee file.
 const TITLE_SIDE := -1.95
 const FILE_SIDE := 1.15
-const DUSK := Color(0.55, 0.2, 0.13)
 const MOB := 70
 const SHOPPERS := 16
 const MALL_AIR := Color(0.34, 0.2, 0.42)
@@ -20,7 +19,7 @@ static func fill(swarm: Swarm, air: Atmosphere) -> void:
 	swarm.cause = {"speed": 0.0, "separation": 0.8}
 	for i in MOB:
 		swarm.spawn("follower", Vector2(randf_range(-9, 9), SPOT.z - 2.6 - 11.0 * pow(randf(), 1.3)))
-	air.studio(Color(1.0, 0.72, 0.45), DUSK)
+	air.studio(air.mood["studio"], air.mood["studio_air"])
 
 
 static func place(camera: Camera3D, player: Player, side: float) -> void:

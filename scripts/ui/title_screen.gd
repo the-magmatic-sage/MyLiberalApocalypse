@@ -6,12 +6,14 @@ signal play
 signal shop
 signal settings
 signal credits
+signal change_stop
 
 ## Browsers allow sound only after a click or key, so the very first screen asks for one.
 static var clocked_in := false
 
 var _ask := Look.label(54, Look.INK, Look.LOUD, HORIZONTAL_ALIGNMENT_CENTER)
 var _lines: Array[Control] = []
+var _stop: Button
 
 
 func _build() -> void:
@@ -53,9 +55,16 @@ func _build() -> void:
 	_ask.text = "CLICK TO CLOCK IN"
 	Look.place(root, _ask, Vector2(0, 0.5), Rect2(126, 40, 480, 78))
 	var start := root.get_child_count()
-	first = menu([["PLAY", play.emit], ["THE MALL", shop.emit], ["SETTINGS", settings.emit], ["CREDITS", credits.emit]], Vector2(0, 0.5), Vector2(126, 20))
+	first = menu([["PLAY", play.emit], ["STOP", change_stop.emit], ["THE MALL", shop.emit], ["SETTINGS", settings.emit], ["CREDITS", credits.emit]], Vector2(0, 0.5), Vector2(126, 20))
 	for i in range(start, root.get_child_count()):
 		_lines.append(root.get_child(i))
+	_stop = _lines[1] as Button
+	_stop.size.x = 1020
+
+
+## The place the van is going to. Pressing it picks the other one.
+func name_stop(place: String) -> void:
+	_stop.text = "STOP: %s" % place.to_upper()
 
 
 func open() -> void:

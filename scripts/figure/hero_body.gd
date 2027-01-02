@@ -32,6 +32,7 @@ var _hip_turn := 0.0
 var _heading := Vector2(0, 1)
 var _kick := 0.0
 var _chain := SwingChain.new()
+var _lift := 0.0
 var _time := 0.0
 var _facing := 0.0
 ## Overlapping action: the gun and the head are loose weights that trail the body.
@@ -242,6 +243,7 @@ func _hold_gun(skeleton: Skeleton3D) -> void:
 		_free_hand(shoulder * Transform3D(Basis.looking_at(reach, up) * _hands["RightHand"], reach * ARM), _act.hand.w)
 	if swinging > 0.0:
 		_free_hand(shoulder * Melee.wrist(melee.hand(ARM), _hands["RightHand"]), swinging)
+	_hold_up(chest)
 
 
 ## Takes the right hand off the gun.
@@ -253,6 +255,20 @@ func _free_hand(wrist: Transform3D, share: float) -> void:
 ## How high a dodge hops. Some stay down.
 func _height() -> float:
 	return weight.height * (0.12 if _act.now in Act.LOW else 1.0)
+
+
+## Arms up, palms under the load. The gun waits out of sight.
+func _hold_up(chest: Transform3D) -> void:
+	_lift = move_toward(_lift, 1.0 if carrying else 0.0, get_process_delta_time() * 6.0)
+	_rig.visible = _lift < 0.5
+	if _lift <= 0.0:
+		return
+	var up := smoothstep(0.0, 1.0, _lift)
+	for hand in FullBodyIK.HANDS:
+		var side := 1.0 if hand == "LeftHand" else -1.0
+		var palm := chest * Transform3D(Basis(Vector3.BACK, side * 1.5), Vector3(side * 0.34, 0.66, 0.12))
+		ik.targets[hand].transform = ik.targets[hand].transform.orthonormalized().interpolate_with(palm.orthonormalized(), up)
+		ik.poles[hand].position = ik.poles[hand].position.lerp(chest * Vector3(side * 1.1, 0.1, 0.2), up)
 
 
 func _wrist(hand: String) -> Transform3D:

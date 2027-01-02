@@ -23,6 +23,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
 | 2027-01-02 | Claude Opus 5.6 | Studying five reference videos Engelbert sent and writing up the lessons. No picture, sound or text from the videos is in the game or this repository | No, research only |
 | 2027-01-02 | faster-whisper with OpenAI's Whisper small.en model | Turning the speech in those videos into text, on our own machine | No, research only |
+| 2027-01-02 | Claude Opus 5.6 | Mission 2: the campus, its enemies and objectives, and sculpting Professor Tenure and the Protesters in Python code (`tools/sculpt/make_boss.py`) | Yes |
 
 ## Engine, add-ons and assets
 

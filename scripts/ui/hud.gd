@@ -107,7 +107,7 @@ func show_world(game: Main, delta: float) -> void:
 	_tags.refresh(game)
 	marks.refresh(game, delta)
 	var leads := game.stress == 0 and mission.row.has("map") and not mission.fighting and not mission.done
-	_pointer.refresh(mission.target() if leads else Vector2.INF, hero)
+	_pointer.refresh(game.stage.pointed_at() if leads else Vector2.INF, hero)
 
 
 func show_coins(amount: int, delta: float) -> void:

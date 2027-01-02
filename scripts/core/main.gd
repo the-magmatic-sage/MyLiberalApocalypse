@@ -13,6 +13,9 @@ const EDGE_SOUTH := 6.0
 const FALL_TIME := 1.1  # Seconds to see the fall before the card covers it
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
 
+## The stops of the route that can be played, in order.
+const ROUTE: Array[String] = ["pleasant_acres", "unlearning"]
+
 ## Set before the scene starts. Tests use the small grey "test_arena".
 var mission_id := "pleasant_acres"
 var state := State.TITLE
@@ -35,6 +38,7 @@ var stress := 0
 
 var _fx := Fx.new()
 var _gun_fx: GunFx
+var _elites: Elites
 var _hud := Hud.new()
 var _choice := Choice.new()
 var _jackpot := Jackpot.new()
@@ -63,7 +67,7 @@ func _ready() -> void:
 	swarm = Swarm.new(half)
 	stage = Stage.new(swarm)
 	if place.has("map"):
-		stage.level = Level.new(place["map"], swarm.nav)
+		stage.level = Campus.new(place["map"], swarm.nav) if Db.row("maps", place["map"]).get("style") == "campus" else Level.new(place["map"], swarm.nav)
 		add_child(stage.level)
 	else:
 		add_child(Arena.new(half))
@@ -72,7 +76,8 @@ func _ready() -> void:
 	player = Player.new()
 	player.swarm = swarm
 	_gun_fx = GunFx.new(player, swarm, _fx)
-	for node: Node in [swarm, stage, citizens, cells, coins, _fx, _hud, _choice, _jackpot, _roster, _menus, player, _gun_fx, chests, _camera,
+	_elites = Elites.new(swarm, player)
+	for node: Node in [swarm, _elites, stage, citizens, cells, coins, _fx, _hud, _choice, _jackpot, _roster, _menus, player, _gun_fx, chests, _camera,
 			GameSounds.new(self), GunSounds.new(player, _gun_fx), music, Conductor.new(self)]:
 		add_child(node)
 	_camera.fov = 45.0
@@ -83,6 +88,10 @@ func _ready() -> void:
 	citizens.bitten.connect(func(at: Vector2) -> void: _fx.number(at, "ACTUALLY...", CitizenMarkers.VIOLET))
 	citizens.turned.connect(func(at: Vector2, look: float) -> void: swarm.spawn("follower", at, look))
 	stage.hero_struck.connect(player.take_damage)
+	stage.hero_shoved.connect(player.shove)
+	stage.hands_changed.connect(func(full: bool) -> void: player.hands_full = full)
+	player.threw.connect(stage.throw)
+	_elites.said.connect(func(at: Vector2, text: String) -> void: _fx.number(at, text, Elites.RED))
 	stage.shook.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
 	stage.said.connect(func(at: Vector2, text: String) -> void: _fx.number(at, text, Color.WHITE))
 	stage.burst.connect(func(at: Vector2, radius: float) -> void:
@@ -115,6 +124,8 @@ func _ready() -> void:
 			_open_title()
 		else:
 			_open_roster())
+	_menus.next_stop.connect(func() -> void: travel.call_deferred(next_stop(), true))
+	_menus.change_stop.connect(func() -> void: travel.call_deferred(ROUTE[(ROUTE.find(mission_id) + 1) % ROUTE.size()], false))
 	_menus.resume.connect(_enter.bind(State.PLAY))
 	_menus.restart.connect(start)
 	_menus.change_hero.connect(_open_roster)
@@ -138,6 +149,30 @@ func start(id := "") -> void:
 		hero = id
 	_reset()
 	_enter(State.PLAY)
+
+
+## Where the van goes after this mission, or nothing when the road ends here for now.
+func next_stop() -> String:
+	var index := ROUTE.find(mission_id) + 1
+	return ROUTE[index] if index > 0 and index < ROUTE.size() else ""
+
+
+## Another place is another Main: nothing of this one is kept but the hero.
+func travel(to: String, straight_in: bool) -> void:
+	_bank()
+	var road := get_parent()
+	var tree := get_tree()
+	var was_scene := tree.current_scene == self
+	var next: Main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	next.mission_id = to
+	next.hero = hero
+	road.remove_child(self)
+	road.add_child(next)
+	if was_scene:
+		tree.current_scene = next
+	if straight_in:
+		next.start(next.hero)
+	queue_free()
 
 
 func has_checkpoint() -> bool:
@@ -180,6 +215,7 @@ func _physics_process(delta: float) -> void:
 	causes.tick(delta)
 	if stress == 0:
 		stage.step(delta, player.flat())
+		_elites.step(player.flat())
 		if mission.fighting:
 			# Whatever shoves the hero, the tape holds.
 			var inside := player.flat().clamp(mission.arena().position, mission.arena().end)
@@ -253,6 +289,9 @@ func _reset() -> void:
 	var from: Vector2 = _checkpoint.get("at", Vector2(mission.row["start"][0], mission.row["start"][1]) if mission.row.has("start") else Vector2.ZERO)
 	player.position = Vector3(from.x, 0, from.y)
 	swarm.foes.clear()
+	player.hands_full = false
+	player.disputed = -1
+	player.burden = float(mission.row.get("scanner", {}).get("carry_speed", 1.0))
 	stage.enter(mission)
 	_air.daylight()
 
@@ -280,7 +319,7 @@ func _spawn() -> void:
 		at = at.clamp(Vector2.ONE * -swarm.half_size, Vector2.ONE * swarm.half_size)
 		# Near a wall the point can be pushed on screen. Skip it and try next tick.
 		if minf(at.distance_to(player.flat()), at.distance_to(view_middle())) > 14.0 and swarm.nav.is_open(at) and swarm.nav.is_reachable(at):
-			swarm.spawn("follower", at)
+			swarm.spawn(stage.next_enemy() if stress == 0 else "follower", at)
 
 
 func _on_killed(at: Vector2) -> void:
@@ -340,6 +379,7 @@ func _enter(new_state: State) -> void:
 func _open_title() -> void:
 	_open_showcase(State.TITLE)
 	_show_hero(hero)
+	_menus.title.name_stop(mission.row["name"])
 	_menus.title.open()
 
 
@@ -441,7 +481,7 @@ func _end(won: bool) -> void:
 
 func _place_marker() -> void:
 	var row := mission.objective()
-	_marker.visible = row["kind"] in ["hold", "reach"] and stress == 0
+	_marker.visible = (row["kind"] in ["hold", "reach"] or (row["kind"] == "scan" and not mission.scanning)) and stress == 0
 	if _marker.visible:
 		_marker.position = Vector3(mission.target().x, 0.03, mission.target().y)
 		_marker.scale = Vector3(float(row["radius"]), 1, float(row["radius"]))
@@ -452,7 +492,7 @@ func _build_world(half: float) -> void:
 	add_child(_marker)
 	if stage.level == null:
 		Terrain.clear_air()
-	_air = Atmosphere.new(stage.level != null)
+	_air = Atmosphere.new(stage.level != null, stage.level.map.get("hour", "dusk") if stage.level else "dusk")
 	add_child(_air)
 	_shadows = SoftShadows.new(half)
 	add_child(_shadows)

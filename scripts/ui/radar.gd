@@ -51,7 +51,7 @@ func _draw() -> void:
 			if not foe is Board.Seat:
 				_rim(middle, (foe.at - me) * grow, 7.0, Color.WHITE)
 	if _game.mission.row.has("map") and not _game.mission.fighting and not _game.mission.done:
-		_rim(middle, (_game.mission.target() - me) * grow, 7.0, Look.TAPE)
+		_rim(middle, (_game.stage.pointed_at() - me) * grow, 7.0, Look.TAPE)
 	# The hero, pointing where they aim.
 	var aim := _game.player.aim
 	var side := aim.orthogonal()

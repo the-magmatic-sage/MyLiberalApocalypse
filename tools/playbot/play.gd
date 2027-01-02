@@ -1,7 +1,7 @@
 extends Node
 ## Plays a mission by itself, through the real input actions, and prints how long each part took.
 ## It is for timing and for catching dead ends. It cannot say whether the game is fun.
-##   godot --headless --fixed-fps 60 res://tools/playbot/play.tscn -- [seed] [immortal] [hero=dot] [minutes=25] [crowd=150]
+##   godot --headless --fixed-fps 60 res://tools/playbot/play.tscn -- [seed] [immortal] [hero=dot] [minutes=25] [crowd=150] [mission=unlearning] [from=2]
 
 var game: Main
 var deaths := 0
@@ -19,6 +19,8 @@ var _stuck := 0.0
 
 func _ready() -> void:
 	var hero := "chad"
+	var from := 0
+	game = load("res://scenes/main.tscn").instantiate()
 	for word in OS.get_cmdline_user_args():
 		if word.is_valid_int():
 			seed(int(word))
@@ -28,14 +30,19 @@ func _ready() -> void:
 			_minutes = float(word.trim_prefix("minutes="))
 		elif word.begins_with("crowd="):
 			Settings.crowd = int(word.trim_prefix("crowd="))
-	game = load("res://scenes/main.tscn").instantiate()
+		elif word.begins_with("mission="):
+			game.mission_id = word.trim_prefix("mission=")
+		elif word.begins_with("from="):
+			from = int(word.trim_prefix("from="))
 	add_child(game)
 	game.start(hero)
+	if from > 0:
+		_skip_to(from)
 	game.player.invincible = "immortal" in OS.get_cmdline_user_args()
 	game.stage.boss_met.connect(func(row: Dictionary) -> void: _say("met " + row["name"]))
 	game.stage.boss_left.connect(func() -> void: _say("boss gone"))
 	game.stage.said.connect(func(_at: Vector2, text: String) -> void:
-		if "TIE" in text or "QUORUM" in text or "PETUNIAS" in text or "RECESS" in text or "PFFT" in text:
+		if "TIE" in text or "QUORUM" in text or "PETUNIAS" in text or "RECESS" in text or "PFFT" in text or "FOUND" in text or "CALM" in text or "TERM" in text or "PROJECT" in text or "SHORTCUT" in text or "SPACE" in text or "LEAD" in text or "BOOKS" in text:
 			_say("  " + text))
 	_path = Nav.new(game.swarm.half_size)
 	_path.reach = 400
@@ -67,6 +74,17 @@ func _physics_process(delta: float) -> void:
 		_index = game.mission.index
 		_index_since = _clock
 	_play(delta)
+
+
+## Starts at a later objective, with the level a run has by then.
+func _skip_to(index: int) -> void:
+	for i in index * 3:
+		game.levels.take(game.levels.offers()[0])
+	var at: Array = game.mission.row["objectives"][index]["at"]
+	game._checkpoint = {"index": index, "elapsed": 0.0, "kills": 0, "levels": game.levels.save(), "saved": 0, "lost": 0, "at": Vector2(at[0], at[1])}
+	game.state = Main.State.DEAD
+	game.start()
+	_index = index
 
 
 func _say(text: String) -> void:
@@ -122,6 +140,11 @@ func _play(delta: float) -> void:
 	if aim != Vector2.INF:
 		_hold("aim_left", "aim_right", "aim_up", "aim_down", (aim - me).normalized())
 	var weapon := game.player.weapon()
+	if game.player.hands_full:
+		# Throw it in from the door, or at a crowd that is too close.
+		_hold("aim_left", "aim_right", "aim_up", "aim_down", (_path.way(me, goal)).normalized())
+		_press("shoot", tight >= 5 or (me.distance_to(goal) < 9.0 and game.swarm.nav.is_clear(me, goal)))
+		return
 	_hold_button("shoot", aim != Vector2.INF and aim.distance_to(me) < 17.0 and weapon.heat < weapon.heat_capacity() * 0.92)
 
 
@@ -135,7 +158,7 @@ func _inside(at: Vector2) -> bool:
 func _goal(me: Vector2) -> Vector2:
 	var goal := game.mission.target()
 	var boss := game.stage.boss
-	if boss and boss.open and (boss is Board or (boss as Larry).move == Larry.Move.STUNNED):
+	if boss and boss.open and (not boss is Larry or (boss as Larry).move == Larry.Move.STUNNED):
 		return boss.at + (me - boss.at).normalized() * 6.0  # Stunned: close in.
 	if boss is Larry:
 		# Stand behind the nearest standing planter, seen from Larry.
@@ -147,6 +170,17 @@ func _goal(me: Vector2) -> Vector2:
 				closest = middle.distance_to(me)
 				best = middle + (middle - boss.at).normalized() * 3.0
 		return best.clamp(boss.arena.position + Vector2.ONE, boss.arena.end - Vector2.ONE)
+	if boss is Tenure and not (boss as Tenure).standing().is_empty():
+		var slates := (boss as Tenure).standing()
+		slates.sort_custom(func(a: Foe, b: Foe) -> bool: return a.at.distance_to(me) < b.at.distance_to(me))
+		return _circle(me, slates[0].at, 5.0)
+	if boss is Occupation:
+		# Keep a barricade between the hero and both of them.
+		for thing in (boss as Occupation).barricades:
+			var middle: Vector2 = (thing["area"] as Rect2).get_center()
+			var spot := middle + (middle - boss.at).normalized() * 5.0
+			if boss.arena.grow(-1.0).has_point(spot) and middle.distance_to(boss.at) > 3.0:
+				return spot
 	if boss:
 		var around := (me - boss.at).normalized().rotated(0.5 * _spin) * 8.0
 		var spot := (boss.at + around).clamp(boss.arena.position + Vector2.ONE, boss.arena.end - Vector2.ONE)
@@ -157,6 +191,12 @@ func _goal(me: Vector2) -> Vector2:
 		"mascot":
 			if me.distance_to(goal) < 11.0:
 				return _circle(me, goal, 6.0)
+		"scan":
+			var scanner := game.stage.scanner
+			if scanner.where == Scanner.Where.LYING:
+				return scanner.at
+			if scanner.where == Scanner.Where.WORKING:
+				return _circle(me, goal, 5.0)
 		"hold":
 			if me.distance_to(goal) < float(game.mission.objective()["radius"]):
 				return _circle(me, goal, float(game.mission.objective()["radius"]) * 0.6)

@@ -22,6 +22,12 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board` |
 | `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `crowd_size` (how many zombies this computer gets, and what each is worth), `mascot`, `van`, `cause_director` (the Current Thing) |
 | `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `zombie_marks` (the zombie aimed at, hit numbers, cursor ticks), `radar`, `foe_tags` (names and hints over mascots, boss seats and hold circles), `skill_icon`, `notice_card`, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
+| `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board`, `tenure` (boards first, then a pulse, a quiz and a group project), `occupation` (two of `protester`, one pool of health) |
+| `scripts/level/campus.gd` | Unlearning University: a `Level` with its own buildings, lamps and shortcut gates |
+| `scripts/figure/boss_body.gd` | The sculpted bosses' skeleton and movement. `tools/sculpt/make_boss.py` bakes the models |
+| `scripts/swarm/elites.gd` | Lantern Bearer, Fact Checker and Student Union. They are rows in the swarm with a job, at most 12 alive |
+| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `mascot`, `van`, `scanner` (carried, thrown and set down for the scans), `cause_director` (the Current Thing) |
+| `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
 | `assets/fonts/` | Passion One and Barlow Condensed, with their licences |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/`. `anatomy.py` holds the body and each hero's measurements, `heroes.py` their faces and clothes, `make_hero.py` bakes them, `check_shape.py` measures them |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet, and `motion_room.tscn` (F6) to watch movement up close on bumpy ground |
@@ -46,13 +52,13 @@ A zombie that is knocked out leaves the arrays at once, so it cannot hurt or blo
 
 A cause is a row in `data/causes.json` that changes shared movement numbers. Three are built: BAN RUNNING, END PERSONAL SPACE and ABOLISH LEFT TURNS. The rest have `"built": false` and are never picked.
 
-Bosses and mascots are `Foe` nodes in `swarm.foes`. Every weapon, skill and helper hits them through the swarm, so none needs its own boss code. Elites will be the same, at most 12 alive.
+Bosses and mascots are `Foe` nodes in `swarm.foes`. Every weapon, skill and helper hits them through the swarm, so none needs its own boss code. Elites are rows in the swarm instead: `Elites` tells them what to do with `swarm.command()`.
 
 Walls are `TALL` (stop feet and shots) or `LOW` (stop feet only). The way to the hero is flooded out from the hero, 400 cells a tick.
 
 ## A new mission
 
-A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint.
+A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint. `Main.ROUTE` is the order of the stops, and the map's `style` picks the builder (`campus` or the suburb).
 
 ## Crowd size
 
