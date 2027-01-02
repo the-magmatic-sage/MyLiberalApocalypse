@@ -6,17 +6,21 @@ extends SpringBoneSimulator3D
 ## How each kind moves: stiffness, drag, gravity, radius in metres.
 const KINDS := {
 	"Phys_Hammer": [0.70, 0.45, 1.00, 0.04], "Phys_ToolPouch": [1.40, 0.50, 0.90, 0.05], "Phys_Bag": [0.65, 0.40, 0.90, 0.07],
-	"Phys_Ponytail": [0.35, 0.25, 0.65, 0.04], "Phys_HairBun": [1.40, 0.45, 0.40, 0.05], "Phys_Headband": [0.20, 0.18, 0.55, 0.025],
-	"Phys_BeltTail": [0.25, 0.22, 0.85, 0.03], "Phys_GiSkirt": [0.45, 0.30, 0.70, 0.05], "Phys_Apron": [0.35, 0.28, 0.90, 0.04],
+	"Phys_Ponytail": [0.35, 0.25, 0.65, 0.04], "Phys_HairBun": [1.40, 0.45, 0.40, 0.05], "Phys_Headband": [0.60, 0.18, 0.30, 0.025],
+	"Phys_BeltTail": [0.90, 0.25, 0.50, 0.09], "Phys_GiSkirt": [1.60, 0.30, 0.25, 0.05], "Phys_Apron": [0.35, 0.28, 0.90, 0.04],
 	"Phys_Neckerchief": [0.30, 0.25, 0.75, 0.02], "Phys_Hood": [0.65, 0.45, 0.50, 0.06], "Phys_Drawstring": [0.20, 0.20, 0.95, 0.015],
 	"Phys_Tie": [0.25, 0.22, 0.95, 0.02], "Phys_Badge": [0.40, 0.30, 1.00, 0.02],
 }
 const PLAIN := [0.35, 0.25, 0.75, 0.03]
 
+var _body: Skeleton3D
+## Each capsule, and the two bones of the body it lies between.
+var _blocks: Dictionary[SpringBoneCollisionCapsule3D, PackedInt32Array] = {}
+
 
 ## Adds the springs to a skeleton, or nothing when it has no such bones.
-## `legs` are the two thighs to bump into: middle, radius and height, from the skeleton's own origin.
-static func attach(skeleton: Skeleton3D, legs: Array = []) -> Swinging:
+## `collide` is what they bump into: [bone, bone, radius], on the skeleton of the `body`. See HeroFit.
+static func attach(skeleton: Skeleton3D, body: Skeleton3D = null, collide: Array = []) -> Swinging:
 	var chains := PackedInt32Array()
 	for bone in skeleton.get_bone_count():
 		var above := skeleton.get_bone_parent(bone)
@@ -26,12 +30,16 @@ static func attach(skeleton: Skeleton3D, legs: Array = []) -> Swinging:
 		return null
 	var springs := Swinging.new()
 	skeleton.add_child(springs)
-	for leg: Array in legs:
+	springs._body = body
+	for row: Array in collide:
 		var block := SpringBoneCollisionCapsule3D.new()
-		block.radius = leg[1]
-		block.height = leg[2]
+		var ends := PackedInt32Array([body.find_bone(row[0]), body.find_bone(row[1])])
+		block.radius = row[2]
+		block.height = body.get_bone_global_rest(ends[0]).origin.distance_to(body.get_bone_global_rest(ends[1]).origin) + block.radius * 2.0
 		springs.add_child(block)
-		block.position = leg[0]
+		springs._blocks[block] = ends
+	if not collide.is_empty():
+		body.skeleton_updated.connect(springs._follow)
 	springs.setting_count = chains.size()
 	for index in chains.size():
 		var last := chains[index]
@@ -44,7 +52,7 @@ static func attach(skeleton: Skeleton3D, legs: Array = []) -> Swinging:
 		springs.set_drag(index, kind[1])
 		springs.set_gravity(index, kind[2])
 		springs.set_radius(index, kind[3])
-		springs.set_enable_all_child_collisions(index, not legs.is_empty())
+		springs.set_enable_all_child_collisions(index, not collide.is_empty())
 	return springs
 
 
@@ -53,3 +61,13 @@ func kind(bone: String) -> Array:
 		if bone.begins_with(start):
 			return KINDS[start]
 	return PLAIN
+
+
+## Lays the capsules along the bones of the body as it stands now.
+func _follow() -> void:
+	var to_here := get_skeleton().global_transform.affine_inverse() * _body.global_transform
+	for block in _blocks:
+		var from := to_here * _body.get_bone_global_pose(_blocks[block][0]).origin
+		var to := to_here * _body.get_bone_global_pose(_blocks[block][1]).origin
+		if not from.is_equal_approx(to):
+			block.transform = Transform3D(Basis(Quaternion(Vector3.UP, (to - from).normalized())), (from + to) * 0.5)

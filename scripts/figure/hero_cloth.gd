@@ -1,6 +1,6 @@
 class_name HeroCloth
 extends MeshInstance3D
-## Loose cloth on a hero: Chad's vest hem, Aleika's apron, the skirt of Roxy's jacket. It swings, drags and slides off the body.
+## Loose cloth on a hero who still comes from tools/sculpt: Aleika's apron. It swings, drags and slides off the body.
 ## Points with springs between them, pushed out of capsules that follow the bones. Simple enough for one thread.
 
 const ROWS := 4
@@ -9,8 +9,6 @@ const ROWS := 4
 const CUTS := {
 	"aleika": {"panels": [Vector3(-58, 58, 7)], "top": 1.005, "length": 0.44, "waist": Vector2(0.186, 0.140),
 		"hips": 0.152, "seat": 0.096, "thigh": 0.114, "colour": "3f86dd", "dye": "second", "band": "2f6cba", "band_at": Vector2(0.0, 0.05)},
-	"roxy": {"panels": [Vector3(3, 88, 5), Vector3(272, 357, 5), Vector3(104, 256, 7)], "top": 1.045, "length": 0.23, "waist": Vector2(0.172, 0.126),
-		"hips": 0.146, "seat": 0.120, "thigh": 0.110, "colour": "f1efe6", "dye": "main", "band": "dcd8cc", "band_at": Vector2(0.90, 0.95)},
 }
 const FLARE := 0.045
 const STEP := 1.0 / 60.0

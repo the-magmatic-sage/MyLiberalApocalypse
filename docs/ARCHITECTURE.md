@@ -26,7 +26,7 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/figure/boss_body.gd` | The sculpted bosses' skeleton and movement. `tools/sculpt/make_boss.py` bakes the models |
 | `scripts/swarm/elites.gd` | Lantern Bearer, Fact Checker and Student Union. They are rows in the swarm with a job, at most 12 alive |
 | `assets/fonts/` | Passion One and Barlow Condensed, with their licences |
-| `assets/models/` | Models and their textures, made by `tools/sculpt/`. `anatomy.py` holds the body and each hero's measurements, `heroes.py` their faces and clothes, `make_hero.py` bakes them, `check_shape.py` measures them. Chad is built in Blender by `tools/characters/` instead: see its README |
+| `assets/models/` | Models and their textures, made by `tools/sculpt/`. `anatomy.py` holds the body and each hero's measurements, `heroes.py` their faces and clothes, `make_hero.py` bakes them, `check_shape.py` measures them. Chad and Roxy are built in Blender by `tools/characters/` instead: see its README |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet, and `motion_room.tscn` (F6) to watch movement up close on bumpy ground |
 | `scripts/audio/` | `sfx` (plays effects, autoload `Sfx`), `sound_table` (loudness and limits), `game_sounds` (listens to the fight), `music` (crossfades, fight layer, stings, ducking), `conductor` (listens to `main` and picks the track) |
 | `assets/audio/` | Music, stings and ambience, made by `tools/music/` |
