@@ -14,7 +14,7 @@ SIZE = 1024
 # What moves a part: the skin under it ("body"), or only the part of the body it belongs to. Not listed: "body". A hero may add to this with REGION.
 REGION = {"hair": "head", "brows": "brows", "teeth": "mouth", "lower teeth": "mouth", "mouth": "mouth", "tank": "trunk", "vest": "trunk", "belt": "trunk", "buckle": "trunk", "trousers": "trunk", "boots": "foot", "soles": "foot", "tongue": "foot", "laces": "foot"}
 # The bone that each kind of carried model hangs on, as OWN in scripts/figure/hero_look.gd.
-HOLD = {"head": "Head", "hair": "Head", "back": "UpperChest", "chest": "UpperChest", "waist": "Hips"}
+HOLD = {"head": "Head", "hair": "Head", "back": "UpperChest", "chest": "UpperChest", "waist": "Hips", "skirt": "Hips"}
 HAIR = ["hair", "beard", "moustache", "brows"]
 
 
@@ -250,7 +250,7 @@ def make(name):
     picture(lay(marks)).resize((512, 512), Image.NEAREST).save(MODELS / f"{name}_dye.png", optimize=True); grey = s["colour"] @ [0.2126, 0.7152, 0.0722]
     shades = [round(float(np.median(grey[marks[:, c] > 0.5])), 4) if (marks[:, c] > 0.5).any() else 0.2 for c in range(3)]; carried = 0
     for ending, (budget, hangs, *size) in hero.CARRIED.items():
-        c = solid([p for p in P.all if p["name"] in budget], budget, [], *(size or [512]), hero.STRANDS); a, b, _ = pictures(c); hanging(MODELS / f"{name}_{ending}.glb", c, a, b, at[HOLD[ending]], hangs); carried += len(c["f"])
+        c = solid([p for p in P.all if p["name"] in budget], budget, [], *(size or [512]), hero.STRANDS); a, b, _ = pictures(c); hanging(MODELS / f"{name}_{ending}.glb", c, a, b, at[HOLD[ending]], hangs, dye_slots(hero, c, ending)); carried += len(c["f"])
     fit_file(name, eye - at["Head"], (v[hero.EYES].max(0) - v[hero.EYES].min(0)) / 2, shades, getattr(hero, "COLLIDE", {}))
     print(name, len(s["f"]), "triangles,", carried, "carried", round(time.time() - T), "s", flush=True)
 
@@ -289,7 +289,14 @@ def nearness(p, points, chains):
     return away(points) ** -3.0 / sum(away(c) ** -3.0 for c in chains)
 
 
-def hanging(path, s, colour, bump, pivot, hangs):
+def dye_slots(hero, s, ending):
+    """Which locker colour each point of a carried model takes, for shaders/dyed.gdshader: 0 none, 1 main, 2 second, 3 hair. The quarter keeps it off the edge."""
+    own = np.array(s["names"])[s["own"]]; main = np.isin(own, hero.DYE[0])
+    if hasattr(hero, "dyed"): main &= hero.dyed(s["v"], s["colour"][cKDTree(s["p"]).query(s["v"])[1]])
+    hair = ~np.isin(own, hero.DYE[0] + hero.DYE[1]) & (np.isin(own, HAIR) | (ending == "hair")); return np.column_stack([main + 2.0 * np.isin(own, hero.DYE[1]) + 3.0 * hair + 0.25, np.zeros(len(own))])
+
+
+def hanging(path, s, colour, bump, pivot, hangs, slots=None):
     """A carried model on a skeleton of its own, so that the game can let parts of it swing. What hangs names is fixed to the first bone.
     hangs: {bone: (part names, side or 0 for both, top, ..., tip)}. Two places make one stiff piece, more make a chain that bends.
     Chains that name the same parts and side share them by nearness."""
@@ -301,7 +308,7 @@ def hanging(path, s, colour, bump, pivot, hangs):
     weight[weight.sum(1) == 0, 0] = 1; rest = []
     for q in at:
         m = np.eye(4); m[:3, 3] = q - at[0]; rest.append(m)
-    glb.write(path, s["v"] - at[0], s["n"], s["uv"] * [1, -1] + [0, 1], s["f"], weight, order, parents, rest, colour, bump, credit="Made for this game."); glb.add_tangents(path)
+    glb.write(path, s["v"] - at[0], s["n"], s["uv"] * [1, -1] + [0, 1], s["f"], weight, order, parents, rest, colour, bump, credit="Made for this game.", uv2=slots); glb.add_tangents(path)
 
 
 if __name__ == "__main__":
