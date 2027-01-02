@@ -7,3 +7,4 @@ export_credentials.cfg
 graphify-out/*
 !graphify-out/graph.json
 __pycache__/
+tmp/

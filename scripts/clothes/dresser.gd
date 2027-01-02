@@ -10,8 +10,8 @@ const BONES := {"head": "Head", "face": "Head", "back": "UpperChest", "waist": "
 const HEAD_MIDDLE := Vector3(0, 0.076, 0.038)
 ## Hats and glasses were sculpted on a bigger head than the heroes have now.
 const HEAD_SIZE := 0.88
-## Heavy brows need glasses further out.
-const FACE_OUT: Dictionary[String, float] = {"chad": 0.014}
+## Heads built in Blender sit higher on their bone.
+const HEAD_LIFT: Dictionary[String, float] = {"chad": 0.030}
 ## The depth of Chad's chest, front to back. Others are scaled from it.
 const CHEST_DEPTH := 0.345
 ## Half the width and depth that belts were sculpted with, and the room between them and the body.
@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 	var body: MeshInstance3D
 	for found: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
-		if found.skin and found.mesh and found.name not in [&"OwnHead", &"OwnBack"] and not found.has_meta("garment"):
+		if found.skin and found.mesh and found.name not in [&"OwnHead", &"OwnBack", &"OwnWaist"] and not found.has_meta("garment"):
 			body = found
 			break
 	if _own_mesh == null:
@@ -79,6 +79,7 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 	# Measured on the body at rest, so it works for every hero.
 	var sizes := _sizes(skeleton)
 	var middle := skeleton.get_bone_global_rest(skeleton.find_bone("Head")).origin + HEAD_MIDDLE
+	middle.y += HEAD_LIFT.get((get_parent() as HeroBody).model.get_file().get_basename(), 0.0) if get_parent() is HeroBody else 0.0
 	for slot: String in ["head", "back", "waist"]:
 		for own in skeleton.find_children("Own" + slot.capitalize(), "", true, false):
 			(own as Node3D).visible = not (outfit.has(slot) or (slot == "waist" and outfit.has("legs")))
@@ -106,8 +107,6 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 			item.transform = bone.affine_inverse() * Transform3D(Basis.from_scale(size), middle if BONES[slot] == "Head" else bone.origin)
 			if slot == "waist":
 				item.position.z += _belt_at
-			if slot == "face":
-				item.position.z += FACE_OUT.get((get_parent() as HeroBody).model.get_file().get_basename(), 0.0)
 			holder.add_child(item)
 	var covered := ["top", "legs"].filter(func(slot: String) -> bool: return outfit.has(slot))
 	body.mesh = Tailor.under(body, skeleton, covered, outfit.has("head"), middle)

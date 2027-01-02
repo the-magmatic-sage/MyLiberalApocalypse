@@ -193,7 +193,7 @@ def make(name):
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or [*heroes.HEROES, "gun"]:
+    for name in sys.argv[1:] or [*[h for h in heroes.HEROES if h != "chad"], "gun"]  # Chad is made by tools/characters:
         if name == "gun":
             gun = sdf.Sculpt()
             gun.g = [g for g in chars.chad("gun").g if g["name"].startswith(("gun", "tank"))]
