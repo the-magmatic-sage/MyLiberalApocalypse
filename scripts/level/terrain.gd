@@ -2,8 +2,11 @@ class_name Terrain
 extends Node3D
 ## Draws the ground in one mesh, and paints a picture of the whole map from above that every outdoor
 ## shader reads: soft shadows, dark corners, worn paths and lamp light. The playing field stays flat.
+## Roads, paving, brick paths and beds are not meshes but a second picture, in GroundPlan.
 
-enum Kind { LAWN, DIRT, ASPHALT, SLABS, BRICKS, ROAD_PAINT }
+enum Kind { LAWN, DIRT, ASPHALT, SLABS, BRICKS, ROAD_PAINT, PLANNED }
+## Pictures in details.png, left to right and top to bottom.
+enum Detail { MANHOLE, DRAIN, TAR, OIL, SKID, LEAVES, PATCH, PAPERS }
 
 const TEXTURES := "res://assets/ground/"
 ## Picture points per metre, and metres of picture outside the walls.
@@ -12,6 +15,7 @@ const MARGIN := 4.0
 ## Which way shadows fall, in metres per metre of height. The sun never moves here.
 const SUN_FALL := Vector2(0.95, 0.5)
 const HILL := 3.4
+const DETAIL_LIFT := 0.012
 const HILL_CELL := 2.5
 const SHADE := 0
 const CORNER := 1
@@ -19,6 +23,7 @@ const WORN := 2
 const LAMP := 3
 
 var half := 30.0
+var plan: GroundPlan
 ## The picture as it is now, with everything standing, and without the things that can break.
 var _shown: Image
 var _full: Image
@@ -30,6 +35,8 @@ var _picture: ImageTexture
 var _tool := SurfaceTool.new()
 var _material := ShaderMaterial.new()
 var _hills := FastNoiseLite.new()
+var _details := SurfaceTool.new()
+var _has_details := false
 
 
 func _init(half_size: float) -> void:
@@ -41,6 +48,8 @@ func _init(half_size: float) -> void:
 	_hills.seed = 2045
 	_hills.frequency = 0.045
 	_hills.fractal_octaves = 4
+	_details.begin(Mesh.PRIMITIVE_TRIANGLES)
+	plan = GroundPlan.new(_reach)
 	_material.shader = load("res://shaders/ground.gdshader")
 	dress(_material)
 
@@ -62,6 +71,45 @@ func flat(area: Rect2, height: float, kind: Kind, colour: Color) -> void:
 	_quad([Vector3(area.position.x, height, area.position.y), Vector3(area.end.x, height, area.position.y),
 		Vector3(area.end.x, height, area.end.y), Vector3(area.position.x, height, area.end.y)],
 		[Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP], kind, colour)
+
+
+## The ground of a whole place, drawn from the plan. `wet` is how much rain is still standing on hard ground,
+## `stripe` how wide the mower goes, or 0 for a lawn nobody mows.
+func lay_plan(lawn: Color, road: Color, slabs: Color, bricks: Color, wet: float, stripe: float) -> void:
+	plan.fill(lawn)
+	flat(Rect2(-half, -half, half * 2.0, half * 2.0), 0.0, Kind.PLANNED, Color.WHITE)
+	for pair: Array in [["road", road], ["slabs", slabs], ["bricks", bricks]]:
+		_material.set_shader_parameter(pair[0], pair[1])
+	_material.set_shader_parameter("wet", wet)
+	_material.set_shader_parameter("stripe", stripe)
+
+
+## Where people leave the path: a line of bare earth along a curve through these points.
+func trail(points: Array, width: float) -> void:
+	var curve := Curve2D.new()
+	for i in points.size():
+		var way: Vector2 = (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) / 5.0
+		curve.add_point(points[i], -way, way)
+	curve.bake_interval = 1.5
+	var line := curve.get_baked_points()
+	for i in line.size() - 1:
+		var from := line[i]
+		var to := line[i + 1]
+		_paint(Rect2(from, Vector2.ZERO).expand(to).grow(width), func(at: Vector2, o: int) -> void:
+			var gap := at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, to))
+			_raise(o + WORN, 1.0 - gap / width))
+
+
+## A flat picture on the ground: a manhole, a drain, a stain.
+func detail(what: Detail, at: Vector2, size: float, turn := 0.0, colour := Color.WHITE) -> void:
+	_has_details = true
+	var cell := Vector2(what % 4, floori(what / 4.0))
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		var spot := at + ((corner - Vector2(0.5, 0.5)) * size).rotated(turn)
+		_details.set_color(colour)
+		_details.set_uv((cell + corner) / Vector2(4, 2))
+		_details.set_normal(Vector3.UP)
+		_details.add_vertex(Vector3(spot.x, DETAIL_LIFT, spot.y))
 
 
 ## Low hills outside the walls. The road south of the gate stays level.
@@ -149,10 +197,23 @@ func finish() -> void:
 	clear_air()
 	RenderingServer.global_shader_parameter_set("ground_map", _picture)
 	RenderingServer.global_shader_parameter_set("ground_scale", 1.0 / (_reach * 2.0))
+	_material.set_shader_parameter("plan", ImageTexture.create_from_image(plan.outlines()))
+	_material.set_shader_parameter("lawn", ImageTexture.create_from_image(plan.colours()))
 	_tool.index()
 	_tool.set_material(_material)
+	_show(_tool.commit())
+	if _has_details:
+		var paint := ShaderMaterial.new()
+		paint.shader = load("res://shaders/ground_details.gdshader")
+		paint.set_shader_parameter("pictures", load(TEXTURES + "details.png"))
+		_details.index()
+		_details.set_material(paint)
+		_show(_details.commit())
+
+
+func _show(mesh: Mesh) -> void:
 	var view := MeshInstance3D.new()
-	view.mesh = _tool.commit()
+	view.mesh = mesh
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The pond's second camera looks up from below and must not see the ground.
 	view.layers = Pond.GROUND_LAYER

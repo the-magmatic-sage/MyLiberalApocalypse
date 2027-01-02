@@ -43,10 +43,15 @@ func _draw() -> void:
 		point = (_goal - _hero).normalized()
 		at = at.clamp(inside.position, inside.end)
 	at += point * 5.0 * sin(_age * 5.0)
-	var side := point.orthogonal()
 	for part: Array in [[6.0, Look.INK], [0.0, Look.TAPE]]:
-		var more: float = part[0]
-		Look.shape(self, PackedVector2Array([at + point * (62 + more * 1.5), at + point * 34 + side * (20 + more * 1.4), at + point * 34 - side * (20 + more * 1.4)]), part[1])
-		Look.burst(self, at, 40 + more, part[1], 12)
-	Look.write(self, str(roundi(_goal.distance_to(_hero))), at - Vector2(40, 25), 36, Look.INK, Look.SLANT, 80, HORIZONTAL_ALIGNMENT_CENTER)
-	Look.write(self, "metres", at + Vector2(-40, 6), 17, Look.INK, Look.PLAIN, 80, HORIZONTAL_ALIGNMENT_CENTER)
+		_drop(at, point, 40.0 + float(part[0]), 68.0 + float(part[0]) * 1.7, part[1])
+	Look.write(self, "%d m" % roundi(_goal.distance_to(_hero)), at - Vector2(40, 22), 33, Look.INK, Look.SLANT, 80, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## A round sticker that runs out into a tip, like a drop.
+func _drop(at: Vector2, point: Vector2, radius: float, reach: float, colour: Color) -> void:
+	var points := PackedVector2Array([at + point * reach])
+	var open := acos(radius / reach)
+	for i in 33:
+		points.append(at + point.rotated(lerpf(open, TAU - open, i / 32.0)) * radius)
+	Look.shape(self, points, colour)

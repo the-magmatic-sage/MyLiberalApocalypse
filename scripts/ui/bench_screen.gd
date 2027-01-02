@@ -57,6 +57,7 @@ func _build() -> void:
 		Armoury.factory_paint(gun)
 		_refresh(false), 28)
 	Look.place(root, _factory, Vector2(1, 0.5), Rect2(-690, 392, 290, 46))
+	Look.place(root, Look.panel(Color(Look.INK, 0.6)), Vector2(0.5, 1), Rect2(-474, -256, 560, 236))
 	for slot in Armoury.CARRIED:
 		var button := menu_button("KEY %d" % (slot + 1), _carry_as.bind(slot), 32)
 		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -69,7 +70,7 @@ func _build() -> void:
 	Look.place(root, _try, Vector2(0.5, 1), Rect2(-450, -100, 272, 56))
 	var load_up := menu_button("RELOAD", func() -> void: _player.weapon().reload(), 36)
 	Look.place(root, load_up, Vector2(0.5, 1), Rect2(-166, -100, 228, 56))
-	first = menu_button("DONE", leave, 44)
+	first = menu_button("DONE", leave, 44, true)
 	Look.place(root, first, Vector2(0, 0), Rect2(500, 62, 180, 62))
 
 

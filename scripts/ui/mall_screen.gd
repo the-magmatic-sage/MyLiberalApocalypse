@@ -25,6 +25,8 @@ var turned := 0.0
 
 var _game: Main
 var _set: MallSet
+## The dark card under the clothes. Shorter while there is no button on it.
+var _shelf := Look.panel(Color(Look.INK, 0.72))
 var _goal := 0.0
 var _tabs: Array[StoreTab] = []
 var _pages: Array[StoreTab] = []
@@ -38,10 +40,7 @@ var _who := Look.label(34, Look.PAPER, Look.LOUD, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _build() -> void:
-	var dark := Look.shade(Color(Look.INK, 0.62))
-	dark.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Look.place(root, dark, Vector2(1, 0.5), Rect2(-840, -410, 800, 910))
+	Look.place(root, _shelf, Vector2(1, 0.5), Rect2(-840, -424, 800, 910))
 	heading("LAST MALL STANDING", Vector2(0, 0), Vector2(70, 40), 84)
 	var back := menu_button("LEAVE", leave, 36)
 	Look.place(root, back, Vector2(0, 0), Rect2(74, 168, 170, 54))
@@ -52,7 +51,7 @@ func _build() -> void:
 			tab.title = Db.table("mall")["stores"][which]["name"]
 			tab.goods = Wardrobe.in_store(which)
 		# The locker stands a little apart from the stores.
-		Look.place(root, tab, Vector2(0, 0.5), Rect2(70 - _tabs.size() * 4, (-308 if which == LOCKER else -294) + _tabs.size() * 72, 384, 64))
+		Look.place(root, tab, Vector2(0, 0.5), Rect2(70, (-308 if which == LOCKER else -294) + _tabs.size() * 72, 384, 64))
 		tab.pressed.connect(func() -> void:
 			if is_ready():
 				visit(which))
@@ -78,7 +77,7 @@ func _build() -> void:
 	Look.place(root, _name, Vector2(1, 0.5), Rect2(-806, 178, 740, 64))
 	Look.place(root, _text, Vector2(1, 0.5), Rect2(-806, 244, 740, 84))
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_buy = menu_button("", press, 54)
+	_buy = menu_button("", press, 54, true)
 	_buy.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Look.place(root, _buy, Vector2(1, 0.5), Rect2(-790, 374, 700, 88))
 	for way: int in [-1, 1]:
@@ -189,6 +188,7 @@ func _refresh() -> void:
 			card.worn = Wardrobe.wears(hero, card.id)
 		card.queue_redraw()
 	_buy.visible = chosen != ""
+	_shelf.offset_bottom = 492.0 if _buy.visible else 354.0
 	if chosen == "":
 		_name.text = "Try something on"
 		if store == LOCKER:

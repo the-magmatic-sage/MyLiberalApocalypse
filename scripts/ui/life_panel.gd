@@ -1,11 +1,15 @@
 class_name LifePanel
 extends Control
-## Top left: the hero's badge with their level, life, Brain Cells, and the Gains for a while after one is picked.
+## Top left: the hero's round badge, with the Brain Cells filling a ring around it and the level on the rim,
+## the life beside it, and the Gains for a while after one is picked.
 
-const BLOCK_LIFE := 10.0
-const WIDE := 430.0
-const LEFT := 158.0
-const PHOTO := Rect2(6, 6, 116, 116)
+const WIDE := 430.0  # The life bar of a hero with 100 life. More life is a longer bar
+const LONGEST := 600.0
+const LEFT := 164.0
+const TALL := 38.0
+const BADGE := Vector2(76, 78)
+const PHOTO := 56.0
+const RING := 68.0
 
 var _life := 0.0
 var _most := 1.0
@@ -49,50 +53,44 @@ func _draw() -> void:
 	if _hero.is_empty():
 		return
 	var colour := Color(_hero["colour"] as String)
-	Look.write(self, (_hero["name"] as String).to_upper(), Vector2(LEFT, 2), 32, Look.PAPER, Look.SLANT, -1, HORIZONTAL_ALIGNMENT_LEFT, 9)
+	Look.write(self, (_hero["name"] as String).to_upper(), Vector2(LEFT + 4, 14), 34, Look.PAPER, Look.SLANT, -1, HORIZONTAL_ALIGNMENT_LEFT, 9)
 	_draw_life()
-	draw_style_box(Look.slab(Look.INK, 0.25), Rect2(LEFT - 12, 92, WIDE + 14, 24))
-	if _cells > 0.0:
-		draw_style_box(Look.slab(Look.CELL, 0.25), Rect2(LEFT - 7, 96, (WIDE + 4) * _cells, 16))
-	Look.write(self, "BRAIN CELLS", Vector2(LEFT + 2, 91), 19, Look.PAPER, Look.SLANT, -1, HORIZONTAL_ALIGNMENT_LEFT, 5)
-	# The badge photo turns red for a moment when it hurts.
-	draw_set_transform(Vector2(randf_range(-4, 4), randf_range(-4, 4)) * _jolt * Settings.shake, -0.03)
-	Look.face(self, _hero_id, colour.lerp(Look.RED, maxf(_jolt, 0.8 if _life <= _most * 0.3 else 0.0)), PHOTO)
-	draw_set_transform(Vector2.ZERO)
-	var middle := Vector2(120, 116)
+	# The badge shakes and turns red for a moment when it hurts.
+	var middle := BADGE + Vector2(randf_range(-4, 4), randf_range(-4, 4)) * _jolt * Settings.shake
+	draw_circle(middle, RING + 9, Look.INK, true, -1, true)
+	draw_arc(middle, RING, 0, TAU, 64, Color(1, 1, 1, 0.14), 11.0, true)
+	if _cells > 0.01:
+		draw_arc(middle, RING, -PI * 0.5, -PI * 0.5 + TAU * minf(_cells, 1.0), 64, Look.CELL.lerp(Color.WHITE, _bump), 11.0, true)
+	Look.face(self, _hero_id, colour.lerp(Look.RED, maxf(_jolt, 0.8 if _life <= _most * 0.3 else 0.0)), middle, PHOTO)
+	var seal := BADGE + Vector2(50, 54)
 	var size_now := 29.0 * (1.0 + 0.5 * _bump)
-	Look.burst(self, middle, size_now + 6.0, Look.INK, 12)
-	Look.burst(self, middle, size_now, Look.TAPE, 12)
-	Look.write(self, str(_level), middle - Vector2(40, 22), 35, Look.INK, Look.SLANT, 80, HORIZONTAL_ALIGNMENT_CENTER)
+	Look.burst(self, seal, size_now + 6.0, Look.INK, 10)
+	Look.burst(self, seal, size_now, Look.TAPE, 10)
+	Look.write(self, str(_level), seal - Vector2(40, 22), 35, Look.INK, Look.SLANT, 80, HORIZONTAL_ALIGNMENT_CENTER)
 	var shown := Hud.lingering(_gains_age)
 	if shown > 0.0:
 		_draw_gains(colour, shown)
 
 
 func _draw_life() -> void:
-	var blocks := ceili(_most / BLOCK_LIFE)
-	var step := WIDE / maxf(blocks, 10)
-	draw_style_box(Look.slab(Look.INK, 0.25), Rect2(LEFT - 8, 42, step * blocks + 10, 42))
-	var colour := Look.RED if _life <= _most * 0.3 else Look.LIFE
-	for i in blocks:
-		var x := LEFT + i * step
-		var wide := step - 4.0
-		draw_style_box(Look.slab(Color(1, 1, 1, 0.13), 0.25), Rect2(x, 47, wide, 32))
-		for part: Array in [[_ghost, Look.PAPER], [_life, colour]]:
-			var share := clampf(float(part[0]) / BLOCK_LIFE - i, 0.0, 1.0)
-			if share > 0.0:
-				draw_style_box(Look.slab(part[1], 0.25), Rect2(x, 47, maxf(3.0, wide * share), 32))
-	Look.write(self, str(ceili(_life)), Vector2(LEFT + 8, 41), 34, Look.PAPER, Look.SLANT, -1, HORIZONTAL_ALIGNMENT_LEFT, 9)
+	var box := Rect2(LEFT, 58, minf(LONGEST, WIDE * _most / 100.0), TALL)
+	draw_style_box(Look.slab(Look.INK, 30), box.grow(6))
+	Look.gauge(self, box, _ghost / _most, Look.PAPER)
+	Look.gauge(self, box, _life / _most, Look.RED if _life <= _most * 0.3 else Look.LIFE, Color.TRANSPARENT)
+	# A light along the top, so the bar looks round.
+	if _life > _most * 0.15:
+		draw_style_box(Look.slab(Color(1, 1, 1, 0.3)), Rect2(box.position + Vector2(16, 6), Vector2(box.size.x * _life / _most - 32, 7)))
+	Look.write(self, str(ceili(_life)), box.position + Vector2(18, -3), 38, Look.PAPER, Look.SLANT, -1, HORIZONTAL_ALIGNMENT_LEFT, 9)
 
 
 func _draw_gains(colour: Color, shown: float) -> void:
-	var y := 142.0
+	var y := 172.0
 	var at := 6.0 - 340.0 * (1.0 - ease(shown, 0.4))  # Slides in from the side
 	for id: String in _gains:
 		var title: String = Db.table("boosts")["boosts"][id]["name"]
-		draw_style_box(Look.slab(Color(Look.INK, 0.85), 0.25), Rect2(at, y, 262, 32))
+		draw_style_box(Look.slab(Color(Look.INK, 0.85)), Rect2(at, y, 272, 34))
 		Look.write(self, title, Vector2(at + 14, y + 1), 24, Look.PAPER)
 		for i in int(Db.table("boosts")["rules"]["max_level"]):
 			var on: bool = i < int(_gains[id])
-			draw_style_box(Look.slab(colour if on else Color(1, 1, 1, 0.18), 0.25), Rect2(at + 190 + i * 16, y + 8, 11, 16))
+			draw_style_box(Look.slab(colour if on else Color(1, 1, 1, 0.18)), Rect2(at + 192 + i * 17, y + 11, 12, 12))
 		y += 37.0

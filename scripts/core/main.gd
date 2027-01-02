@@ -41,9 +41,6 @@ var _gun_fx: GunFx
 var _elites: Elites
 var _hud := Hud.new()
 var _choice := Choice.new()
-var _jackpot := Jackpot.new()
-## The cards of this level-up, while the slot machine shows them.
-var _dealt: Array[Levels.Offer] = []
 var _roster := Roster.new()
 var _menus := Menus.new()
 var _camera := Camera3D.new()
@@ -77,7 +74,7 @@ func _ready() -> void:
 	player.swarm = swarm
 	_gun_fx = GunFx.new(player, swarm, _fx)
 	_elites = Elites.new(swarm, player)
-	for node: Node in [swarm, _elites, stage, citizens, cells, coins, _fx, _hud, _choice, _jackpot, _roster, _menus, player, _gun_fx, chests, _camera,
+	for node: Node in [swarm, _elites, stage, citizens, cells, coins, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
 			GameSounds.new(self), GunSounds.new(player, _gun_fx), music, Conductor.new(self)]:
 		add_child(node)
 	_camera.fov = 45.0
@@ -136,8 +133,7 @@ func _ready() -> void:
 	_choice.reroll_asked.connect(func() -> void:
 		if levels.reroll():
 			_choice.close()
-			_show_cards(levels.offers()))
-	_jackpot.done.connect(func() -> void: _choice.offer(levels, _dealt))
+			_choice.offer(levels, levels.offers()))
 	_open_title()
 
 
@@ -360,7 +356,6 @@ func _enter(new_state: State) -> void:
 	_menus.close_all()
 	_roster.close()
 	_choice.close()
-	_jackpot.close()
 	_hud.visible = state in [State.PLAY, State.CHOICE]
 	_hud.calm(state == State.CHOICE)
 	_gun_fx.set_deferred("process_mode", PROCESS_MODE_DISABLED if state in [State.PAUSED, State.CHOICE] else PROCESS_MODE_INHERIT)
@@ -428,16 +423,7 @@ func _pause() -> void:
 
 func _open_choice() -> void:
 	_enter(State.CHOICE)
-	_show_cards(levels.offers())
-
-
-## The best cards come out of a slot machine first. The others are dealt at once.
-func _show_cards(offers: Array[Levels.Offer]) -> void:
-	_dealt = offers
-	if _dealt.any(Jackpot.is_best):
-		_jackpot.spin(_dealt)
-	else:
-		_choice.offer(levels, _dealt)
+	_choice.offer(levels, levels.offers())
 
 
 func _on_picked(offer: Levels.Offer) -> void:
