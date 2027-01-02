@@ -28,6 +28,6 @@
       {"kind": "hold", "text": "Hold the gate until the van comes", "seconds": 90, "at": [0, 36], "radius": 9, "alive": 62},
       {"kind": "reach", "text": "Get in the van!", "at": [0, 44], "radius": 3.5, "alive": 62}
     ],
-    "mascots": {"layers": 3, "layer_health": 300, "shield_seconds": 15, "signal_radius": 14, "shield_extra_alive": 8}
+    "mascots": {"layers": 3, "layer_health": 850, "shield_seconds": 15, "signal_radius": 14, "shield_extra_alive": 8}
   }
 }

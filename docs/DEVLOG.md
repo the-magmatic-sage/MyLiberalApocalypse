@@ -52,3 +52,4 @@ Dated record of the work. Never change the date of an entry.
 ## 2027-01-02
 
 - Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.
+- The new guns and skills had cut Mission 1 to about 7.5 minutes for the test bot. Engelbert allowed changes to the numbers, so Claude raised the health of Lawnmower Larry, The Board and the mascots. The bot now takes 9 to 12 minutes, Larry about 70 seconds and The Board about 2 minutes, as the design asks.
