@@ -127,7 +127,7 @@ vec4 bearing(int move, float place, float seed) {
 	if (move == 3) {
 		float back = smoothstep(0.0, 0.2, place) * smoothstep(0.35, 0.2, place);
 		float lunge = smoothstep(0.25, 0.5, place) * smoothstep(0.9, 0.55, place);
-		return vec4(0.0, hunch + 0.45 * lunge - 0.16 * back, 0.0, 0.1);
+		return vec4(0.0, hunch + 0.26 * lunge - 0.14 * back, 0.0, 0.1);
 	}
 	if (move == 0) {
 		return vec4(0.05 * sway, hunch, pick(seed, 13.0) * 0.5, -0.05);
@@ -206,7 +206,9 @@ void vertex() {
 		}
 		// Lean and flinch: nothing at the feet, most at the head, like a reed.
 		vec2 lean = vec2(dot(MODEL_MATRIX[0].xz, COLOR.xy), dot(MODEL_MATRIX[2].xz, COLOR.xy));
+		// A lunge on top of a hit must not fold the body like a plank.
 		lean += hold.xy;
+		lean *= min(1.0, 0.55 / max(length(lean), 0.01));
 		float high = max(VERTEX.y, 0.0);
 		float curve = high * high * 0.5;
 		VERTEX.xz += lean * curve;
