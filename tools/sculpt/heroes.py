@@ -16,34 +16,48 @@ def moved(S, groups, to):
         S.g.append(g)
 
 
-def head(jaw=.07, chin=.03, cheek=.07, nose=(.012, .016), bridge=.02, lips=1., ear=1., brow=(.0075, .010), browcol='2a1a12', neck=.05, wide=1.):
-    """A face from the skull out. Sizes are half widths. Returns parts sculpted round CENTRE."""
+def head(jaw=.07, chin=.03, cheek=.07, nose=(.012, .016), bridge=.02, lips=1., ear=1., brow=(.0075, .010), browcol='2a1a12', neck=.05, wide=1., long=0., hook=0., bone=-.026, eye=(1., 1.), tilt=0., marks=None, far=.069):
+    """A face from the skull out. Sizes are half widths. Returns parts sculpted round CENTRE.
+    long: a longer jaw. hook: a bump on the nose. bone: height of the cheekbones. eye and tilt must match hero_look.gd."""
     S = Sculpt()
     q = lambda a, b, c: tuple(V(*CENTRE) + V(a, b, c))
-    pr = [ell(q(0, .035, -.015), (.100 * wide, .118, .122)), ell(q(0, -.040, .036), (jaw * 1.10, .092, .086)), ell(q(0, -.118, .072), (chin, .024, .032)), cone(q(-.046, .030, .100), q(.046, .030, .100), bridge * .9, bridge * .9),
-          cone(q(0, .020, .112), q(0, -.030, .134), .0115, nose[1] * .78), ell(q(0, -.033, .133), (nose[1] * .86, .0125, .014)), cone(q(0, -.06, -.02), q(0, -.26, -.045), neck * 1.02, neck * 1.1),
+    low, (ew, eh) = -.120 - long, eye
+    pr = [ell(q(0, .035, -.015), (.100 * wide, .118, .122)), ell(q(0, -.040 - long * .5, .036), (jaw * 1.10, .092 + long * .5, .086)), ell(q(0, low + .002, .072), (chin, .024, .032)), cone(q(-.046, .030, .100), q(.046, .030, .100), bridge * .9, bridge * .9),
+          cone(q(0, .020, .112), q(0, -.030, .134), .0115, nose[1] * .78), ell(q(0, -.033, .133), (nose[1] * .86, .0125, .014)), ell(q(0, .002, .1215 + hook), (.0085, .016, .010)), cone(q(0, -.06, -.02), q(0, -.26, -.045), neck * 1.02, neck * 1.1),
           ell(q(0, -.074, .104), (.030, .0085 * lips ** .5, .017 + .004 * lips)), ell(q(0, -.091, .100), (.026, .0095 * lips ** .5, .017 + .004 * lips))]
     for m in (1, -1):
-        pr += [cone(q(m * .085 * wide, -.015, -.010), q(m * jaw, -.082, .008), .015, .017), cone(q(m * jaw, -.082, .008), q(m * chin * .8, -.120, .078), .017, .017), ell(q(m * cheek * .80, -.026, .062), (.036, .030, .036)),
-               ell(q(m * jaw * .66, -.064, .052), (.034, .042, .036)),
+        pr += [cone(q(m * .085 * wide, -.015, -.010), q(m * jaw, -.082 - long * .6, .008), .015, .017), cone(q(m * jaw, -.082 - long * .6, .008), q(m * chin * .8, low, .078), .017, .017), ell(q(m * cheek * .80, bone, .062), (.036, .030, .036)),
+               ell(q(m * jaw * .66, -.064 - long * .5, .052), (.034, .042, .036)),
                ell(q(m * nose[0], -.036, .124), (.0085, .0085, .0115)), ell(q(m * .104 * wide, -.008, -.012), (.011 * ear, .031 * ear, .021 * ear), (0, m * 18, 0)),
-               cone(q(m * .021, .008, .115), q(m * .042, .0195, .117), .0042, .005), cone(q(m * .042, .0195, .117), q(m * .063, .008, .104), .005, .0045)]
-    cut = [c for m in (1, -1) for c in (ell(q(m * .042, .003, .124), (.025, .0125, .020)), ell(q(m * .109 * wide, -.006, -.004), (.006, .019, .010)))]
-    S.add('skin', pr, SKIN, k=.022, cut=cut, kc=.008, rough=.55, soft=True)
-    S.add('eyes', [ell(q(m * .042, .003, .0955), (.019, .0118, .0145)) for m in (1, -1)], 'efe7d8', k=0, rough=.3)
+               cone(q(m * .021, .008 - tilt * .0003, .115), q(m * .042, .0075 + .012 * eh, .117), .0042, .005), cone(q(m * .042, .0075 + .012 * eh, .117), q(m * .063, .008 + tilt * .0004, .104), .005, .0045)]
+    cut = [c for m in (1, -1) for c in (ell(q(m * .042, .003, .124), (.025 * ew, .0125 * eh, .020), (0, 0, m * tilt)), ell(q(m * .109 * wide, -.006, -.004), (.006, .019, .010)))]
+    S.add('skin', pr, SKIN, k=.022, cut=cut, kc=.008, rough=.55, soft=True, pat=marks and (lambda p, c: c * marks(p - V(*CENTRE))))
+    S.add('eyes', [ell(q(m * .042, .003, .0955), (.019 * ew, .0118 * eh, .0145), (0, 0, m * tilt)) for m in (1, -1)], 'efe7d8', k=0, rough=.3)
     S.add('pupils', [ell(q(m * .041, .002, .1078), (.0078, .0092, .004)) for m in (1, -1)], '2f2a24', k=0, rough=.2)
     t, rise = brow
-    S.add('brows', brows(q, t, rise), browcol, k=.008, disp=lambda p: -.0012 * noise(p, 190, 8))
+    S.add('brows', brows(q, t, rise, far), browcol, k=.008, disp=lambda p: -.0012 * noise(p, 190, 8))
     return S
 
 
-def brows(q, t, rise):
-    return [f for m in (1, -1) for f in (cone(q(m * .018, .037, .119), q(m * .046, .034 + rise * .6, .112), t, t * .95), cone(q(m * .046, .034 + rise * .6, .112), q(m * .069, .033 + rise * .1, .083), t * .95, t * .75))]
+def spot(q, x, y, rx, ry):
+    """1 in the middle of a soft patch on both sides of the face, 0 outside."""
+    return np.exp(-((abs(q[:, 0]) - x) / rx) ** 2 - ((q[:, 1] - y) / ry) ** 2) * (q[:, 2] > .02)
 
 
-def cap(q, grow_=0., low=.045, back=.0):
-    """Hair close to the skull: everything above the hairline."""
-    return dict(prims=[ell(q(0, .040, -.020), (.106 + grow_, .121 + grow_, .126 + grow_)), ell(q(0, -.02, -.085), (.084 + grow_, .085 + back, .050 + grow_))], cut=[box(q(0, low - .16, .115), (.40, .32, .20), rd=.03), box(q(0, -.13, .03), (.30, .20, .15), rd=.03)], kc=.012)
+def tone(amount, colour):
+    """What to multiply skin with, to get this colour as far as amount says."""
+    return 1 + amount[:, None] * (np.array(colour) - 1)
+
+
+def brows(q, t, rise, far=.069):
+    return [f for m in (1, -1) for f in (cone(q(m * .018, .037, .119), q(m * .046, .034 + rise * .6, .112), t, t * .95), cone(q(m * .046, .034 + rise * .6, .112), q(m * far, .033 + rise * .1, .083 + (.069 - far) * 1.2), t * .95, t * .75))]
+
+
+def cap(q, grow_=0., low=.045, back=.0, ears=False, temple=.084):
+    """Hair close to the skull, with a round hairline. low: its height in the middle. ears: tucked behind them."""
+    cut = [box(q(0, low - .15, .115), (temple * 2, .30, .17), (-14, 0, 0), .045), box(q(0, -.13, .03), (.30, .20, .15), rd=.03)]
+    if ears: cut.append(box(q(0, -.05, .045), (.40, .13, .15), rd=.02))
+    return dict(prims=[ell(q(0, .040, -.020), (.106 + grow_, .121 + grow_, .126 + grow_)), ell(q(0, -.02, -.085), (.084 + grow_, .085 + back, .050 + grow_))], cut=cut, kc=.010)
 
 
 strands = lambda s, a=.004, n=130: lambda p: -a * abs(np.sin(p[:, 0] * n + 2.5 * noise(p * V(1, .4, .4), 15, s)))
@@ -73,6 +87,15 @@ class Hero:
     def wrap(self, thick, where):
         """Something lying on the trunk, thick metres out, wherever where(p) is negative."""
         return lambda p: np.maximum(self.body(p) - thick, where(p))
+
+    def collar(self, col, thick, top, low, point):
+        """A shirt collar: a band round the neck, open in front, with two points."""
+        def where(p):
+            front = np.clip((p[:, 2] + .02) / .07, 0, 1)
+            edge = self.y(low) - point * front * np.clip(1.25 - abs(abs(p[:, 0]) - .048) / .05, 0, 1)
+            round_ = np.hypot(p[:, 0], p[:, 2] + .015) - .098
+            return np.maximum(np.maximum(np.maximum(p[:, 1] - self.y(top) + .012 * front, edge - p[:, 1]), round_), np.where(p[:, 2] > 0, .006 + .50 * (self.y(top) - p[:, 1]) - abs(p[:, 0]), -1))
+        self.S.add('collar', [self.wrap(thick, where)], col, k=0, rough=.85)
 
     def belt(self, at, half, thick): return self.wrap(thick, lambda p: abs(p[:, 1] - self.y(at)) - half)
 
@@ -155,15 +178,17 @@ def chad():
 def dot():
     """A courier and marksman: light and quick, teal uniform, cap, ponytail, parcel on her back."""
     h = Hero('dot'); S, y, s = h.S, h.y, h.s; teal, hair = '19a994', '2b1710'
-    F = head(jaw=.058, chin=.024, cheek=.060, nose=(.0095, .0135), bridge=.014, lips=1.5, ear=.85, brow=(.0058, .011), browcol='24130d', neck=.046, wide=.95)
-    F.add('hair', col=hair, k=.02, disp=strands(3), rough=.45, **cap(Q, .002, .060))
+    freckles = lambda q: tone(np.clip(noise(q + 7, 330, 2) * 2.2 - .9, 0, 1) * np.maximum(spot(q, .040, -.022, .026, .013), spot(q, 0, -.012, .016, .012)), (.60, .48, .42)) * tone(.5 * spot(q, .052, -.036, .022, .018), (1.06, .78, .76))
+    F = head(jaw=.053, chin=.019, cheek=.068, nose=(.0082, .0118), bridge=.011, lips=1.5, ear=.85, brow=(.0052, .013), browcol='24130d', neck=.046, wide=.96, long=-.012, bone=-.034, eye=(1.16, 1.24), tilt=3, marks=freckles, far=.065)
+    F.add('hair', col=hair, k=.02, disp=strands(3), rough=.45, **cap(Q, .002, .074, ears=True))
+    F.add('locks', [f for m in (1, -1) for f in (cone(Q(m * .088, .050, .050), Q(m * .094, .000, .044), .009, .007), cone(Q(m * .094, .000, .044), Q(m * .084, -.066, .050), .007, .0025))] + [cone(Q(.030, .066, .098), Q(-.040, .047, .104), .009, .005), cone(Q(-.040, .047, .104), Q(-.074, .022, .084), .005, .002)], hair, k=.010, disp=strands(3), rough=.45)
     F.add('tail', [cone(Q(0, .055, -.135), Q(0, .02, -.20), .026, .038), cone(Q(0, .02, -.20), Q(.01, -.13, -.215), .038, .032), cone(Q(.01, -.13, -.215), Q(0, -.25, -.185), .032, .010)], hair, k=.02, disp=strands(5, .005), rough=.45)
     F.add('cap', [ell(Q(0, .085, -.012), (.110, .088, .128)), ell(Q(0, .062, .135), (.072, .0085, .080), (10, 0, 0)), ell(Q(0, .172, -.012), (.012, .007, .012))], teal, k=.012, cut=[box(Q(0, -.03, 0), (.5, .17, .24), rd=.01)], kc=.004, rough=.8)
     h.face(F); h.skin_arms(size=1.12)
     h.trousers('2c3a4a', loose=.007); h.shoes('e8ecec', teal, size=.94)
     h.shirt(teal, .015, 1.03, disp=chars.folds(.004, 15, 2), rough=.85, pat=lambda p, c: np.where((abs(p[:, 1] - y(1.30)) < .010)[:, None], np.array([.93, .95, .9]), c))
     h.sleeves(teal, .5, .010)
-    S.add('collar', [tor((0, y(1.612), -.020), .063, .014, (16, 0, 0), (1, 1.1))], 'eef1ea', k=0)
+    h.collar('eef1ea', .024, 1.625, 1.575, .030)
     S.add('straps', [h.straps(.088, .017, 1.24, 1.66, .019)], '20262e', k=0)
     S.add('pack', [box((0, y(1.37), -.192), (.27, .33, .17), rd=.018)], 'c08a4e', k=0, rough=.95, pat=lambda p, c: np.where((abs(p[:, 0]) < .024)[:, None], np.array([.90, .80, .58]), np.where(((abs(p[:, 0] - .08) < .035) & (abs(p[:, 1] - y(1.45)) < .025))[:, None], np.array([.95, .95, .92]), c)))
     return h
@@ -172,9 +197,10 @@ def dot():
 def mark():
     """A night-shift engineer: slim, hoodie, big headset, tired eyes."""
     h = Hero('mark'); S, y, s = h.S, h.y, h.s; violet, hair = '6f5bd6', '15131a'
-    F = head(jaw=.066, chin=.028, cheek=.062, nose=(.0115, .0165), bridge=.018, lips=1.1, ear=1., brow=(.0088, .008), browcol='15110f', neck=.055)
-    F.add('hair', col=hair, k=.022, disp=strands(4, .006, 95), rough=.5, **cap(Q, .008, .062))
-    F.add('fringe', [cone(Q(x, .135, .03), Q(x * 1.25 + .02, .088, .108), .034, .013) for x in (-.06, -.02, .02, .055)], hair, k=.014, disp=strands(6, .005), rough=.5)
+    tired = lambda q: tone(.75 * spot(q, .042, -.017, .017, .007), (.70, .56, .60)) * tone(np.clip((-.046 - q[:, 1] + .25 * np.maximum(abs(q[:, 0]) - .040, 0)) / .030, 0, 1) * np.clip((q[:, 1] + .165) / .035, 0, 1) * np.clip(.50 + .5 * noise(q, 400, 3), 0, 1), (.62, .58, .60)) * tone(.6 * spot(q, 0, -.056, .030, .007), (.55, .52, .55))
+    F = head(jaw=.060, chin=.025, cheek=.056, nose=(.0108, .0150), bridge=.022, lips=1.1, ear=1.08, brow=(.0098, .005), browcol='15110f', neck=.055, wide=.94, long=.016, hook=.004, bone=-.022, eye=(1.0, .90), tilt=-4, marks=tired, far=.054)
+    F.add('hair', col=hair, k=.022, disp=strands(4, .006, 95), rough=.5, **cap(Q, .006, .074, temple=.094))
+    F.add('fringe', [cone(Q(x, .135, .02), Q(x * 1.2 + d, e, f), .032, .007) for x, d, e, f in ((-.064, -.008, .070, .084), (-.034, .014, .064, .110), (-.004, .020, .080, .114), (.030, .010, .066, .110), (.060, .010, .082, .086))], hair, k=.010, disp=strands(6, .003, 190), rough=.5)
     F.add('headset', [cone(Q(m * .112, .02, -.01), Q(m * .092, .135, -.012), .011, .013) for m in (1, -1)] + [cone(Q(.092, .135, -.012), Q(.035, .183, -.014), .013, .013), cone(Q(.035, .183, -.014), Q(-.035, .183, -.014), .013, .013), cone(Q(-.035, .183, -.014), Q(-.092, .135, -.012), .013, .013)] + [cyl(Q(m * .098, -.005, -.008), Q(m * .135, -.005, -.008), .046, .012) for m in (1, -1)], 'eceaf2', k=.008, rough=.35)
     h.face(F)
     S.add('hands', [f for side in ("Left", "Right") for f in h.fist(side, 1.22)] + [f for _, low in h.arms for f in low], SKIN, k=.013, rough=.55)
@@ -188,8 +214,9 @@ def mark():
 def roxy():
     """A karate champion: athletic legs and shoulders, white gi, pink belt and headband, high bun."""
     h = Hero('roxy'); S, y, s = h.S, h.y, h.s; gi, hair = 'f1efe6', '120d10'
-    F = head(jaw=.061, chin=.026, cheek=.064, nose=(.0130, .0175), bridge=.014, lips=2.0, ear=.85, brow=(.0062, .012), browcol='120b0a', neck=.049, wide=.96)
-    F.add('hair', col=hair, k=.02, disp=lambda p: -.006 * noise(p, 90, 3), rough=.8, **cap(Q, .002, .070)); F.add('bun', [ell(Q(0, .195, -.055), (.066, .058, .066))], hair, k=0, disp=lambda p: -.012 * noise(p, 70, 4), rough=.85)
+    glow = lambda q: tone(.5 * spot(q, .060, -.020, .018, .010), (1.16, 1.06, 1.0)) * tone(.35 * spot(q, .058, -.050, .016, .014), (.84, .80, .80))
+    F = head(jaw=.065, chin=.030, cheek=.078, nose=(.0135, .0165), bridge=.012, lips=2.1, ear=.85, brow=(.0058, .015), browcol='120b0a', neck=.049, wide=.97, bone=-.014, eye=(1.14, 1.0), tilt=8, marks=glow)
+    F.add('hair', col=hair, k=.02, disp=lambda p: -.006 * noise(p, 90, 3), rough=.8, **cap(Q, .002, .078, ears=True)); F.add('bun', [ell(Q(0, .195, -.055), (.066, .058, .066))], hair, k=0, disp=lambda p: -.012 * noise(p, 70, 4), rough=.85)
     F.add('band', [tor(Q(0, .066, -.016), .109, .0085, (-7, 0, 0), (.965, 1.13)), tor(Q(0, .076, -.016), .108, .0085, (-7, 0, 0), (.965, 1.13)), ell(Q(0, .055, -.142), (.018, .016, .014)), cone(Q(0, .05, -.145), Q(.03, -.07, -.185), .010, .014), cone(Q(0, .05, -.145), Q(-.025, -.10, -.18), .010, .014)], 'ff4fa3', k=.006, rough=.7)
     h.face(F); h.skin_arms(size=1.14)
     S.add('wraps', [cone(h.at[m + "Hand"] * .80 + h.at[m + "LowerArm"] * .20, h.at[m + "Hand"] * 1.06 - h.at[m + "LowerArm"] * .06, .036, .033) for m in ("Left", "Right")], 'f4ecd8', k=0, disp=lambda p: -.002 * np.sin(p[:, 1] * 420), rough=.95)
@@ -197,9 +224,10 @@ def roxy():
     for side, m in (("Left", 1), ("Right", -1)):
         x, _, z = h.at[side + "Foot"]; feet += [cone((x, .075, z - .01), (x + m * .008, .030, z + .135), .038, .028), ell((x, .035, z - .02), (.034, .035, .042)), cone((x, .2, z + .005), (x, .08, z - .005), .036, .034)] + [cone((x + m * (i - 2) * .016, .022, z + .145), (x + m * (i - 2) * .018, .017, z + .182 - .008 * abs(i - 1.2)), .0115, .0095) for i in range(5)]
     S.add('feet', feet, SKIN, k=.01, rough=.55)
-    lapel = lambda p, c: np.where(((abs(p[:, 0] * .8 + (p[:, 1] - y(1.33)) * .55) < .020) & (p[:, 2] > 0) & (p[:, 1] > y(1.07)))[:, None], np.array([.80, .78, .74]), c)
+    lapel = lambda p, c: np.where(((abs(p[:, 0]) < .40 * (p[:, 1] - y(1.33))) & (p[:, 2] > 0))[:, None], np.array([.16, .14, .18]), c)
     h.shirt(gi, .018, 1.085, k=.045, cut=[cone((0, y(1.47), .13), (0, y(1.70), .10), .012, .075)], kc=.012, disp=chars.folds(.008, 12, 2), rough=.9, pat=lapel)
-    S.add('collar', [tor((0, y(1.580), -.008), .076, .014, (22, 0, 0), (1, 1.1))], 'dcd8cc', k=0, rough=.9)
+    edge = lambda p: p[:, 0] + .40 * (p[:, 1] - y(1.33))  # left over right: one long lapel down to the belt, one that ends under it
+    S.add('collar', [h.wrap(.034, lambda p: np.maximum(np.maximum(abs(edge(p * V(-1, 1, 1))) - .017, y(1.10) - p[:, 1]), np.maximum(p[:, 1] - y(1.72), -p[:, 2] - .05))), h.wrap(.030, lambda p: np.maximum(np.maximum(abs(edge(p)) - .017, y(1.33) - p[:, 1]), np.maximum(p[:, 1] - y(1.72), -p[:, 2] - .05)))], 'd9d3c4', k=0, rough=.9)
     h.sleeves(gi, .98, .020, .035, chars.folds(.009, 14, 6)); S.add('belt', [h.belt(1.115, .020, .032), ell((0, y(1.115), s.cd * .84 + .034), (.030, .024, .018))], 'ff4fa3', k=.006, rough=.7)
     return h
 
@@ -207,8 +235,9 @@ def roxy():
 def aleika():
     """A sous chef: strong shoulders from a hot line, double-breasted jacket, blue apron and neckerchief, tall hat."""
     h = Hero('aleika'); S, y, s = h.S, h.y, h.s; white, hair, blue = 'f4f3ee', '21130e', '3f86dd'
-    F = head(jaw=.060, chin=.026, cheek=.063, nose=(.0105, .0150), bridge=.017, lips=1.5, ear=.85, brow=(.0072, .012), browcol='1a0f0b', neck=.048, wide=.96)
-    F.add('hair', col=hair, k=.02, disp=strands(8), rough=.45, **cap(Q, .003, .064)); F.add('knot', [ell(Q(0, -.02, -.150), (.046, .044, .036))], hair, k=0, disp=strands(9, .005), rough=.45)
+    mole = lambda q: tone(np.clip(1.6 - np.hypot(q[:, 0] + .036, q[:, 1] + .062) / .0016, 0, 1) * (q[:, 2] > .02), (.35, .25, .22)) * tone(.45 * spot(q, .054, -.034, .020, .016), (1.05, .80, .78))
+    F = head(jaw=.051, chin=.019, cheek=.064, nose=(.0092, .0128), bridge=.017, lips=1.7, ear=.85, brow=(.0056, .019), browcol='1a0f0b', neck=.048, wide=.95, long=.004, hook=.004, bone=-.022, eye=(1.18, 1.12), tilt=5, marks=mole, far=.065)
+    F.add('hair', col=hair, k=.02, disp=strands(8), rough=.45, **cap(Q, .003, .086, ears=True)); F.add('sweep', [f for m, far in ((1, .060), (-1, .104)) for f in (cone(Q(.024, .094, .088), Q(.024 + m * far * .6, .074, .088), .013, .013), cone(Q(.024 + m * far * .6, .076, .086), Q(.024 + m * far * 1.06, .052, .052), .013, .011))] + [cone(Q(-.084, .050, .062), Q(-.096, -.010, .050), .007, .006), cone(Q(-.096, -.010, .050), Q(-.080, -.072, .056), .006, .002)], hair, k=.014, disp=lambda p: -.0016 * abs(np.sin(p[:, 1] * 420 + abs(p[:, 0] - .024) * 260)), rough=.45)
     F.add('hat', [cyl(Q(0, .085, -.016), Q(0, .165, -.022), .112, .012), ell(Q(0, .215, -.028), (.142, .068, .142)), ell(Q(.05, .235, .03), (.07, .05, .07)), ell(Q(-.06, .235, -.05), (.075, .05, .075)), ell(Q(-.05, .228, .045), (.065, .048, .065))], white, k=.03, disp=lambda p: -.005 * abs(np.sin(np.arctan2(p[:, 0], p[:, 2] + .0) * 13)) * (p[:, 1] > CENTRE[1] + .17), rough=.9)
     h.face(F); S.add('hands', [f for side in ("Left", "Right") for f in h.fist(side, 1.14)] + [f for _, low in h.arms for f in low], SKIN, k=.013, rough=.55)
     h.trousers('3a3d47'); h.shoes('2a2c33', '15161a', size=.96)
@@ -223,14 +252,19 @@ def aleika():
 def red():
     """A former captain on an internship: straight back, rolled sleeves, tie, badge and his old rucksack."""
     h = Hero('red'); S, y, s = h.S, h.y, h.s; shirt, hair = 'd1343a', '0f0e10'
-    F = head(jaw=.071, chin=.033, cheek=.069, nose=(.0115, .0155), bridge=.014, lips=1.05, ear=1., brow=(.0082, .006), browcol='0f0c0c', neck=.062)
-    F.add('hair', col=hair, k=.02, disp=lambda p: -.003 * noise(p, 210, 3), rough=.75, **cap(Q, -.001, .066)); F.add('crop', [ell(Q(0, .125, -.005), (.086, .046, .100))], hair, k=0, disp=lambda p: -.004 * noise(p, 170, 5), rough=.7)
+    cleft = lambda q: abs(q[:, 0] - .050 - .10 * (q[:, 1] - .035)) < .0026
+    scar = lambda q: tone((cleft(q) & (q[:, 1] > .006) & (q[:, 1] < .070) & (q[:, 2] > 0)) * .8, (1.30, 1.16, 1.16)) * tone(.35 * np.clip((-.062 - q[:, 1]) / .03, 0, 1), (.80, .80, .84))
+    F = head(jaw=.078, chin=.044, cheek=.074, nose=(.0118, .0150), bridge=.016, lips=1.0, ear=1.05, brow=(.0086, .002), browcol='0f0c0c', neck=.066, wide=1.0, long=.004, bone=-.018, eye=(1.02, .84), tilt=3, marks=scar)
+    next(g for g in F.g if g['name'] == 'brows')['cut'] = [box(Q(.050, .036, .10), (.006, .05, .08), (0, 0, -6), .001)]
+    fade = lambda p, c: c + np.clip((CENTRE[1] + .075 - p[:, 1]) / .09, 0, .55)[:, None] * (np.array([.42, .30, .24]) - c)
+    F.add('hair', col=hair, k=.02, disp=lambda p: -.0015 * noise(p, 210, 3), rough=.8, pat=fade, **cap(Q, -.0035, .090, temple=.092))
+    F.add('crop', [box(Q(0, .124, -.004), (.172, .058, .196), (-5, 0, 0), .028), ell(Q(0, .118, .070), (.070, .030, .036))], hair, k=.02, disp=lambda p: -.005 * abs(noise(p * V(1, .5, 1), 150, 5)), rough=.7)
     h.face(F); h.skin_arms(size=1.26)
     h.trousers('2b2f3a', loose=.009); h.shoes('1c1a1c', '0e0d0e')
     placket = lambda p, c: np.where(((abs(p[:, 0]) < .002) & (p[:, 2] > 0))[:, None], c * .6, c)
     h.shirt(shirt, .009, 1.05, disp=chars.folds(.005, 14, 2), rough=.8, pat=placket); h.sleeves(shirt, .96, .010, .024)
     S.add('cuffs', [cone(h.at[m + "UpperArm"] * .12 + h.at[m + "LowerArm"] * .88, h.at[m + "LowerArm"], .062, .060) for m in ("Left", "Right")], shirt, k=0, disp=chars.folds(.003, 24, 2), rough=.8)
-    S.add('collar', [tor((0, y(1.585), -.004), .066, .015, (12, 0, 0), (1, 1.04))] + [belly((m * .012, y(1.585), .072), (m * .062, y(1.555), .070), .020, .008, (0, .3, 1)) for m in (1, -1)], 'e0484c', k=.006, rough=.8)
+    h.collar('e0484c', .034, 1.610, 1.560, .045)
     z = s.cd + .020
     S.add('tie', [box((0, y(1.557), .088), (.034, .030, .024), (-20, 0, 0), .008), h.wrap(.020, lambda p: np.maximum(np.maximum(abs(p[:, 0]) - .016 - .09 * np.maximum(0, y(1.55) - p[:, 1]) * .6, p[:, 1] - y(1.57)), np.maximum(y(1.12) + .9 * abs(p[:, 0]) - p[:, 1], -p[:, 2])))], '1b1b22', k=.010, rough=.5)
     S.add('badge', [box((.085, y(1.30), z + .010), (.056, .078, .010), (-4, 14, 0), .004)], 'f4f2ea', k=0, rough=.3, pat=lambda p, c: np.where((p[:, 1] > y(1.30) + .020)[:, None], np.array([.82, .2, .22]), np.where(((abs(p[:, 0] - .078) < .012) & (abs(p[:, 1] - y(1.30)) < .014))[:, None], np.array([.45, .45, .5]), c))); S.add('clip', [cone((.085, y(1.345), z + .006), (.09, y(1.40), z + .002), .005, .005)], '9aa3aa', k=0, rough=.3)
