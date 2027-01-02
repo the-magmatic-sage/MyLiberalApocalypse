@@ -11,8 +11,8 @@ const EYES_TO := 9.0
 ## Middle and half size of the left eye, from the Head bone. The right one is its mirror.
 const EYE_AT := Vector3(0.0370, 0.0686, 0.1369)
 const EYE_SIZE := Vector3(0.0174, 0.0109, 0.0136)
-## Models of their own: file ending, node name, bone. Bought clothes replace them, except the hair. A top replaces the chest.
-const OWN: Array[Array] = [["head", "OwnHead", "Head"], ["hair", "OwnHair", "Head"], ["back", "OwnBack", "UpperChest"], ["chest", "OwnChest", "UpperChest"], ["waist", "OwnWaist", "Hips"]]
+## Models of their own: file ending, node name, bone. Bought clothes replace them, except the hair. A top replaces the chest and the skirt.
+const OWN: Array[Array] = [["head", "OwnHead", "Head"], ["hair", "OwnHair", "Head"], ["back", "OwnBack", "UpperChest"], ["chest", "OwnChest", "UpperChest"], ["waist", "OwnWaist", "Hips"], ["skirt", "OwnSkirt", "Hips"]]
 ## Heroes whose own hat belongs to the work clothes, and is dyed with them.
 const HAT_DYED: Array[String] = ["dot", "aleika"]
 
@@ -33,6 +33,7 @@ var eye := ShaderMaterial.new()
 var outline := ShaderMaterial.new()
 var fit: HeroFit
 ## Carried models that are dyed: the part of the body they go with ("main" or "hair"), and its place in _shades.
+## Those built in Blender say so themselves, point by point, and have "" here.
 var _dyed: Dictionary[MeshInstance3D, Array] = {}
 ## The body of a hero whose mouth is a real one, with the faces "calm" and "shout" in it. Null when the mouth is drawn.
 var faces: MeshInstance3D
@@ -95,7 +96,9 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 				mesh.reparent(_hold(skeleton, part[2]), false)
 			mesh.name = part[1]
 			mesh.material_overlay = outline
-			if part[0] == "head" and path.get_file() in HAT_DYED:
+			if (mesh.mesh as ArrayMesh).surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2:
+				_dyed[mesh] = ["", 0]
+			elif part[0] == "head" and path.get_file() in HAT_DYED:
 				_dyed[mesh] = ["main", 0]
 			elif part[0] == "hair":
 				_dyed[mesh] = ["hair", 2]
@@ -115,15 +118,19 @@ func dye(colours: Dictionary) -> void:
 		skin.set_shader_parameter("dye_" + part, Color(colours[part] as String) if colours.has(part) else Color(0, 0, 0, 0))
 	for part in _dyed:
 		var name: String = _dyed[part][0]
+		var slots := name.is_empty()
 		part.material_override = null
-		if colours.has(name):
+		if colours.has(name) or (slots and ["main", "second", "hair"].any(func(slot: String) -> bool: return colours.has(slot))):
 			var old := part.mesh.surface_get_material(0) as BaseMaterial3D
 			var paint := ShaderMaterial.new()
 			paint.shader = DYED
 			paint.set_shader_parameter("colour_map", old.albedo_texture)
 			paint.set_shader_parameter("normal_map", old.normal_texture)
-			paint.set_shader_parameter("dye", Color(colours[name] as String))
-			paint.set_shader_parameter("shade", _shades[_dyed[part][1]])
+			for slot: String in ["main", "second", "hair"]:
+				var from := slot if slots else name
+				paint.set_shader_parameter("dye_" + slot, Color(colours[from] as String) if colours.has(from) else Color(0, 0, 0, 0))
+			paint.set_shader_parameter("dye_shades", Vector3(_shades[0], _shades[1], _shades[2]) if slots else Vector3.ONE * float(_shades[_dyed[part][1]]))
+			paint.set_shader_parameter("by_slot", slots)
 			part.material_override = paint
 
 
