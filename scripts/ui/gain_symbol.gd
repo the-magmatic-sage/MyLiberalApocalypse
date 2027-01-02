@@ -1,6 +1,6 @@
 class_name GainSymbol
-## A picture for every Gain, drawn in code for the reels of the jackpot.
-## Each one fits in a box of 200 by 200 around `at`.
+## A picture for every Gain: assets/ui/icons/gain_<id>.png if there is one, or else drawn here in code.
+## The drawn ones fit in a box of 200 by 200 around their middle.
 
 const EDGE := 9.0
 const BLUE := Color("4fb4ff")
@@ -10,7 +10,15 @@ const COPPER := Color("d98345")
 const STEEL := Color("c9ced6")
 
 
-static func draw(on: CanvasItem, id: String, at: Vector2) -> void:
+static func draw(on: CanvasItem, id: String, at: Vector2, size := 200.0) -> void:
+	if Icons.draw(on, "gain_" + id, at, size):
+		return
+	on.draw_set_transform(at, 0.0, Vector2.ONE * size / 200.0)
+	_sketch(on, id, Vector2.ZERO)
+	on.draw_set_transform(Vector2.ZERO)
+
+
+static func _sketch(on: CanvasItem, id: String, at: Vector2) -> void:
 	match id:
 		"firm_handshake": _handshake(on, at)
 		"gas_station_coffee": _coffee(on, at)

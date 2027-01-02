@@ -50,6 +50,8 @@ static func flame(at: Vector2, tall: float) -> PackedVector2Array:
 
 
 static func draw_coin(on: CanvasItem, middle: Vector2, radius: float) -> void:
+	if Icons.draw(on, "hud_coin", middle, radius * 2.3):
+		return
 	on.draw_circle(middle, radius * 1.14, Look.INK, true, -1, true)
 	on.draw_circle(middle, radius, LIGHT, true, -1, true)
 	on.draw_circle(middle, radius * 0.82, GOLD, true, -1, true)

@@ -13,9 +13,9 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours), `crowd_motion` (lean, flinch, blends, step length, limps, turning), `casualties` (what a blow does to a body), `wounds` (which parts a hit tears off), `gore` (blood pools, two draw calls), `fallen` (bodies and pieces, 8 moving at once), `crowd_joints` (joints in every baked frame) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/swarm/nav.gd` | Blocked ground in 1 m cells, and the way to the hero around it |
-| `scripts/level/` | `level` (builds a place from `data/maps.json`), `mason` (boxes and balls merged into one mesh), `warnings` (red ground shapes, used by every boss attack) |
+| `scripts/level/` | `level` (builds a place from `data/maps.json`), `mason` (boxes, lathed and bent shapes, cloth, hedges and glass merged into one mesh; the alpha of a colour names the material), `warnings` (red ground shapes, used by every boss attack) |
 | `scripts/level/props.gd`, `clutter.gd` | `props` (loads the 32 props and 24 vehicles and merges them per 30 m tile, one mesh for each of the two picture sheets; says which ones block, which stop shots, and which take a paint colour), `clutter` (where they stand in each place) |
-| `scripts/level/houses.gd` | The six houses, built with Mason: shingle or metal roofs, garages, awnings, dormers. Each fills its block in `maps.json` exactly. `scenery.gdshader` opens a hole in any roof or tree that stands between the camera and the hero; `Main` tells it where the hero is. Near the map edge the camera holds back (`Main.view_middle`), so the hero is not always in the middle of the screen |
+| `scripts/level/houses.gd` | The six houses, built with Mason: shingled or metal roofs, garages, awnings, dormers. Each fills its block in `maps.json` exactly. `scenery.gdshader` opens a hole in any roof or tree that stands between the camera and the hero; `Main` tells it where the hero is. Near the map edge the camera holds back (`Main.view_middle`), so the hero is not always in the middle of the screen |
 | `scripts/level/plants.gd` | Grass, garden plants, flowers and fir trees, made from bent leaves in code, so there is no file to download. Merged per 30 m tile, one material (`shaders/plants.gdshader`, wind included). All but the firs stay under hip height |
 | `scripts/level/city.gd` | The city kit for the warehouse prologue and Premium Plaza: 11 buildings and 23 street, roof and rubble pieces in six looks, built with Mason, so no download and at most two draw calls per 30 m tile. `add(kind, at, degrees, look, floors, words, height)`, then `finish()`. `City.area` says what ground a piece covers, so the level can block it, and `lamps` what to light. Nothing in the game uses it yet. Pictures of every piece: `tools/playbot/city.tscn`. Keep buildings beside and south of the play space at two floors or less |
 | `tools/props/` | `make_props.py` builds and paints every prop into `assets/models/props.glb` and its two pictures. A new prop is one function there and a row in `clutter.gd`. `make_vehicles.py` does the same for cars, bikes, construction and service vehicles and garden tools (`garden.py`), all in `vehicles.glb`. Its colour picture stays at 2048, because at 1024 the lettering on the trucks cannot be read |
@@ -32,6 +32,7 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `assets/audio/` | Music, stings and ambience, made by `tools/music/` |
 | `assets/audio/sfx/` | Sound effects, made by `tools/sound/` |
 | `assets/ground/` | Ground pictures, made by `tools/textures/make_ground.py` |
+| `assets/walls/` | Wall, roof, wood, cloth and leaf pictures for `scenery.gdshader`, packed by `tools/textures/make_walls.py` from Poly Haven surfaces (CC0). The shader also rounds the edges of boxes and draws the rooms behind lit windows, so neither costs a triangle |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
 | `tools/playbot/` | `play` (a bot that plays a whole mission and prints the times), `tour` (pictures of every part), `clock` (work per tick) |
 | `tests/` | `runner` and `test_*.gd` |
@@ -111,11 +112,13 @@ Names ending in a number are versions of one sound, picked at random. To add a s
 
 ## Menus and display
 
-The look is a hardware-store clearance flyer: ink, cream paper, price stickers and hazard tape. Take colours, fonts and shapes from `Look`, never from a new number. Panels draw themselves and redraw only when what they show has changed.
+The look is a hardware-store clearance flyer: ink, cream paper, price stickers and hazard tape. Take colours, fonts and shapes from `Look`, never from a new number. Shapes are die-cut stickers: `Look.slab(colour, curve, edge, width)` for any block (low ones become pills), `Look.sticker` for a headline, `Look.panel` for a card under controls, `Look.gauge` for a bar that fills, `Look.paper` for a scalloped sheet. Nothing leans. Each screen has one red main button (`menu_button(..., true)` or `lead()`); yellow always means "selected". The Brain Cells fill the ring around the hero's badge.
+
+Picture files can replace the icons drawn in code: put `skill_coming_through.png`, `gun_pistol.png` or `hud_dodge.png` in `assets/ui/icons/` and `Icons.draw` takes it. Panels draw themselves and redraw only when what they show has changed.
 
 `Main._enter(state)` closes every screen and shows what the state needs. A new menu extends `GameScreen`, builds itself in `_build()` and sets `first` to the button that Enter or A should press. Menus send signals up; only `Main` changes the state. Settings show a volume slider for each audio bus that exists.
 
-When a level-up brings a card of the best rarity, `Main._show_cards` plays `Jackpot` first: one `Reel` per card, the best one last, then the normal cards. It only shows offers that `Levels` has already decided. Each Gain needs a picture in `gain_symbol`. `tools/rigs/jackpot_room.tscn` saves pictures of it.
+Level-ups open `Choice`, a slot machine. `Cabinet` draws the machine and the show, and each `GainCard` rolls, lands and can then be picked. Ordinary cards stop within WAIT, so they cost no time; a card of the best rarity makes a longer spin that can be skipped. It only shows offers that `Levels` has already decided. The frames are pictures without words: change `tools/ui/slot_art.js` and run it. Each Gain needs a picture in `gain_symbol`, or `assets/ui/icons/gain_<id>.png`, which wins. `tools/rigs/jackpot_room.tscn` saves pictures of the screen, `icon_room.tscn` of every icon drawn in code.
 
 The fight display keeps what is always needed. Gains, coins and people saved show up when they change and leave after `Hud.LINGER` seconds. What belongs to one thing is written at that thing: override `title()`, `hint()`, `share()` and `stages()` in a `Foe` and `FoeTags` draws them; a boss's `hint()` in capitals lights up its bar. Ordinary zombies never get a bar each, only the one aimed at. A new kind of skill needs a picture in `SkillIcon.draw`. Hero photos are in `assets/ui/heroes/`; run `tools/rigs/portraits.tscn` again when a face changes.
 
@@ -124,6 +127,8 @@ When a source is added to `CREDITS_AND_DISCLOSURES.md`, add it to `credits_scree
 ## Ground, light and water
 
 Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` paints one picture of the map from above: sun blocked, dark corners, worn edges, lamp light. `shaders/air.gdshaderinc` shares it with the ground, scenery, water and crowd. `SoftShadows` draws the shadows of everything that moves in one call. The playing field is flat; only the hills outside the walls have height.
+
+`GroundPlan` holds the roads, paving, brick paths and beds of a place. `_lay_ground` paints them as plain rectangles and circles, and one blur turns every corner into a curve. `ground.gdshader` looks up the outline and lays kerbs, edging stones, trodden grass and puddles along it, all in one flat quad. So a new path is one `terrain.plan.pave(area, layer)`, never a mesh with an edge. `terrain.trail(points, width)` wears a curved short cut into the lawn, and `terrain.detail(...)` puts down a manhole, drain, stain, leaves or papers from `details.png`, all in one draw call.
 
 | Effect | How it works in the Compatibility renderer |
 | --- | --- |
@@ -157,4 +162,4 @@ Music streams instead of using the browser's sample playback, which unpacks whol
 - Target on a weak laptop, in the browser: 60 fps with 80 zombies, at least 45 with 150
 - No `instantiate()` during a fight. Use pools, as in `fx.gd`
 - Files under 300 lines. Signals up, calls down
-- Terrain: 2 m modular pieces. Terrain3D is rejected because its docs say Compatibility is not fully supported
+- Terrain: 2 m modular pieces. Terrain3D 1.1.0 was tried on 2027-01-02 in a browser build and rejected: it runs, but it adds 1.7 MB, needs the larger engine with extensions, and took about nine times as long as our ground to draw the same view without a graphics card. Our maps are flat and 108 m wide, so they would not use what it is good at

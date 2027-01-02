@@ -87,8 +87,8 @@ func _hold_sign(player: Player, chests: Chests) -> void:
 
 
 func _draw_sign() -> void:
-	_sign.draw_style_box(Look.slab(Look.INK, 0.12, Look.TAPE, 4), Rect2(Vector2.ZERO, _sign.size))
-	_sign.draw_style_box(Look.slab(Look.TAPE, 0.12), Rect2(8, 8, 36, 36))
+	_sign.draw_style_box(Look.slab(Look.INK, 30, Look.TAPE, 4), Rect2(Vector2.ZERO, _sign.size))
+	_sign.draw_style_box(Look.slab(Look.TAPE), Rect2(8, 8, 36, 36))
 	Look.write(_sign, _sign_key, Vector2(8, 6), 32, Look.INK, Look.LOUD, 36, HORIZONTAL_ALIGNMENT_CENTER)
 	Look.write(_sign, "OPEN", Vector2(50, 6), 32, Look.TAPE, Look.LOUD, 92, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -97,8 +97,8 @@ func _draw_card() -> void:
 	if _find == null:
 		return
 	var lit := Look.TAPE if _find.kind == "gun" else Look.PAPER
-	_card.draw_style_box(Look.slab(Look.INK, 0.06, lit, 5), Rect2(Vector2.ZERO, SIZE))
-	_card.draw_style_box(Look.slab(lit, 0.06), Rect2(14, 12, 214, SIZE.y - 24))
+	_card.draw_style_box(Look.slab(Look.INK, 34, lit, 5), Rect2(Vector2.ZERO, SIZE))
+	_card.draw_style_box(Look.slab(lit, 24), Rect2(14, 12, 214, SIZE.y - 24))
 	if _find.kind == "coins":
 		_card.draw_circle(Vector2(121, SIZE.y * 0.5), 44, Look.INK, true, -1, true)
 		Look.write(_card, "A", Vector2(71, SIZE.y * 0.5 - 40), 66, lit, Look.LOUD, 100, HORIZONTAL_ALIGNMENT_CENTER)
@@ -125,5 +125,5 @@ func _draw_arrow() -> void:
 	var middle := _arrow.size * 0.5 + along * reach
 	var side := along.orthogonal()
 	Look.shape(_arrow, PackedVector2Array([middle + along * 52, middle + along * 26 + side * 18, middle + along * 26 - side * 18]), Look.TAPE)
-	_arrow.draw_style_box(Look.slab(Look.TAPE, 0.12, Look.INK, 4), Rect2(middle - Vector2(46, 20), Vector2(92, 40)))
+	_arrow.draw_style_box(Look.slab(Look.TAPE, 30, Look.INK, 4), Rect2(middle - Vector2(46, 20), Vector2(92, 40)))
 	Look.write(_arrow, "CRATE", middle - Vector2(46, 17), 25, Look.INK, Look.SLANT, 92, HORIZONTAL_ALIGNMENT_CENTER)

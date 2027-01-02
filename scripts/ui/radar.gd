@@ -33,10 +33,8 @@ func _draw() -> void:
 	var me := _game.player.flat()
 	var grow := RADIUS / REACH
 	draw_circle(middle, RADIUS + 7, Look.INK, true, -1, true)
-	draw_circle(middle, RADIUS, Color("2c3524"), true, -1, true)
+	draw_circle(middle, RADIUS, Color("26301f"), true, -1, true)
 	draw_arc(middle, RADIUS * 0.5, 0, TAU, 40, Color(Look.PAPER, 0.14), 2.0, true)
-	# What the camera shows.
-	draw_rect(Rect2(middle - Vector2(14.5, 8.5) * grow, Vector2(29, 17) * grow), Color(Look.PAPER, 0.14), false, 2.0)
 	_near = 0
 	for i in _game.swarm.count:
 		var offset := _game.swarm.position_of(i) - me
@@ -55,9 +53,10 @@ func _draw() -> void:
 	# The hero, pointing where they aim.
 	var aim := _game.player.aim
 	var side := aim.orthogonal()
+	draw_circle(middle, 13, Color(Look.INK, 0.7), true, -1, true)
 	Look.shape(self, PackedVector2Array([middle + aim * 11, middle - aim * 6 + side * 7, middle - aim * 6 - side * 7]), Look.PAPER)
 	var text := "%d NEAR" % _near
-	draw_style_box(Look.slab(Look.INK, 0.2), Rect2(middle.x - 60, middle.y + RADIUS - 12, 120, 32))
+	draw_style_box(Look.slab(Look.INK), Rect2(middle.x - 60, middle.y + RADIUS - 12, 120, 32))
 	Look.write(self, text, Vector2(middle.x - 60, middle.y + RADIUS - 13), 27, Look.PAPER, Look.SLANT, 120, HORIZONTAL_ALIGNMENT_CENTER)
 
 

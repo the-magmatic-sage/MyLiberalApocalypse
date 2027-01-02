@@ -1,9 +1,10 @@
 class_name JobPanel
 extends Control
-## Top right: the current job on a torn ticket. The people saved show up under it while there is somebody to save.
+## Top right: the current job on a paper ticket. The people saved show up under it while there is somebody to save.
 
 const WIDE := 430.0
 const TALL := 138.0
+const SHORT := 104.0  # A job with nothing to count
 
 var _title := ""
 var _share := 0.0
@@ -40,29 +41,29 @@ func refresh(mission: Mission, saved: int, citizens_near: bool, delta: float) ->
 func _draw() -> void:
 	# A new job is slapped on the wall.
 	var come := ease(minf(1.0, _new_age / 0.35), 0.3)
-	draw_set_transform(Vector2(WIDE * 0.5, TALL * 0.5) * (1.0 - come) * -0.3, 0.05 * (1.0 - come), Vector2.ONE * lerpf(1.3, 1.0, come))
-	Look.paper(self, Rect2(6, 8, WIDE, TALL), Color(Look.INK, 0.55))
-	Look.paper(self, Rect2(0, 0, WIDE, TALL))
-	draw_style_box(Look.slab(Look.RED), Rect2(0, 0, WIDE, 34))
-	Look.write(self, _step, Vector2(18, 1), 26, Color.WHITE, Look.SLANT)
-	Look.write(self, _title, Vector2(18, 40), Look.fit(_title, Look.LOUD, 38, WIDE - 36), Look.INK, Look.LOUD)
+	var tall := TALL if _goal > 1 else SHORT
+	draw_set_transform(Vector2(WIDE * 0.5, tall * 0.5) * (1.0 - come) * -0.3, 0.05 * (1.0 - come), Vector2.ONE * lerpf(1.3, 1.0, come))
+	Look.paper(self, Rect2(0, 7, WIDE, tall), Color(Look.INK, 0.5))
+	Look.paper(self, Rect2(0, 0, WIDE, tall))
+	Look.cap(self, Rect2(0, 0, WIDE, 36), Look.RED)
+	Look.write(self, _step, Vector2(22, 2), 26, Color.WHITE, Look.SLANT)
+	Look.write(self, _title, Vector2(22, 42), Look.fit(_title, Look.LOUD, 38, WIDE - 44), Look.INK, Look.LOUD)
 	if _counts:
 		for i in _goal:
-			var box := Rect2(20 + i * 46, 88, 30, 30)
-			draw_rect(box, Look.PAPER_DARK)
-			draw_rect(box, Look.INK, false, 4.0)
+			var at := Vector2(38 + i * 46, 105)
+			draw_circle(at, 17, Look.INK, true, -1, true)
+			draw_circle(at, 13, Look.RED if i < _done else Look.PAPER_DARK, true, -1, true)
 			if i < _done:
-				draw_polyline(PackedVector2Array([box.position + Vector2(5, 14), box.position + Vector2(13, 24), box.position + Vector2(33, -6)]), Look.RED, 7.0, true)
+				draw_polyline(PackedVector2Array([at + Vector2(-7, 0), at + Vector2(-2, 6), at + Vector2(8, -6)]), Color.WHITE, 5.0, true)
 	elif _goal > 1:
-		draw_rect(Rect2(20, 94, WIDE - 40, 20), Look.PAPER_DARK)
-		draw_rect(Rect2(20, 94, (WIDE - 40) * _share, 20), Look.RED)
-		draw_rect(Rect2(20, 94, WIDE - 40, 20), Look.INK, false, 3.0)
+		draw_style_box(Look.slab(Look.INK, 30), Rect2(20, 92, WIDE - 40, 26))
+		Look.gauge(self, Rect2(24, 96, WIDE - 48, 18), _share, Look.RED, Look.PAPER_DARK)
 	draw_set_transform(Vector2.ZERO)
 	var shown := Hud.lingering(_saved_age)
 	if shown <= 0.0:
 		return
 	var left := 30.0 + 200.0 * (1.0 - shown)
-	draw_style_box(Look.slab(Color(Look.INK, 0.9), 0.25), Rect2(left, 156, 170, 42))
+	draw_style_box(Look.slab(Color(Look.INK, 0.9)), Rect2(left, 156, 174, 42))
 	var at := Vector2(left + 24, 177)
 	draw_circle(at + Vector2(0, -8), 7.0, CitizenMarkers.GREEN, true, -1, true)
 	draw_circle(at + Vector2(0, 9), 9.0, CitizenMarkers.GREEN, true, -1, true)

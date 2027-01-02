@@ -29,6 +29,6 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_style_box(Look.slab(Look.INK, 0.08, Look.TAPE, 4), Rect2(Vector2.ZERO, size))
+	draw_style_box(Look.slab(Look.INK, 45, Look.TAPE, 4), Rect2(Vector2.ZERO, size))
 	Look.write(self, _title, Vector2(0, 4), 40, Look.TAPE, Look.LOUD, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	Look.write(self, _why, Vector2(0, 50), 27, Look.PAPER, Look.PLAIN, size.x, HORIZONTAL_ALIGNMENT_CENTER)

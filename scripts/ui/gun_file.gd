@@ -66,9 +66,9 @@ func _draw() -> void:
 	var look := Armoury.look(id)
 	var now := Armoury.stats(id)
 	var plain := Armoury.stats(id, [] as Array[String])
-	Look.paper(self, Rect2(Vector2(10, 12), size), Color(Look.INK, 0.6))
+	Look.paper(self, Rect2(Vector2(0, 10), size), Color(Look.INK, 0.5))
 	Look.paper(self, Rect2(Vector2.ZERO, size))
-	draw_rect(Rect2(0, 0, size.x, 48), Look.INK)
+	Look.cap(self, Rect2(0, 0, size.x, 48), Look.INK)
 	Look.write(self, (look["kind"] as String).to_upper(), Vector2(30, 6), 30, Look.TAPE, Look.SLANT)
 	var title := (now["name"] as String).to_upper()
 	Look.write(self, title, Vector2(28, 52), Look.fit(title, Look.LOUD, 66, size.x - 60), Look.INK, Look.LOUD)
@@ -79,10 +79,12 @@ func _draw() -> void:
 		Look.write(self, ROWS[i], at, 26, Look.INK)
 		var before := share(ROWS[i], plain) * long
 		var after := share(ROWS[i], now) * long
-		draw_rect(Rect2(at + Vector2(140, 8), Vector2(long, 18)), Color(Look.INK, 0.14))
-		draw_rect(Rect2(at + Vector2(140, 8), Vector2(minf(before, after), 18)), Look.INK)
+		var box := Rect2(at + Vector2(140, 8), Vector2(long, 18))
+		draw_style_box(Look.slab(Color(Look.INK, 0.14), 30), box)
+		# What a part changed shows as a green or red end.
 		if absf(before - after) > 1.0:
-			draw_rect(Rect2(at + Vector2(140 + minf(before, after), 8), Vector2(absf(after - before), 18)), GREEN if after > before else Look.RED)
+			Look.gauge(self, box, maxf(before, after) / long, GREEN if after > before else Look.RED, Color.TRANSPARENT)
+		Look.gauge(self, box, minf(before, after) / long, Look.INK, Color.TRANSPARENT)
 		Look.write(self, words(ROWS[i], now), at + Vector2(154 + long, 0), 26, Look.INK, Look.PLAIN)
 	var crit := float(now["crit"])
 	if crit > 0.0:

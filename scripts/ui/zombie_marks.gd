@@ -140,20 +140,23 @@ func _draw_aimed(camera: Camera3D) -> void:
 	for x: float in [-1.0, 1.0]:
 		for end: Array in [[head.y - 6, 1.0], [feet.y + 8, -1.0]]:
 			var corner := Vector2((head.x + feet.x) * 0.5 + half * x, end[0])
-			var points := PackedVector2Array([corner + Vector2(-x * 14, 0), corner, corner + Vector2(0, 16.0 * end[1])])
+			# A quarter of a circle, so the four of them hug the body.
+			var points := PackedVector2Array()
+			for step in 7:
+				var turn := PI * 0.5 * step / 6.0
+				points.append(corner + Vector2(-x * 17.0 * (1.0 - sin(turn)), 17.0 * float(end[1]) * (1.0 - cos(turn))))
 			draw_polyline(points, Look.INK, 8.0, true)
 			draw_polyline(points, Look.RED, 4.0, true)
 	var bar := Rect2(head.x - 38, head.y - 26, 76, 9)
-	draw_style_box(Look.slab(Look.INK, 0.2), bar.grow(3))
-	draw_style_box(Look.slab(Look.RED, 0.2), Rect2(bar.position, Vector2(maxf(3.0, bar.size.x * share), bar.size.y)))
+	draw_style_box(Look.slab(Look.INK), bar.grow(3))
+	draw_style_box(Look.slab(Look.RED), Rect2(bar.position, Vector2(maxf(3.0, bar.size.x * share), bar.size.y)))
 	if _aimed_for > SETTLE:
 		var id := _game.swarm.id_of(_aimed_row)
 		var who := name_of(_aimed) if id == "follower" else "%s, %s" % [Db.row("enemies", id)["name"], TIPS[id]]
 		var wide := maxf(112.0, Look.PLAIN.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 20)
 		var tag := Rect2(head.x - wide * 0.5, head.y - 84, wide, 48)
-		draw_rect(tag.grow(3), Look.INK)
-		draw_rect(tag, Look.PAPER)
-		draw_rect(Rect2(tag.position, Vector2(wide, 18)), Look.RED)
+		draw_style_box(Look.slab(Look.PAPER, 13, Look.INK, 3), tag.grow(3))
+		Look.cap(self, Rect2(tag.position, Vector2(wide, 18)), Look.RED, 10)
 		Look.write(self, "HELLO MY NAME IS", tag.position + Vector2(0, 0), 14, Color.WHITE, Look.PLAIN, wide, HORIZONTAL_ALIGNMENT_CENTER)
 		Look.write(self, who, tag.position + Vector2(0, 17), 24, Look.INK, Look.PLAIN, wide, HORIZONTAL_ALIGNMENT_CENTER)
 

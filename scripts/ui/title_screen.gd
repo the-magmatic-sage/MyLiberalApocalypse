@@ -48,10 +48,7 @@ func _build() -> void:
 	tape.anchor_bottom = 1.0
 	tape.offset_top = -34
 	root.add_child(tape)
-	var box := StyleBoxFlat.new()
-	box.bg_color = Look.TAPE
-	box.skew = Vector2(0.18, 0)
-	_ask.add_theme_stylebox_override("normal", box)
+	_ask.add_theme_stylebox_override("normal", Look.sticker(Look.TAPE, 40))
 	_ask.text = "CLICK TO CLOCK IN"
 	Look.place(root, _ask, Vector2(0, 0.5), Rect2(126, 40, 480, 78))
 	var start := root.get_child_count()

@@ -102,3 +102,17 @@ func test_the_crowd_is_drawn_once(t: Node) -> void:
 	t.check(view.layers & pond._eye.cull_mask == 0, "the pond's mirror should not draw the crowd again")
 	view.free()
 	pond.free()
+
+
+func test_the_plan_turns_corners_into_curves(t: Node) -> void:
+	var terrain := Terrain.new(20.0)
+	terrain.lay_plan(Color.GREEN, Color.GRAY, Color.WHITE, Color.RED, 0.0, 0.0)
+	terrain.plan.pave(Rect2(-8, -8, 16, 16), GroundPlan.Layer.SLABS)
+	terrain.plan.pave(Rect2(-3, -20, 6, 40), GroundPlan.Layer.ROAD)
+	terrain.plan.pave_round(Vector2(14, 14), 4.0, GroundPlan.Layer.BRICKS)
+	t.check(not terrain.plan.paved(Vector2(-8.3, 0), GroundPlan.Layer.SLABS) and terrain.plan.paved(Vector2(-7.7, 0), GroundPlan.Layer.SLABS), "a straight edge should stay where the map puts it")
+	t.check(not terrain.plan.paved(Vector2(-7.8, -7.8), GroundPlan.Layer.SLABS), "a corner should be cut round")
+	t.check(terrain.plan.paved(Vector2(-7.0, -7.0), GroundPlan.Layer.SLABS), "but only a little")
+	t.check(terrain.plan.paved(Vector2(0, 15), GroundPlan.Layer.SLABS), "there should be paving under the road, so no grass shows in the curve")
+	t.check(terrain.plan.paved(Vector2(14, 10.5), GroundPlan.Layer.BRICKS) and not terrain.plan.paved(Vector2(11, 11), GroundPlan.Layer.BRICKS), "a round square should be round")
+	terrain.free()

@@ -64,11 +64,12 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	Look.write(self, title, Vector2(0, 2), 28, Look.PAPER, Look.SLANT)
-	draw_style_box(Look.slab(colour, 0.0, Look.PAPER, 3), Rect2(4, 44, 84, 30))
+	draw_style_box(Look.slab(colour, 16, Look.PAPER, 3), Rect2(4, 44, 84, 30))
 	for i in Armoury.PAINTS.size():
 		var chosen := Armoury.PAINTS[i].is_equal_approx(colour)
-		draw_rect(Rect2(110 + i * STEP, 0, 36, 36), Look.TAPE if chosen else Look.INK)
-		draw_rect(Rect2(114 + i * STEP, 4, 28, 28), Armoury.PAINTS[i])
+		var middle := Vector2(128 + i * STEP, 18)
+		draw_circle(middle, 18, Look.TAPE if chosen else Look.INK, true, -1, true)
+		draw_circle(middle, 14, Armoury.PAINTS[i], true, -1, true)
 	_fill(_light, PackedFloat32Array([0.0, 0.5, 1.0]), PackedColorArray([Color.BLACK, Color.from_hsv(_hue.value, 0.85, 0.95), Color.WHITE]))
 
 

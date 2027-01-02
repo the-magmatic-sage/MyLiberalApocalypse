@@ -46,13 +46,12 @@ func refresh(kills: int, delta: float) -> void:
 
 func _draw() -> void:
 	var digits := str(_kills)
-	var big := 100 + int(14 * _bump)
+	var big := 84 + int(12 * _bump)
 	var wide := Look.SLANT.get_string_size(digits, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
-	Look.write(self, digits, Vector2(0, size.y - 110 - 7 * _bump), big, Look.PAPER.lerp(Look.TAPE, _bump), Look.SLANT, -1, HORIZONTAL_ALIGNMENT_LEFT, 18)
-	draw_style_box(Look.slab(Look.RED, 0.25), Rect2(wide + 22, size.y - 52, 122, 36))
-	Look.write(self, "POPPED", Vector2(wide + 22, size.y - 52), 29, Color.WHITE, Look.SLANT, 122, HORIZONTAL_ALIGNMENT_CENTER)
+	Look.write(self, digits, Vector2(0, size.y - 92 - 6 * _bump), big, Look.PAPER.lerp(Look.TAPE, _bump), Look.SLANT, -1, HORIZONTAL_ALIGNMENT_LEFT, 16)
+	Look.write(self, "POPPED", Vector2(wide + 14, size.y - 50), 32, Look.PAPER, Look.SLANT, -1, HORIZONTAL_ALIGNMENT_LEFT, 9)
 	if _streak >= STREAK_FROM:
-		_draw_streak(Vector2(wide + 166, size.y - 62))
+		_draw_streak(Vector2(wide + 120, size.y - 64))
 	if _left <= 0.0:
 		return
 	var age := STICKER_TIME - _left
@@ -60,8 +59,10 @@ func _draw() -> void:
 	draw_set_transform(Vector2(150, size.y - 212), -0.06, Vector2.ONE * grown)
 	var text_wide := Look.LOUD.get_string_size(_sticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
 	var fade := minf(1.0, _left / 0.3)
-	draw_style_box(Look.slab(Look.TAPE, 0.2), Rect2(-130, -32, text_wide + 48, 62)) if fade >= 1.0 else draw_rect(Rect2(-130, -32, text_wide + 48, 62), Color(Look.TAPE, fade))
-	Look.write(self, _sticker, Vector2(-106, -28), 44, Color(Look.INK, fade), Look.LOUD)
+	# Eight steps of fading, because every new colour makes a new shape.
+	var seen := ceilf(fade * 8.0) / 8.0
+	draw_style_box(Look.slab(Color(Look.TAPE, seen), 34, Color(Look.PAPER, seen), 5), Rect2(-130, -36, text_wide + 64, 70))
+	Look.write(self, _sticker, Vector2(-98, -28), 44, Color(Look.INK, fade), Look.LOUD)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -70,8 +71,8 @@ func _draw_streak(at: Vector2) -> void:
 	var text := "x%d" % _streak
 	var tall := roundi(44 + 16 * hot + 8 * _bump)
 	var wide := Look.SLANT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 34
-	draw_style_box(Look.slab(Look.INK, 0.2), Rect2(at + Vector2(4, 5), Vector2(wide, 48)))
-	draw_style_box(Look.slab(Look.TAPE.lerp(Look.RED, hot), 0.2), Rect2(at, Vector2(wide, 48)))
+	draw_style_box(Look.slab(Look.INK), Rect2(at + Vector2(4, 5), Vector2(wide, 48)))
+	draw_style_box(Look.slab(Look.TAPE.lerp(Look.RED, hot), 30), Rect2(at, Vector2(wide, 48)))
 	Look.write(self, text, at + Vector2(0, 24 - Look.SLANT.get_height(tall) * 0.5), tall, Look.INK if hot < 0.6 else Color.WHITE, Look.SLANT, wide, HORIZONTAL_ALIGNMENT_CENTER)
-	draw_style_box(Look.slab(Look.INK, 0.2), Rect2(at + Vector2(-2, 52), Vector2(wide, 9)))
-	draw_style_box(Look.slab(Look.PAPER, 0.2), Rect2(at + Vector2(0, 54), Vector2(maxf(3.0, (wide - 4) * _streak_left / STREAK_TIME), 5)))
+	draw_style_box(Look.slab(Look.INK), Rect2(at + Vector2(-2, 52), Vector2(wide, 9)))
+	draw_style_box(Look.slab(Look.PAPER), Rect2(at + Vector2(0, 54), Vector2(maxf(3.0, (wide - 4) * _streak_left / STREAK_TIME), 5)))
