@@ -53,3 +53,4 @@ Dated record of the work. Never change the date of an entry.
 
 - Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.
 - Engelbert asked that the best upgrades arrive like a slot machine, with the chest of Vampire Survivors as the reference. Built with Claude: when a level-up holds a GOATED card, three reels spin and the best one stops last. Look, pictures, name (The Invisible Hand) and sounds are our own, and the odds did not change. It can be skipped.
+- Engelbert decided that the ending does not put zombies back together: torn limbs stay off, and some gritty realism balances the satire. The line in `LORE.md` that said nobody dies on screen was changed to match, worded by Claude.
