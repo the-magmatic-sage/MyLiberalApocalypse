@@ -102,6 +102,9 @@ const ROWS := {
 	"card_deal": {"db": -11.0, "most": 1, "rank": 2},
 	"card_pick": {"db": -8.0, "most": 1, "rank": 2, "vary": 0.0},
 	"card_reroll": {"db": -10.0, "most": 1, "rank": 2},
+	"reel_tick": {"db": -19.0, "gap": 0.045, "most": 2, "rank": 1},
+	"reel_stop": {"db": -8.0, "gap": 0.1, "most": 2, "rank": 2},
+	"jackpot": {"db": -6.0, "most": 1, "rank": 2, "vary": 0.0, "duck": 1.6},
 	"hero_pick": {"db": -6.0, "most": 1, "rank": 2, "vary": 0.0},
 	# Loot and call-ins, ready for when they are built
 	"crate_land": {"db": -4.0, "most": 1, "rank": 2, "duck": 0.3},

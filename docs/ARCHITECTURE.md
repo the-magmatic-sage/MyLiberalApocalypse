@@ -105,6 +105,8 @@ The look is a hardware-store clearance flyer: ink, cream paper, price stickers a
 
 `Main._enter(state)` closes every screen and shows what the state needs. A new menu extends `GameScreen`, builds itself in `_build()` and sets `first` to the button that Enter or A should press. Menus send signals up; only `Main` changes the state. Settings show a volume slider for each audio bus that exists.
 
+When a level-up brings a card of the best rarity, `Main._show_cards` plays `Jackpot` first: one `Reel` per card, the best one last, then the normal cards. It only shows offers that `Levels` has already decided. Each Gain needs a picture in `gain_symbol`. `tools/rigs/jackpot_room.tscn` saves pictures of it.
+
 When a source is added to `CREDITS_AND_DISCLOSURES.md`, add it to `credits_screen.gd` too, without a link.
 
 ## Ground, light and water
