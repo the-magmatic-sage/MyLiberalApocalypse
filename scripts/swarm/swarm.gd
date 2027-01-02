@@ -16,6 +16,8 @@ const BODY := 0.5
 ## The front row stops ARM metres from the hero and hurts within TOUCH, so TOUCH must be larger.
 ## A cause that packs them (separation under 1) shrinks ARM, never below CLOSEST of it.
 const ARM := 1.3
+## Closer than this they keep their eyes on the hero, even when the crowd shoves them back.
+const WATCH := 4.0
 const TOUCH := 1.5
 const CLOSEST := 0.75
 ## Room each zombie wants, in metres, and how readily it waits behind a blocked neighbour (0 = never).
@@ -190,14 +192,14 @@ func step(delta: float, target: Vector2) -> void:
 		var pace := _vel[i].length()
 		_clip[i] = CrowdLook.next_clip(_clip[i], pace, distance)
 		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) / _motion.warp[i] * delta, 1.0)
-		if distance < CrowdLook.REACH and not right_only:
-			_facing[i] = ahead
+		if distance < WATCH and not right_only:
+			_facing[i] = CrowdMotion.face(_facing[i], ahead, delta)
 		elif _vel[i].length_squared() > 0.05:
-			_facing[i] = _vel[i].normalized()
+			_facing[i] = CrowdMotion.face(_facing[i], _vel[i], delta)
 		if (gap.length() if hunting else distance) < TOUCH and nav.is_clear(_pos[i], target):
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
-	_motion.step(delta, count, _vel, _clip, _phase)
+	_motion.step(delta, count, _vel, _clip, _phase, _seed)
 	_casualties.step(delta, count, _pos, _motion.lost)
 	if _view:
 		_view.keep_clear(target)
