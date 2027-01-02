@@ -1,7 +1,8 @@
 class_name HeroFace
 extends Node
 ## Keeps a hero's face alive: blinks, glances, a habit of their own when idle, and a face for shooting, swinging and pain.
-## Brows and jaw are bones. Eyelids, eyes and mouth are drawn by the shaders.
+## Brows and jaw are bones. Eyelids, eyes and mouth are drawn by the shaders,
+## except for heroes built in Blender, who have a real mouth (see tools/characters).
 
 ## One face. Brow heights and the mouth numbers run from -1 or 0 to 1. Left is the hero's left.
 const NEUTRAL := {"left_brow": 0.0, "right_brow": 0.0, "frown": 0.0, "lid": 0.0, "squint": 0.0, "open": 0.0, "smile": 0.0, "smirk": 0.0, "look": Vector2.ZERO}
@@ -101,7 +102,11 @@ func _show() -> void:
 		var moved := Vector3(-out * 0.003 * frown, BROW_LIFT * up - 0.004 * frown, 0.0)
 		_skeleton.set_bone_pose_position(bone, _skeleton.get_bone_rest(bone).origin + moved)
 		_skeleton.set_bone_pose_rotation(bone, Quaternion(Vector3.BACK, out * (0.16 * maxf(up, 0.0) + 0.20 * frown)))
-	if _bones["Jaw"] >= 0:
+	if _look.faces:  # built grinning: stern faces and shouts are mixed in
+		var shout: float = now["open"]
+		_look.faces.set("blend_shapes/shout", shout)
+		_look.faces.set("blend_shapes/calm", clampf(maxf(now["frown"] * 1.3, -2.0 * now["smile"]), 0.0, 1.0) * (1.0 - shout))
+	elif _bones["Jaw"] >= 0:
 		_skeleton.set_bone_pose_rotation(_bones["Jaw"], Quaternion(Vector3.RIGHT, JAW_DROP * now["open"]))
 	var shut := sin(_blink * PI)
 	_look.eye.set_shader_parameter("lid", clampf(maxf(_rest_lid + now["lid"] - 0.12 * maxf(now["left_brow"], now["right_brow"]), shut), 0.0, 1.0))
