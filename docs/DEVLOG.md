@@ -52,4 +52,5 @@ Dated record of the work. Never change the date of an entry.
 ## 2027-01-02
 
 - Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.
+- Engelbert decided that the ending does not put zombies back together: torn limbs stay off, and some gritty realism balances the satire. The line in `LORE.md` that said nobody dies on screen was changed to match, worded by Claude.
 - Engelbert asked to continue, and Mission 2 was next. Built with Claude: Unlearning University in Tennessee on Saturday night, from the canteen to the van. A scanner that fills both hands and can be thrown, Lantern Bearers, Fact Checkers and Student Unions, Professor Tenure with three repairing blackboards, and The Occupation, two Protesters who share one pool of health. Both bosses are sculpted in code with a full skeleton. Texas now leads on to Tennessee. A test bot finished it three times with the new three-skill heroes, in 8:01, 8:03 and 9:07 on the mission clock, with one to four deaths.
