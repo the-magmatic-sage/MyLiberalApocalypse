@@ -14,7 +14,7 @@ const PARTS: Array = [
 	["CITY", "Based on \"Houston, Texas, USA\" and \"New York (Brooklyn, Lower Manhattan), USA\" by jack.simmons,\n\"Apocalyptic City\" by ruslans3d and \"Postwar City - Exterior Scene\" by Aurélien Martel (Sketchfab),\nlicensed under CC BY 4.0. Rebuilt by us."],
 	["MUSIC", "Original, written for this game.\nInstruments: FluidR3 GM, copyright 2000-2002, 2008 Frank Wen, MIT licence"],
 	["GUN AND IMPACT SOUNDS", "Cut and layered by us from recordings in the public domain (CC0) on Freesound, by\nFilmmakersManual, _Linus_Sebastian, qubodup, Kodack, Clutvh, MATRIXXX_, unfa, brianhanson2nd,\nmorganpurkis, TampaJoey, Dredile, sentryx86, rammbostein, JohnDelayniKIng, j1987,\ndustboxednorth, leo153, bellick and RoyalRose"],
-	["FONTS", "Passion One, by Fontstage\nBarlow Condensed, by The Barlow Project Authors\nBoth under the SIL Open Font License 1.1"],
+	["FONTS", "Passion One, by Fontstage\nBarlow Condensed, by The Barlow Project Authors\nVollkorn, by The Vollkorn Project Authors\nAll under the SIL Open Font License 1.1"],
 	["MADE WITH AI", "Code, models, music, menus and tests: Claude\nProject brief: a Google AI tool"],
 	["ENGINE", "Godot Engine"],
 ]

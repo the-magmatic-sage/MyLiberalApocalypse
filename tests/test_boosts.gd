@@ -126,11 +126,10 @@ func test_level_up_stops_the_fight_until_a_pick(t: Node) -> void:
 	await _frames(t, 2)
 
 
-## A lucky card brings the slot machine first.
+## A lucky card makes the slot machine spin for longer.
 func _past_jackpot(t: Node, game: Main) -> void:
-	if game._jackpot.visible:
-		game._jackpot.skip()
-		game._jackpot.skip()
+	if game._choice.is_spinning():
+		game._choice.skip()
 		await _frames(t, 40)
 
 
