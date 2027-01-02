@@ -227,7 +227,6 @@ def hair(P,v,body,E,rng):
     for s in (1,-1): # loose strands in front of the ears, and a few by the nape
         for z,y0,path,r in ((.030,.050,((.006,-.020,.010),(.014,-.060,.012),(.012,-.100,.016),(.020,-.140,.010)),.0115),(.014,.050,((.008,-.020,.004),(.016,-.050,.004),(.022,-.080,.006),(.014,-.110,.012)),.0100),(.046,.050,((.004,-.014,.004),(.009,-.040,.006),(.012,-.064,.004),(.005,-.086,.008)),.0070)):
             a,c=on(np.array([s*.085,ey+y0,z])); pts=[a+c*.002]+[a+c*.006+np.array([s*x,y-.0,z_]) for x,y,z_ in path]; k=1+.12*rng.uniform(-1,1); lock(P,'locks',pts,r*k,rng,.45,up=(s*.9,0,.45))
-        a,c=on(np.array([s*.050,ey-.045,-.075])); lock(P,'locks',[a-c*.002,a+c*.004+[0,-.015,0],a+c*.005+[s*.004,-.036,-.004]],.006,rng,.5,up=c,light=5)
     for x0,x1,y1,r in ((-.006,.034,.046,.0115),(.006,.056,.024,.0135),(.022,.073,.002,.0125),(-.016,-.046,.050,.0095),(-.034,-.068,.030,.0100)): # the fringe, swept to both sides from a parting
         pts=[]
         for u in (0,.35,.7,1): x=x0+(x1-x0)*u**.8; a,c=on(np.array([x,ey+.078+(y1-.078)*u**1.4,.13-.5*abs(x)])); pts.append(a+c*(.008-.003*u))
@@ -252,7 +251,7 @@ def dyed(p,c): return c[:,2]>c[:,0]*1.9  # the teal, without patches and zip
 BUDGET={'skin':4200,'teeth':90,'lower teeth':60,'lashes':160,'tee':160,'shirt':2600,'band':420,'cuffs':520,'tabs':120,'collar':620,'tag':44,'trousers':2100,'ankle bands':360,'pockets':420,'shoes':900,'soles':320,'tongue':100,'laces':360,'gloves':1700,'strap':620,'buckle':120,'hair':700,'locks':0,'brows':160}
 STRANDS={'hair':(ROOT,HAIR,TIP),'locks':(ROOT,HAIR,TIP),'brows':('1c110b','2c1b12','39241a'),'ponytail':(ROOT,HAIR,TIP)}
 REGION={'locks':'head','lashes':'head','tee':'trunk','band':'trunk','strap':'trunk','ankle bands':'body','pockets':'trunk'}
-DYE=(['shirt','band','cuffs','tabs','collar'],['trousers','ankle bands','pockets'])
+DYE=(['cap','shirt','band','cuffs','tabs','collar'],['trousers','ankle bands','pockets'])
 _=np.array([0,1.522,0])
 CARRIED={'head':({'cap':1400},{},256),'hair':({'ponytail':500},{'Phys_Ponytail':(['ponytail'],0,*[tuple((np.array(TAIL[i])+[0,1.522,0])*K) for i in (0,2,3,5)])},256),'waist':({'bag':900},{'Phys_Bag':(['bag'],0,(-.215*K,.965*K,-.118*K),(-.240*K,.735*K,-.118*K))},256)}
 COLLIDE={'Col_Chest':('UpperChest','Spine',.13),'Col_Head':('Head','Neck',.085)}
