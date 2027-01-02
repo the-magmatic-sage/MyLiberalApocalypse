@@ -24,7 +24,7 @@ func _build() -> void:
 	heading("SETTINGS", Vector2(0.5, 0.5), Vector2(-870, -480), 92)
 	_build_presets()
 	for left in COLUMNS:
-		Look.place(root, Look.panel(Color(1, 1, 1, 0.06)), Vector2(0.5, 0.5), Rect2(left - 20, TOP - 58, COLUMN + 20, 580))
+		Look.place(root, Look.panel(Color(1, 1, 1, 0.06)), Vector2(0.5, 0.5), Rect2(left - 20, TOP - 58, COLUMN + 20, 596))
 	_column(0, "THIS COMPUTER")
 	_slider("Zombies at once", func() -> float: return Settings.crowd, func(value: float) -> void: Settings.crowd = int(value), CrowdSize.LEAST, CrowdSize.MOST, 10)
 	_slider("Sharpness", func() -> float: return Settings.sharpness * 100.0, func(value: float) -> void: Settings.sharpness = value / 100.0, Settings.LEAST_SHARP * 100, 100, 5)
@@ -49,7 +49,8 @@ func _build() -> void:
 	_switch("Hit numbers", func() -> bool: return Settings.hit_numbers, func(on: bool) -> void: Settings.hit_numbers = on)
 	_switch("Zombie map", func() -> bool: return Settings.radar, func(on: bool) -> void: Settings.radar = on)
 	var done := menu_button("DONE", leave, 58, true)
-	Look.place(root, done, Vector2(0.5, 0.5), Rect2(620, 414, 270, 84))
+	Look.place(root, done, Vector2(0.5, 0.5), Rect2(620, 424, 270, 84))
+	done.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	first = done
 	_refresh()
 
