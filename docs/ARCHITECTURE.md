@@ -111,7 +111,9 @@ Names ending in a number are versions of one sound, picked at random. To add a s
 
 ## Menus and display
 
-The look is a hardware-store clearance flyer: ink, cream paper, price stickers and hazard tape. Take colours, fonts and shapes from `Look`, never from a new number. Panels draw themselves and redraw only when what they show has changed.
+The look is a hardware-store clearance flyer: ink, cream paper, price stickers and hazard tape. Take colours, fonts and shapes from `Look`, never from a new number. Shapes are die-cut stickers: `Look.slab(colour, curve, edge, width)` for any block (low ones become pills), `Look.sticker` for a headline, `Look.panel` for a card under controls, `Look.gauge` for a bar that fills, `Look.paper` for a scalloped sheet. Nothing leans. Each screen has one red main button (`menu_button(..., true)` or `lead()`); yellow always means "selected". The Brain Cells fill the ring around the hero's badge.
+
+Picture files can replace the icons drawn in code: put `skill_coming_through.png`, `gun_pistol.png` or `hud_dodge.png` in `assets/ui/icons/` and `Icons.draw` takes it. Panels draw themselves and redraw only when what they show has changed.
 
 `Main._enter(state)` closes every screen and shows what the state needs. A new menu extends `GameScreen`, builds itself in `_build()` and sets `first` to the button that Enter or A should press. Menus send signals up; only `Main` changes the state. Settings show a volume slider for each audio bus that exists.
 
