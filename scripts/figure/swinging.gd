@@ -7,10 +7,12 @@ extends SpringBoneSimulator3D
 const KINDS := {
 	"Phys_Hammer": [0.70, 0.45, 1.00, 0.04], "Phys_ToolPouch": [1.40, 0.50, 0.90, 0.05], "Phys_Bag": [0.65, 0.40, 0.90, 0.07],
 	"Phys_Ponytail": [0.35, 0.25, 0.65, 0.04], "Phys_HairBun": [1.40, 0.45, 0.40, 0.05], "Phys_Headband": [0.20, 0.18, 0.55, 0.025],
-	"Phys_BeltTail": [0.25, 0.22, 0.85, 0.03], "Phys_GiSkirt": [0.45, 0.30, 0.70, 0.05], "Phys_Apron": [0.35, 0.28, 0.90, 0.04],
+	"Phys_BeltTail": [0.25, 0.22, 0.85, 0.03], "Phys_GiSkirt": [0.45, 0.30, 0.70, 0.05], "Phys_Apron": [1.2, 0.45, 0.60, 0.04],
 	"Phys_Neckerchief": [0.30, 0.25, 0.75, 0.02], "Phys_Hood": [0.65, 0.45, 0.50, 0.06], "Phys_Drawstring": [0.20, 0.20, 0.95, 0.015],
 	"Phys_Tie": [0.25, 0.22, 0.95, 0.02], "Phys_Badge": [0.40, 0.30, 1.00, 0.02],
 }
+## Wide cloth in front of the legs. Running speed doesn't blow these back, or they would end up between the legs.
+const STILL_AIR: Array[String] = ["Phys_Apron"]
 const PLAIN := [0.35, 0.25, 0.75, 0.03]
 
 var _body: Skeleton3D
@@ -52,6 +54,9 @@ static func attach(skeleton: Skeleton3D, body: Skeleton3D = null, collide: Array
 		springs.set_drag(index, kind[1])
 		springs.set_gravity(index, kind[2])
 		springs.set_radius(index, kind[3])
+		if STILL_AIR.any(func(start: String) -> bool: return skeleton.get_bone_name(chains[index]).begins_with(start)):
+			springs.set_center_from(index, SpringBoneSimulator3D.CENTER_FROM_NODE)
+			springs.set_center_node(index, springs.get_path_to(skeleton))
 		springs.set_enable_all_child_collisions(index, not collide.is_empty())
 	return springs
 
