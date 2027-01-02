@@ -282,13 +282,22 @@ def along(p, points):
     return w
 
 
+def nearness(p, points, chains):
+    """How much one of several chains through the same cloth moves each point, such as the left, middle and right of an apron."""
+    def away(chain):
+        chain = np.array(chain, float); d = np.diff(chain, axis=0); t = np.clip(((p[:, None] - chain[:-1]) * d).sum(2) / (d * d).sum(1), 0, 1); return np.linalg.norm(p[:, None] - chain[:-1] - t[:, :, None] * d, axis=2).min(1) + 1e-4
+    return away(points) ** -3.0 / sum(away(c) ** -3.0 for c in chains)
+
+
 def hanging(path, s, colour, bump, pivot, hangs):
     """A carried model on a skeleton of its own, so that the game can let parts of it swing. What hangs names is fixed to the first bone.
-    hangs: {bone: (part names, side or 0 for both, top, ..., tip)}. Two places make one stiff piece, more make a chain that bends."""
+    hangs: {bone: (part names, side or 0 for both, top, ..., tip)}. Two places make one stiff piece, more make a chain that bends.
+    Chains that name the same parts and side share them by nearness."""
     order, parents, at, own = ["Belt"], [-1], [np.array(pivot, float)], np.array(s["names"])[s["own"]]; weight = np.zeros((len(s["v"]), 1 + sum(len(h) - 2 for h in hangs.values())))
     for bone, (parts, side, *points) in hangs.items():
         k = len(order); order += [f"{bone}_{i + 1:02}" for i in range(len(points))]; parents += [0, *range(k, k + len(points) - 1)]; at += [np.array(q, float) for q in points]
-        mine = np.isin(own, parts) & ((s["v"][:, 0] * side > 0) if side else True); weight[np.ix_(mine, range(k, k + len(points)))] = along(s["v"][mine], points)
+        mine = np.isin(own, parts) & ((s["v"][:, 0] * side > 0) if side else True); share = nearness(s["v"][mine], points, [h[2:] for h in hangs.values() if h[:2] == (parts, side)])
+        weight[np.ix_(mine, range(k, k + len(points)))] = along(s["v"][mine], points) * share[:, None]
     weight[weight.sum(1) == 0, 0] = 1; rest = []
     for q in at:
         m = np.eye(4); m[:3, 3] = q - at[0]; rest.append(m)
