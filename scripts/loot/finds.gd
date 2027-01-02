@@ -68,7 +68,9 @@ static func plan(amount: int, hero: String, rng: RandomNumberGenerator) -> Array
 		left[kind].erase(find.id)
 		if kind == "gun":
 			var slot := spare_slot(carried)
-			if slot >= 0:
+			if slot == carried.size():
+				carried.append(find.id)
+			elif slot >= 0:
 				carried[slot] = find.id
 		elif kind == "attachment":
 			find.onto = _taker(find.id, carried, filled)
@@ -76,10 +78,12 @@ static func plan(amount: int, hero: String, rng: RandomNumberGenerator) -> Array
 	return finds
 
 
-## Which of the two carried guns makes room for a new one: a starter gun, the one in hand first.
+## Where a new gun goes: the next empty slot, then in place of a starter gun, the one in hand first.
 ## Guns the player chose are never taken away: -1.
 static func spare_slot(carried: Array[String], in_hand := 0) -> int:
-	for slot: int in [in_hand, 1 - in_hand]:
+	if carried.size() < Armoury.CARRIED:
+		return carried.size()
+	for slot: int in [in_hand] + range(carried.size()):
 		if carried[slot] in Db.table("player")["weapons"]:
 			return slot
 	return -1

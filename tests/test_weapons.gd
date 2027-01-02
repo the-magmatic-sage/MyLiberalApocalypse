@@ -61,6 +61,45 @@ func test_attachments_change_the_numbers(t: Node) -> void:
 	t.check(Db.row("weapons", "carbine")["magazine"] == 30.0, "the table itself should not change")
 
 
+func test_four_guns_on_four_keys(t: Node) -> void:
+	for kind in Finds.ODDS:
+		for id in Finds.all(kind):
+			Progress.unlock(kind, id)
+	Armoury.path = "user://test_weapons.cfg"
+	Armoury.carry(3, "smg")
+	Armoury.carry(3, "sniper")
+	Armoury.carry(3, "sniper")
+	t.check(Armoury.carried == (["nail_gun", "boomstick", "smg", "sniper"] as Array[String]), "empty slots should fill in order")
+	Armoury.save()
+	Armoury.load_saved()
+	t.check(Armoury.carried.size() == 4 and Armoury.carried[3] == "sniper", "all four should be kept")
+	t.check(Finds.spare_slot(Armoury.carried, 2) == 0, "with four guns a new one takes the place of a starter gun")
+	var player := Player.new()
+	t.check(player.weapons.size() == 4, "the hero should carry four")
+	for i: int in [3, 1, 2, 0]:
+		_press(player, KEY_1 + i)
+		t.check(player.weapon_index == i, "key %d should bring up gun %d" % [i + 1, i + 1])
+	for step: Array in [[MOUSE_BUTTON_WHEEL_DOWN, 1], [MOUSE_BUTTON_WHEEL_UP, 0], [MOUSE_BUTTON_WHEEL_UP, 3]]:
+		var turn := InputEventMouseButton.new()
+		turn.button_index = step[0]
+		turn.pressed = true
+		player._unhandled_input(turn)
+		t.check(player.weapon_index == step[1], "the wheel should step to gun %d" % (step[1] + 1))
+	player.free()
+	Progress.reset()
+	Armoury.drop_locked()
+	t.check(Armoury.carried == (["nail_gun", "boomstick"] as Array[String]), "without the finds only the starter guns are left")
+	DirAccess.remove_absolute(Armoury.path)
+	Armoury.reset()
+
+
+func _press(player: Player, key: int) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key as Key
+	event.pressed = true
+	player._unhandled_input(event)
+
+
 func test_choices_are_kept(t: Node) -> void:
 	for kind in Finds.ODDS:
 		for id in Finds.all(kind):

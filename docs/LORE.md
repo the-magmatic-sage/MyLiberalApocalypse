@@ -97,7 +97,7 @@ No cutscenes. Nothing here stops play for more than 20 seconds.
 | Chip Premium III | He takes the Premium dose on screen | 6 s |
 | Ending | The signal dies. The horde blinks, goes quiet and asks where its shoes are. Then the radio announces a new Current Thing, and Chad turns it off | 20 s |
 
-The ending matters: the zombies were people, and Chad gave them their own opinions back. That works because nobody dies on screen. Beaten zombies pop apart like cheap toys, and in the ending they snap back together.
+The ending matters: the zombies were people, and Chad gave the ones still standing their own opinions back. The ones he put down stay down. Torn limbs stay off, and nobody is put back together. The jokes stay, but some gritty realism balances them.
 
 ## Keep it satire
 

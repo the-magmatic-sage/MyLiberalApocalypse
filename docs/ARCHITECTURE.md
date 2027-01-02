@@ -9,7 +9,7 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `figure` (what the player script may ask of any hero), `hero_body` (the sculpted kind), `box_body` (the placeholder kind), `hero_look` (skin, eyes, and hats or packs as models of their own; each hero sets their own melanin and iris), `hero_face` (blinks, glances, habits, and faces for shooting, shouting and pain), `hero_cloth` (loose cloth that collides with hips and legs; each hero has a cut), `forearm_twist` (shares a wrist's turn with the forearm) |
 | `scripts/motion/` | `footwork` (gait, foot locking, stride warping), `body_weight` (lean, crouch, hang time, landing), `spring`, `ragdoll`, `ground` (height and slope, flat until a map calls `Ground.set_heights()`) |
 | `scripts/weapons/` | `armoury` (which guns, attachments and paint), `gun_model` and `gun_rig` (the gun in the hands), `reload_moves` (when the hand is where), `gun_fx`, `smoke`, `spent`, `grenades` (what shots show) |
-| `scripts/player/` | `player` (movement, dodge, swing, aim), `gunplay` (aiming and firing), `weapon` (fire timing, heat, rounds and reloads), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
+| `scripts/player/` | `player` (movement, dodge, swing, aim), `gunplay` (aiming, firing, choosing a gun), `rush` (the dodge and every charge), `weapon` (fire timing, heat, rounds and reloads), `levels` (Brain Cells and the cards on offer), `skill` (each of the three skills on Q, E and R), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
 | `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours), `crowd_motion` (lean, flinch, blends, step length), `casualties` (what a blow does to a body), `wounds` (which parts a hit tears off), `gore` (blood pools, two draw calls), `fallen` (bodies and pieces, 8 moving at once), `crowd_joints` (joints in every baked frame) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/swarm/nav.gd` | Blocked ground in 1 m cells, and the way to the hero around it |
@@ -59,14 +59,14 @@ Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that use
 
 ## Heroes
 
-One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`, `marksman`) and a `skill`. A skill is one of four kinds: `blast`, `freeze`, `buff`, `summon`. A new hero is a new row plus a figure in `shapes.gd`.
+One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`, `marksman`) and three `skills`, in the order Q, E, R. `Player.skills` holds them. `Skill` knows nine kinds: `blast`, `burn`, `rush`, `shot`, `throw`, `pull`, `freeze`, `buff`, `summon`. A new skill of a known kind is only a row; a new kind also needs a sound in `GameSounds.SKILLS`. `act` in a row names the body move for `Figure.act()` and changes nothing else. A new hero is a new row plus a figure in `shapes.gd`.
 
 ## Weapons
 
 Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The others have a magazine and reload; spare rounds never run out. Every hero can use all of them.
 
 - `data/weapons.json` has the numbers, `data/attachments.json` what bolts on, `data/gun_looks.json` the model, sounds, recoil, colours and slots.
-- `Armoury` keeps the two carried guns, attachments and paint in `user://weapons.cfg`. Add up attachments only in `Armoury.stats()`.
+- `Armoury` keeps the carried guns (two at first, four at most; the arrays hold no empty slots), attachments and paint in `user://weapons.cfg`. Add up attachments only in `Armoury.stats()`.
 - `GunRig` is the only thing that moves a gun. A figure asks it where the hands go (`grip`), how the gun tips (`gun_offset`) and how the spine turns (`spine`). To change a reload, edit the tables in `reload_moves.gd`; a test checks that no hand is more than 3.5 cm off.
 - The player's rigs are replaced whenever the guns change. Listen to `guns_changed` and connect to the new ones, as `GunFx` does.
 - A gun's model has nodes for its moving parts and `at_` markers for the grip, muzzle, sight and so on. Make them with `python3 tools/guns/make_guns.py FOLDER_WITH_THE_PACK`, then `tools/guns/silhouettes.py` for the small pictures. The pack itself stays out of the repo.
@@ -77,7 +77,7 @@ Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The ot
 
 ## Supply crates
 
-`Chests` drops up to four crates in a run: after 20 kills, after each objective, and every 70 kills more. Going back to a checkpoint does not bring new ones. Standing next to one opens it. `Finds` decides what is inside as the run starts, so that `Chests` can build those guns before the fight. `Progress` keeps what was found and the Aura Coins; always go through it. The two starter guns and each hero's own melee weapon are free, everything else has to be found. Anything can be tried at the bench, but `Armoury.drop_locked()` keeps what was not found from coming along. The crate model comes from `tools/guns/make_crate.py`.
+`Chests` drops up to four crates in a run: after 20 kills, after each objective, and every 70 kills more. Going back to a checkpoint does not bring new ones. F opens one from close by (the `interact` action, for anything else to pick up later). `Finds` decides what is inside as the run starts, so that `Chests` can build those guns before the fight. `Progress` keeps what was found and the Aura Coins; always go through it. The two starter guns and each hero's own melee weapon are free, everything else has to be found. Anything can be tried at the bench, but `Armoury.drop_locked()` keeps what was not found from coming along. The crate model comes from `tools/guns/make_crate.py`.
 
 `Figure.looking` is the place the hero's head turns to. `Gunplay.aim()` sets it to the point under the cursor.
 
