@@ -53,3 +53,4 @@ Dated record of the work. Never change the date of an entry.
 
 - Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.
 - Engelbert sent four city models as references. Built with Claude: a kit of 11 buildings and 23 street, roof and rubble pieces for the Texas opening and the New York finale, made in code. No real building, no landmark, no damaged tower.
+- Engelbert decided that the ending does not put zombies back together: torn limbs stay off, and some gritty realism balances the satire. The line in `LORE.md` that said nobody dies on screen was changed to match, worded by Claude.
