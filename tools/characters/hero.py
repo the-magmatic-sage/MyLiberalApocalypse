@@ -47,8 +47,8 @@ VIEWS={'body':([(a,(0,.97,0),2.1) for a in (0,35,90,180)],(500,640)),
     'face':([(a,(0,1.77,.02),.46) for a in (0,38,90,180)],(600,600))}
 def views(hero): return VIEWS|getattr(hero,'VIEWS',{})
 def posed(hero):
-    """Builds a hero and puts arms and legs as on the reference sheet: hero.SHEET_POSE is degrees for both."""
-    P,v,names,W,B=hero.build(); arms_,legs_=getattr(hero,'SHEET_POSE',(19,2.5)); pose_arms(P.all,B,names,W,v,arms_); pose_legs(P.all,B,names,W,v,legs_); return P
+    """Builds a hero and puts arms and legs as on the reference sheet: hero.SHEET_POSE is degrees for both. Parts in hero.STILL hang beside an arm and don't follow it."""
+    P,v,names,W,B=hero.build(); arms_,legs_=getattr(hero,'SHEET_POSE',(19,2.5)); pose_arms([p for p in P.all if p['name'] not in getattr(hero,'STILL',[])],B,names,W,v,arms_); pose_legs(P.all,B,names,W,v,legs_); return P
 def check(name,samples):
     """The seven pictures to hold beside the reference sheets, in tmp/renders/<name>/."""
     T=time.time(); hero=sys.modules['__main__']; studio.reset(); P=posed(hero); print('built',round(time.time()-T),'s',sum(len(p['v']) for p in P.all),'points',flush=True); scene(P,samples); here=studio.OUT/name; here.mkdir(parents=True,exist_ok=True); V=views(hero); body,head=V['body'][0][0][1:],V['face'][0][0][1:]

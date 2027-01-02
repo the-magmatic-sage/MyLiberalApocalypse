@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cb4p1s7r8av5p"
-path="res://.godot/imported/dot_back.glb-c645f92544a08f76425d8a8305181fac.scn"
+uid="uid://cjstodbqq6vjn"
+path="res://.godot/imported/dot_waist.glb-9bb4c9695b0990734d68d16f1dba843d.scn"
 
 [deps]
 
-source_file="res://assets/models/dot_back.glb"
-dest_files=["res://.godot/imported/dot_back.glb-c645f92544a08f76425d8a8305181fac.scn"]
+source_file="res://assets/models/dot_waist.glb"
+dest_files=["res://.godot/imported/dot_waist.glb-9bb4c9695b0990734d68d16f1dba843d.scn"]
 
 [params]
 

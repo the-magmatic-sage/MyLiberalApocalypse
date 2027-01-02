@@ -246,7 +246,7 @@ def make(name):
     add_shapes(path, moves)
     skin = (np.array(s["names"])[s["who"]] == "skin").astype(float); thin = hero.thin(v, s["p"]) * skin
     lay_ = lay(np.stack([thin, s["rough"], skin * 0.4], 1)); picture(lay_).resize((SIZE // 2,) * 2, Image.LANCZOS).save(MODELS / f"{name}_surface.png", optimize=True)
-    owner = np.array(s["names"])[s["who"]]; marks = np.stack([np.isin(owner, hero.DYE[0]) & (hero.dyed(s["p"], s["colour"]) if hasattr(hero, "dyed") else True), np.isin(owner, hero.DYE[1]), np.isin(owner, HAIR)], 1).astype(float)
+    owner = np.array(s["names"])[s["who"]]; marks = np.stack([np.isin(owner, hero.DYE[0]) & (hero.dyed(s["p"], s["colour"]) if hasattr(hero, "dyed") else True), np.isin(owner, hero.DYE[1]), np.isin(owner, [*HAIR, *hero.STRANDS])], 1).astype(float)
     picture(lay(marks)).resize((512, 512), Image.NEAREST).save(MODELS / f"{name}_dye.png", optimize=True); grey = s["colour"] @ [0.2126, 0.7152, 0.0722]
     shades = [round(float(np.median(grey[marks[:, c] > 0.5])), 4) if (marks[:, c] > 0.5).any() else 0.2 for c in range(3)]; carried = 0
     for ending, (budget, hangs, *size) in hero.CARRIED.items():
