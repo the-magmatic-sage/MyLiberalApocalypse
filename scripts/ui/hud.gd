@@ -84,7 +84,7 @@ func show_hurt() -> void:
 func refresh(player: Player, _mission: Mission, levels: Levels, causes: CauseDirector, kills: int, delta: float) -> void:
 	_clock += delta
 	_life.refresh(player, levels, delta, _calm)
-	_thing.refresh(causes, delta, BossBar.BOTTOM + 14.0 if boss.visible else 124.0)
+	_thing.refresh(causes, delta, BossBar.BOTTOM + ThingPanel.TAG if boss.visible else 124.0)
 	_kill.refresh(kills, delta)
 	_gear.refresh(player, delta)
 	_hurt = maxf(0.0, _hurt - delta * 2.5)

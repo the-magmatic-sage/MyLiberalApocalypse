@@ -3,6 +3,8 @@ extends Control
 ## Top middle: the Current Thing, how to beat it, and a clock to the next one.
 ## A taped banner slams across the screen when a new one is announced.
 
+## Room the red tag on top of the banner needs.
+const TAG := 46.0
 const BANNER_TIME := 2.8
 const WIDE := 620.0
 ## The banner is a strip over the middle, not a wall across the fight.
