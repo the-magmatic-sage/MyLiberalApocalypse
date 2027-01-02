@@ -19,6 +19,8 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-02 | Claude Opus 5.6 | Size and speed work: stochastic ground tiling, smaller crowd and prop files, automatic resolution, size report. The tiling follows published methods by Heitz and Neyret (2018) and Mikkelsen (2022); the code is our own | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Writing the music, stings and ambience as notes and sound code (`tools/music/`). No AI music generator was used | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
+| 2027-01-02 | Claude Opus 5.6 | Studying five reference videos Engelbert sent and writing up the lessons. No picture, sound or text from the videos is in the game or this repository | No, research only |
+| 2027-01-02 | faster-whisper with OpenAI's Whisper small.en model | Turning the speech in those videos into text, on our own machine | No, research only |
 
 ## Engine, add-ons and assets
 
