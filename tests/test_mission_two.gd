@@ -233,6 +233,33 @@ func test_the_van_drives_on(t: Node) -> void:
 	await t.get_tree().physics_frame
 
 
+## One shot goes through both. The first falls and leaves the list while the shot is still on its way.
+func test_a_shot_through_a_falling_foe(t: Node) -> void:
+	var swarm := Swarm.new(20)
+	t.add_child(swarm)
+	var behind := Frail.new()
+	for foe: Frail in [Frail.new(), behind]:
+		foe.swarm = swarm
+		t.add_child(foe)
+		foe.at = Vector2(0, 4.0 + swarm.foes.size() * 4.0)
+		swarm.foes.append(foe)
+	swarm.damage_ray(Vector2.ZERO, Vector2(0, 1), 18, 10, 0, 5)
+	t.check(behind.hits == 1 and swarm.foes.is_empty(), "the one behind should be hit as well")
+	behind.queue_free()
+	swarm.queue_free()
+
+
+class Frail:
+	extends Foe
+	var swarm: Swarm
+	var hits := 0
+
+	func take_hit(amount: float) -> void:
+		super(amount)
+		hits += 1
+		swarm.foes.erase(self)
+
+
 ## The real scene, on the given objective with the hero standing at it.
 func _game(t: Node, index := 0) -> Main:
 	var game: Main = load("res://scenes/main.tscn").instantiate()

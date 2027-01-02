@@ -295,9 +295,10 @@ func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float,
 	found.sort()
 	var hits := mini(pierce, found.size())
 	last_hits = hits
+	var aimed_at := foes.duplicate()  # A foe that falls leaves the list, and the rows after it would shift.
 	for h in hits:
 		if found[h].y < 0.0:
-			foes[-1 - int(found[h].y)].take_hit(amount)
+			aimed_at[-1 - int(found[h].y)].take_hit(amount)
 			continue
 		var i := int(found[h].y)
 		var side := Wounds.side_of(from + direction * found[h].x - _pos[i], direction, _facing[i])
