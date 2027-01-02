@@ -26,6 +26,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-02 | faster-whisper with OpenAI's Whisper small.en model | Turning the speech in those videos into text, on our own machine | No, research only |
 | 2027-01-02 | Claude Opus 5.6 | Mission 2: the campus, its enemies and objectives, and sculpting Professor Tenure and the Protesters in Python code (`tools/sculpt/make_boss.py`) | Yes |
 | 2027-01-02 | Claude Opus 5.6 | Curved paths, kerbs, trails and puddles on both maps, and eight drawings of flat things on the ground, made in Python (`tools/textures/make_ground.py`) | Yes |
+| 2027-01-02 | Claude Opus 5.6 | Polishing Missions 1 and 2: building and object shapes, the wall, glass and cloth shader (`shaders/scenery.gdshader`), drawn leaves and cloth folds, and the tool that packs the photographed surfaces below (`tools/textures/make_walls.py`) | Yes |
 
 ## Engine, add-ons and assets
 
@@ -35,10 +36,10 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Passion One Black, by Fontstage | Google Fonts, through npm: @fontsource/passion-one | SIL Open Font License 1.1. Its licence ships in the ZIP | Headings and numbers in every menu |
 | 2027-01-01 | Barlow Condensed Bold and ExtraBold Italic, by The Barlow Project Authors | Google Fonts, through npm: @fontsource/barlow-condensed | SIL Open Font License 1.1. Its licence ships in the ZIP | All other text |
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
-| 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting, ground texture, gun and sound effect tools only. Not in the ZIP |
+| 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting, ground and wall texture, gun and sound effect tools only. Not in the ZIP |
 | 2027-01-01 | OpenCV (`opencv-python-headless`) | PyPI | Apache 2.0 | Asked for by Engelbert. Compares our melee models with their references (`tools/guns/compare.py`) and measures the heroes' outlines (`tools/sculpt/check_shape.py`). Not in the ZIP |
 | 2027-01-01 | xatlas, fast-simplification, trimesh | PyPI | MIT | Sculpting and gun tools only. Not in the ZIP |
-| 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting, ground texture and gun tools only. Not in the ZIP |
+| 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting, ground and wall texture and gun tools only. Not in the ZIP |
 
 | 2027-01-01 | "Zombie" by pxltiger | sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf | CC BY 4.0 (creativecommons.org/licenses/by/4.0). **Needs credit wherever the game is shown or shared** | Base for the crowd. **We changed it**, see below |
 | 2027-01-01 | "Weapon Pack" parts 1 to 10 by OBUR Games | Sketchfab, sent by Engelbert as ten files | CC BY 4.0. **Needs credit wherever the game is shown or shared** | Base for nine guns. **We changed them**, see below |
@@ -66,6 +67,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-02 | "New York (Brooklyn, Lower Manhattan), USA" by jack.simmons | sketchfab.com/3d-models/new-york-brooklyn-lower-manhattan-usa-54cebe9b2c1745dca59bbb0c4e4b24a0 | CC BY 4.0. **Needs credit** | Guide for closed rows of houses with towers behind them. **Nothing copied**, for the same reason. No landmark and no real building is rebuilt |
 | 2027-01-02 | "Apocalyptic City" by ruslans3d | sketchfab.com/3d-models/apocalyptic-city-a0c8f318ed6f4075a97c2e55b1272495 | CC BY 4.0. **Needs credit** | Guide for our brick corner building, ivy and rubble. **Rebuilt by us**. Its pictures, slogans and banner are not used |
 | 2027-01-02 | "Postwar City - Exterior Scene" by Aurélien Martel | sketchfab.com/3d-models/postwar-city-exterior-scene-30b694d1a4074855a1116a15a0f75731 | CC BY 4.0. **Needs credit** | Guide for our street of old houses, slabs and weeds. **Rebuilt by us**. Its pictures come from textures.com, which has terms of its own, so none of them are used |
+| 2027-01-02 | Nine photographed surfaces: "Red Brick 03" by Rob Tuytel (polyhaven.com/a/red_brick_03, brick); "White Plaster 02" by Rob Tuytel (polyhaven.com/a/white_plaster_02, plaster); "Distressed Painted Planks" by Rob Tuytel (polyhaven.com/a/distressed_painted_planks, painted boards); "Wood Planks Grey" by Rob Tuytel (polyhaven.com/a/wood_planks_grey, bare wood); "Concrete Wall 003" by Dimitrios Savva and Rico Cilliers (polyhaven.com/a/concrete_wall_003, stone); "Grey Roof Tiles 02" by Rob Tuytel (polyhaven.com/a/grey_roof_tiles_02, shingles); "Green Metal Rust" by Rob Tuytel (polyhaven.com/a/green_metal_rust, painted metal); "Denim Fabric 03" by colormass and Rico Cilliers (polyhaven.com/a/denim_fabric_03, weave of tents and awnings); "Bark Brown 02" by Rob Tuytel (polyhaven.com/a/bark_brown_02, bark) | Poly Haven | CC0 1.0 (no credit needed, given anyway) | Walls, roofs, wood, metal, cloth and bark. **We changed them**: shrunk to 256 pixels, evened out and turned into a grey multiplier that our own colours tint. Packed in `assets/walls/` |
 | 2027-01-01 | DejaVu Sans Bold | dejavu-fonts.github.io | Free licence (Bitstream Vera terms) | The lettering in the sign picture and on the props |
 | 2027-01-01 | FluidR3 GM by Frank Wen | Debian package fluid-soundfont-gm 3.1 | MIT. Show the notice below | The sampled instruments in the music (brass, strings, choir, drums and others). The library itself is not in the ZIP |
 | 2027-01-01 | FluidSynth | fluidsynth.org | LGPL-2.1 | Plays the notes when rendering music. Not in the ZIP |

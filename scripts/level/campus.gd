@@ -21,9 +21,9 @@ const LITTER := [
 	[Terrain.Detail.OIL, 4, 34, 1.5, 0],
 ]
 const BRICKS := Color(Color("9a5440"), Mason.BRICK)
-const TRIM := Color("ddd6c2")
+const TRIM := Color(Color("cfc7b2"), Mason.STONE)
 const ROOF := Color(Color("3f5c68"), Mason.METAL)
-const WOOD := Color("8a5f3d")
+const WOOD := Color(Color("a07450"), Mason.WOOD)
 const BOARD := Color("274a3c")
 const CHALK := Color("dfe9dc")
 const TENTS: Array[Color] = [Color("c4572f"), Color("2f8f9a"), Color("c9a832"), Color("7d4fa0"), Color("b9bdb6"), Color("4f8a4a")]
@@ -129,54 +129,78 @@ func _tiles(area: Rect2) -> void:
 func _wall(area: Rect2) -> void:
 	_stand(area, 2.2, Nav.Kind.TALL)
 	_shadow(area, 2.0)
-	_slab(area, 0, 1.8, BRICKS)
-	_slab(area.grow(0.12), 1.8, 0.2, TRIM)
+	_coped_wall(area, 1.8, BRICKS, TRIM)
 
 
-## A closed building: brick, lit windows on the side the camera sees, a metal roof and a name.
+## A closed building: brick with stone corners, arched windows on the side the camera sees, ivy, a round porch,
+## a metal roof with vents, and a name.
 func _hall(area: Rect2, height: float, text: String) -> void:
 	_stand(area, height, Nav.Kind.TALL)
 	_shadow(area, height)
-	_slab(area, 0, height, BRICKS)
-	_slab(area.grow(0.15), 0, 0.4, TRIM)
-	_slab(area.grow(0.2), height, 0.25, TRIM)
-	_stone.roof(area.grow(0.6), height + 0.25, 1.5, ROOF)
-	_seams(area.grow(0.6), height + 0.25, 1.5, ROOF)
+	_shell(area, height, 1.5)
 	var z := area.end.y
+	var middle := area.get_center().x
 	for i in int(area.size.x / 3.0):
 		var x := area.position.x + 1.5 + i * 3.0
-		if absf(x - area.get_center().x) < 1.6:
+		if absf(x - middle) < 2.2:
 			continue
-		_window(Vector3(x, 1.2, z), i % 4 != 2)
+		_arched_window(Vector3(x, 1.0, z), Vector2(1.3, 1.15), i % 4 != 2, TRIM, WARM)
+		if i % 3 == 1:
+			_ivy(Vector3(x + 1.5, 1.3, z), Vector2(1.7, 2.9))
 	# The door is locked. So is the syllabus.
-	_stone.box(Vector3(area.get_center().x, 0, z + 0.06), Vector3(1.9, 2.4, 0.2), WOOD.darkened(0.25))
-	_stone.box(Vector3(area.get_center().x, 2.4, z + 0.3), Vector3(2.6, 0.2, 0.9), TRIM)
-	_name(Vector3(area.get_center().x, 3.35, z + 0.25), text, 0.0062)
+	var door := Vector3(middle, 0.3, z + 0.04)
+	_stone.rounded(Vector3(middle, 0, z + 0.5), Vector3(4.0, 0.15, 2.4), 0.6, TRIM.darkened(0.12))
+	_stone.rounded(Vector3(middle, 0.15, z + 0.4), Vector3(3.4, 0.15, 1.8), 0.5, TRIM.darkened(0.05))
+	for side: float in [-1.0, 1.0]:
+		_stone.plate(door + Vector3(side * 0.42, 0.85, 0), Vector3.BACK, Vector2(0.8, 1.7), WOOD.darkened(0.1))
+		_stone.plate(door + Vector3(side * 0.42, 1.15, 0.01), Vector3.BACK, Vector2(0.44, 0.7), Color(WARM, Mason.GLASS_LIT))
+		_stone.ball(door + Vector3(side * 0.1, 0.8, 0.06), Vector3.ONE * 0.06, Color(Color("d9ae4a"), Mason.METAL), 7, 4)
+		_stone.box(door + Vector3(side * 0.94, 0, 0), Vector3(0.2, 1.7, 0.3), TRIM)
+		_pillar(Vector3(middle + side * 1.45, 0.3, z + 0.95), 0.15, 2.1, TRIM)
+	_stone.arch(door + Vector3(0, 1.7, 0), Vector3.BACK, 0.84, Color(WARM, Mason.GLASS_LIT))
+	_stone.arch_rim(door + Vector3(0, 1.7, 0), Vector3.BACK, 0.84, 0.2, 0.14, TRIM)
+	_stone.box(Vector3(middle, 2.4, z + 0.6), Vector3(3.5, 0.16, 1.2), TRIM)
+	_stone.barrel(Vector3(middle, 2.56, z), Vector3(middle, 2.56, z + 1.2), 1.7, 0.5, ROOF, 10)
+	terrain.light(Vector2(middle, z + 1.6), 3.4, 0.6)
+	_name(Vector3(middle, 3.55, z + 0.3), text, 0.0062)
 
 
-func _window(at: Vector3, lit: bool) -> void:
-	_stone.box(at + Vector3(0, -0.12, 0.05), Vector3(1.5, 1.84, 0.12), TRIM)
-	(_light if lit else _stone).box(at + Vector3(0, 0, 0.08), Vector3(1.2, 1.6, 0.14), WARM.darkened(0.25) if lit else Color("2b3a44"))
-	_stone.box(at + Vector3(0, 0, 0.12), Vector3(0.08, 1.6, 0.14), TRIM)
-	_stone.box(at + Vector3(0, 0.76, 0.12), Vector3(1.2, 0.08, 0.14), TRIM)
-	if lit:
-		terrain.light(Vector2(at.x, at.z + 1.0), 2.8, 0.55)
+## Walls, corners, cornice and roof of a brick building.
+func _shell(area: Rect2, height: float, rise: float) -> void:
+	_slab(area, 0, height, BRICKS)
+	_slab(area.grow(0.12), 0, 0.45, TRIM.darkened(0.1))
+	_slab(area.grow(0.1), height - 0.3, 0.12, TRIM)
+	_slab(area.grow(0.22), height, 0.25, TRIM)
+	for x: float in [area.position.x, area.end.x]:
+		for i in int((height - 0.9) / 0.42):
+			var wide := 0.8 if i % 2 else 0.52
+			_stone.box(Vector3(x - signf(x - area.get_center().x) * (wide * 0.5 - 0.05), 0.48 + i * 0.42, area.end.y - 0.24), Vector3(wide, 0.38, 0.6), TRIM)
+	_stone.roof(area.grow(0.6), height + 0.25, rise, ROOF)
+	_seams(area.grow(0.6), height + 0.25, rise, ROOF)
+	var middle := area.get_center()
+	var run := absf(area.size.x - area.size.y) * 0.5
+	var top := height + 0.2 + rise
+	var along := Vector3(run, 0, 0) if area.size.x > area.size.y else Vector3(0, 0, run)
+	_stone.barrel(Vector3(middle.x, top, middle.y) - along, Vector3(middle.x, top, middle.y) + along, 0.2, 0.16, ROOF.darkened(0.15), 6)
+	for side: float in [-1.0, 1.0]:
+		var at := Vector3(middle.x, top - 0.15, middle.y) + along * side * 0.6
+		_stone.lathe(at, [Vector2(0.28, 0), Vector2(0.28, 0.5), Vector2(0.44, 0.55), Vector2(0.36, 0.7), Vector2(0.01, 0.9)], ROOF.lightened(0.12), 12)
 
 
 func _library(area: Rect2) -> void:
 	_stand(area, 6.0, Nav.Kind.TALL)
 	_shadow(area, 6.0)
-	_slab(area, 0, 5.8, BRICKS)
-	_slab(area.grow(0.2), 5.8, 0.4, TRIM)
-	_stone.roof(area.grow(0.6), 6.2, 2.2, ROOF)
-	_seams(area.grow(0.6), 6.2, 2.2, ROOF)
+	_shell(area, 5.8, 2.2)
 	var z := area.end.y
 	for i in 12:
 		var x := lerpf(area.position.x + 2.0, area.end.x - 2.0, i / 11.0)
 		if absf(x) < 8.0:
 			continue
-		for y: float in [0.9, 3.5]:
-			_window(Vector3(x, y, z), (i + int(y)) % 5 != 0)
+		_arched_window(Vector3(x, 0.9, z), Vector2(1.35, 1.5), i % 5 != 0, TRIM, WARM)
+		_arched_window(Vector3(x, 3.5, z), Vector2(1.35, 0.9), (i + 3) % 5 != 0, TRIM, WARM)
+	for x: float in [-20.0, -11.2, 11.6, 20.0]:
+		if absf(x) < area.end.x - 1.0:
+			_ivy(Vector3(x, 2.2, z), Vector2(2.0, 4.6))
 	_chalk(Vector2(0, -22), "THIS SPACE IS FOR EVERYONE\nPLEASE LEAVE", 0.02)
 	_chalk(Vector2(-13, -30), "SILENCE!\nWE ARE LISTENING", 0.013, 0.3)
 	_chalk(Vector2(13.5, -29), "NO LEADERS\nASK DEREK", 0.013, -0.25)
@@ -185,15 +209,27 @@ func _library(area: Rect2) -> void:
 	_stand(porch, 1.0, Nav.Kind.TALL)
 	_shadow(porch, 5.2)
 	for i in 3:
-		_slab(Rect2(-8.0 + i * 0.3, z, 16.0 - i * 0.6, 3.0 - i * 0.5), i * 0.2, 0.2, TRIM.darkened(0.08 * i))
-	_light.box(Vector3(0, 0.6, z + 0.1), Vector3(13, 3.6, 0.12), WARM.darkened(0.35))
+		_stone.rounded(Vector3(0, i * 0.2, z + 1.5 - i * 0.25), Vector3(16.0 - i * 0.6, 0.2, 3.0 - i * 0.5), 0.5, TRIM.darkened(0.08 * i))
+	# A wall of glass: the whole reading room is lit and empty.
+	for i in 7:
+		var x := -5.55 + i * 1.85
+		_stone.plate(Vector3(x, 2.1, z + 0.08), Vector3.BACK, Vector2(1.7, 3.0), Color(WARM, Mason.GLASS_LIT))
+		_stone.arch(Vector3(x, 3.6, z + 0.08), Vector3.BACK, 0.85, Color(WARM, Mason.GLASS_LIT))
+		_stone.arch_rim(Vector3(x, 3.6, z + 0.04), Vector3.BACK, 0.85, 0.08, 0.1, TRIM)
+		for side: float in [-0.46, 0.0, 0.46]:
+			_stone.box(Vector3(x + side * 1.7, 0.6, z + 0.1), Vector3(0.06, 3.0, 0.1), Color("3f4a52"))
+		_stone.box(Vector3(x, 1.5, z + 0.1), Vector3(1.7, 0.06, 0.1), Color("3f4a52"))
 	terrain.light(Vector2(0, z + 4.0), 11.0, 0.9)
 	for i in 6:
-		_stone.column(Vector3(-6.5 + i * 2.6, 0.6, z + 1.5), 0.42, 0.34, 4.6, TRIM, 10)
-	_slab(Rect2(-8, z, 16, 2.4), 5.2, 0.7, TRIM)
-	_stone.quad(Vector3(-8.2, 5.9, z + 2.5), Vector3(0, 8.0, z + 2.5), Vector3(0, 8.0, z + 2.5), Vector3(8.2, 5.9, z + 2.5), TRIM.darkened(0.06))
-	_stone.quad(Vector3(-8.2, 5.9, z), Vector3(0, 8.0, z), Vector3(0, 8.0, z + 2.5), Vector3(-8.2, 5.9, z + 2.5), ROOF)
-	_stone.quad(Vector3(0, 8.0, z), Vector3(8.2, 5.9, z), Vector3(8.2, 5.9, z + 2.5), Vector3(0, 8.0, z + 2.5), ROOF)
+		_pillar(Vector3(-6.5 + i * 2.6, 0.6, z + 1.5), 0.4, 4.6, TRIM)
+	_slab(Rect2(-8, z, 16, 2.4), 5.2, 0.55, TRIM)
+	_slab(Rect2(-8.2, z, 16.4, 2.65), 5.75, 0.15, TRIM)
+	# The pediment.
+	_stone.tri(Vector3(-8.2, 5.9, z + 2.5), Vector3(0, 8.0, z + 2.5), Vector3(8.2, 5.9, z + 2.5), TRIM.darkened(0.06))
+	for side: float in [-1.0, 1.0]:
+		_stone.quad(Vector3(side * 8.4, 5.9, z), Vector3(0, 8.05, z), Vector3(0, 8.05, z + 2.7), Vector3(side * 8.4, 5.9, z + 2.7), ROOF)
+		var edge: Array[Vector3] = [Vector3(side * 8.3, 5.95, z + 2.6), Vector3(0, 8.02, z + 2.6)]
+		_stone.tube(edge, 0.12, 0.12, TRIM, 6)
 	_name(Vector3(0, 5.55, z + 2.55), "LIBRARY", 0.009, Color("3a3944"))
 
 
@@ -203,7 +239,8 @@ func _cut_wall(area: Rect2) -> void:
 	var height := 2.6 if area.size.x > area.size.y and area.position.y < 4.0 else 1.5
 	_shadow(area, height)
 	_slab(area, 0, height, BRICKS)
-	_slab(area.grow(0.08), height, 0.14, TRIM)
+	_slab(area.grow(0.05), 0, 0.3, TRIM.darkened(0.15))
+	_slab(area.grow(0.08), height, 0.12, TRIM)
 
 
 func _canteen() -> void:
@@ -211,25 +248,39 @@ func _canteen() -> void:
 		var at := Vector2(row[0], row[1])
 		_stand(Rect2(at - Vector2(1.5, 1.0), Vector2(3, 2)), 0.9, Nav.Kind.LOW)
 		var base := Vector3(at.x, 0, at.y)
-		_stone.box(base + Vector3(0, 0.72, 0), Vector3(2.7, 0.1, 0.9), Color("d9c9a0"))
+		_stone.rounded(base + Vector3(0, 0.72, 0), Vector3(2.7, 0.09, 0.95), 0.3, Color(Color("d9c9a0"), Mason.PLASTER))
+		var steel := Color(Color("7d878d"), Mason.METAL)
 		for side: float in [-1.0, 1.0]:
-			_stone.box(base + Vector3(side, 0, 0), Vector3(0.1, 0.72, 0.7), Color("5b646a"))
-			_stone.box(base + Vector3(0, 0.36, side * 0.8), Vector3(2.7, 0.1, 0.34), Color("2f8f9a"))
-			_stone.column(base + Vector3(side * 0.7, 0.82, 0.1), 0.09, 0.07, 0.26, Color("f4efe0"), 7)
+			_stone.rounded(base + Vector3(0, 0.38, side * 0.8), Vector3(2.7, 0.08, 0.36), 0.16, Color(Color("2f8f9a"), Mason.PLASTER))
+			var leg: Array[Vector3] = [base + Vector3(side, 0.02, -0.85), base + Vector3(side, 0.34, -0.8), base + Vector3(side, 0.62, -0.3), base + Vector3(side, 0.7, 0), base + Vector3(side, 0.62, 0.3), base + Vector3(side, 0.34, 0.8), base + Vector3(side, 0.02, 0.85)]
+			_stone.tube(leg, 0.045, 0.045, steel, 5)
+			# A tray, a cup of the only drink, a plate.
+			_stone.rounded(base + Vector3(side * 0.7, 0.81, 0.08), Vector3(0.62, 0.03, 0.42), 0.08, Color("b5563c") if int(row[0]) % 2 else Color("4f7a5c"), 0.2 * side)
+			_stone.lathe(base + Vector3(side * 0.56, 0.84, 0.1), [Vector2(0.06, 0), Vector2(0.09, 0.22), Vector2(0.095, 0.24), Vector2(0.01, 0.2)], Color("f4efe0"), 9)
+			_stone.lathe(base + Vector3(side * 0.84, 0.84, 0.06), [Vector2(0.06, 0), Vector2(0.15, 0.04), Vector2(0.01, 0.02)], Color("e9e4d6"), 10)
 		_shadow(Rect2(at - Vector2(1.35, 0.9), Vector2(2.7, 1.8)), 0.8)
 	var counter := _area(map["counter"])
 	_stand(counter, 1.2, Nav.Kind.LOW)
-	_slab(counter, 0, 1.0, Color("2f6f74"))
-	_slab(counter.grow(0.1), 1.0, 0.1, TRIM)
+	var long := Vector3(counter.size.x, 1.0, counter.size.y)
+	var spot := Vector3(counter.get_center().x, 0, counter.get_center().y)
+	_stone.rounded(spot, long, 0.35, Color(Color("2f6f74"), Mason.SIDING))
+	_stone.rounded(spot + Vector3.UP, Vector3(long.x + 0.24, 0.1, long.z + 0.24), 0.42, Color(Color("c3c9cb"), Mason.METAL))
+	var rail: Array[Vector3] = [spot + Vector3(-long.x * 0.46, 0.8, long.z * 0.5 + 0.22), spot + Vector3(long.x * 0.46, 0.8, long.z * 0.5 + 0.22)]
+	_stone.tube(rail, 0.04, 0.04, Color(Color("c3c9cb"), Mason.METAL), 6)
 	_shadow(counter, 1.1)
 	# The menu board hangs over the only dish.
 	var middle := counter.get_center().x
 	_light.box(Vector3(middle, 2.75, counter.position.y - 0.7), Vector3(8.4, 1.3, 0.14), Color("24433c"))
 	_name(Vector3(middle, 3.4, counter.position.y - 0.55), "OAT MILK   OAT MILK   OAT MILK\nSOLD OUT: EVERYTHING ELSE", 0.0062, CHALK)
 	for i in 9:
-		_stone.box(Vector3(counter.position.x + 0.8 + i * 1.05, 1.1, counter.get_center().y), Vector3(0.24, 0.42, 0.24), [Color("efe7cf"), Color("cfe0d6")][i % 2])
-	for spot: Vector2 in [Vector2(-41, 12), Vector2(-31, 12), Vector2(-36, 20)]:
-		terrain.light(spot, 9.0, 0.7)
+		var at := Vector3(counter.position.x + 0.8 + i * 1.05, 1.1, counter.get_center().y)
+		if i % 4 == 1:  # A steel pot with a lid, still warm.
+			_stone.lathe(at, [Vector2(0.28, 0), Vector2(0.3, 0.3), Vector2(0.33, 0.32), Vector2(0.24, 0.4), Vector2(0.05, 0.44), Vector2(0.06, 0.5), Vector2(0.01, 0.52)], Color(Color("b9c1c4"), Mason.METAL), 14)
+		else:
+			_stone.box(at, Vector3(0.24, 0.36, 0.24), [Color("efe7cf"), Color("cfe0d6")][i % 2], 0.3 * Mason.wobble(i))
+			_stone.barrel(at + Vector3(-0.12, 0.36, 0), at + Vector3(0.12, 0.36, 0), 0.12, 0.1, [Color("efe7cf"), Color("cfe0d6")][i % 2], 3)
+	for lamp: Vector2 in [Vector2(-41, 12), Vector2(-31, 12), Vector2(-36, 20)]:
+		terrain.light(lamp, 9.0, 0.7)
 
 
 func _lecture_hall() -> void:
@@ -238,8 +289,11 @@ func _lecture_hall() -> void:
 		var area := _area(row)
 		_stand(area, 0.9, Nav.Kind.LOW)
 		_shadow(area, 0.9)
-		_slab(Rect2(area.position + Vector2(0, 0.1), Vector2(area.size.x, 0.35)), 0.55, 0.1, WOOD)
-		_slab(Rect2(area.position + Vector2(0, 0.55), Vector2(area.size.x, 0.35)), 0.3, 0.1, WOOD.lightened(0.08))
+		var middle := Vector3(area.get_center().x, 0, area.position.y)
+		_stone.rounded(middle + Vector3(0, 0.58, 0.28), Vector3(area.size.x, 0.08, 0.4), 0.12, WOOD)
+		_stone.rounded(middle + Vector3(0, 0.32, 0.74), Vector3(area.size.x, 0.08, 0.38), 0.12, WOOD.lightened(0.08))
+		var back: Array[Vector3] = [middle + Vector3(-area.size.x * 0.5, 0.78, 0.95), middle + Vector3(area.size.x * 0.5, 0.78, 0.95)]
+		_stone.tube(back, 0.05, 0.05, WOOD.darkened(0.1), 6)
 		for x: float in [0.2, area.size.x - 0.4]:
 			_slab(Rect2(area.position + Vector2(x, 0.1), Vector2(0.2, 0.8)), 0, 0.5, Color("3a3944"))
 	_chalk(Vector2(36.5, 9.3), "RAISE YOUR HAND\nTHEN PUT IT DOWN", 0.011)
@@ -250,25 +304,73 @@ func _lecture_hall() -> void:
 	_name(Vector3(36.5, 3.5, -10.8), "LESSON 1 OF 1\nAGREE", 0.011, Color("24433c"))
 
 
-## Two sheets of cloth over a ridge, each in its own colour and turned its own way.
+## Dome tents and old ridge tents, each in its own colour and turned its own way, with a lamp still on inside.
 func _tent(at: Vector2, index: int) -> void:
 	_stand(Rect2((at - Vector2(1.5, 1.5)).round(), Vector2(3, 3)), 1.4, Nav.Kind.LOW)
 	var turn := Basis(Vector3.UP, [0.3, -0.5, 1.1, 0.1, -0.9][index % 5])
 	var base := Vector3(at.x, 0, at.y)
-	var cloth := TENTS[index % TENTS.size()]
+	var cloth := Color(TENTS[index % TENTS.size()], Mason.CLOTH)
+	var inside := base + Vector3(0, 0.5, 0)
 	var p := func(x: float, y: float, z: float) -> Vector3: return base + turn * Vector3(x, y, z)
-	var low := 1.35
-	var long := 1.55
-	_stone.quad(p.call(-low, 0, long), p.call(-low, 0, -long), p.call(0, 1.75, -long), p.call(0, 1.75, long), cloth)
-	_stone.quad(p.call(low, 0, -long), p.call(low, 0, long), p.call(0, 1.75, long), p.call(0, 1.75, -long), cloth.darkened(0.12))
-	_stone.tri(p.call(low, 0, -long), p.call(0, 1.75, -long), p.call(-low, 0, -long), cloth.darkened(0.3))
-	# The front is open, with someone's lamp still on inside.
-	_stone.tri(p.call(-low, 0, long), p.call(0, 1.75, long), p.call(-0.45, 0, long + 0.02), cloth.darkened(0.2))
-	_stone.tri(p.call(0.45, 0, long + 0.02), p.call(0, 1.75, long), p.call(low, 0, long), cloth.darkened(0.2))
-	_light.tri(p.call(-0.45, 0.02, long - 0.3), p.call(0, 1.5, long - 0.3), p.call(0.45, 0.02, long - 0.3), WARM.darkened(0.45))
-	_stone.box(p.call(0, 1.7, 0), Vector3(0.08, 0.08, 0.08), TRIM)
-	terrain.shade_round(at, 1.2, 1.3)
-	var door: Vector3 = p.call(0, 0, long + 0.8)
+	_stone.box(base + Vector3(0, 0.01, 0), Vector3(3.1, 0.04, 3.5), Color(Color("5d6b70"), Mason.CLOTH), [0.3, -0.5, 1.1, 0.1, -0.9][index % 5])
+	var pegs := []
+	if index % 3 == 1:
+		# A ridge tent: two poles, and cloth that hangs between them.
+		var rows := []
+		for i in 9:
+			var z := lerpf(-1.6, 1.6, i / 8.0)
+			var sag := 0.16 * (1.0 - (z / 1.6) ** 2)
+			var row := []
+			for k in 11:
+				var out := (k - 5) / 5.0
+				row.append(p.call(out * 1.4, (1.75 - sag) * (1.0 - absf(out)) - 0.22 * sin(absf(out) * PI) * (1.0 - 0.4 * absf(z) / 1.6), z))
+			rows.append(row)
+		_stone.sheet(rows, inside, cloth)
+		_stone.tri(p.call(1.4, 0, -1.6), p.call(0, 1.75, -1.6), p.call(-1.4, 0, -1.6), cloth.darkened(0.3))
+		_light.tri(p.call(-0.5, 0.05, 1.3), p.call(0, 1.5, 1.3), p.call(0.5, 0.05, 1.3), WARM.darkened(0.6))
+		for side: float in [-1.0, 1.0]:  # The flaps, tied back.
+			_stone.sheet([[p.call(0, 1.75, 1.6), p.call(0, 1.75, 1.6), p.call(0, 1.75, 1.6)], [p.call(side * 0.75, 0.8, 1.6), p.call(side * 0.5, 0.82, 1.72), p.call(side * 0.3, 0.85, 1.66)], [p.call(side * 1.4, 0, 1.6), p.call(side * 1.0, 0, 1.74), p.call(side * 0.7, 0, 1.66)]], inside, cloth.darkened(0.12))
+			pegs.append([p.call(0, 1.72, side * 1.6), p.call(0, 0.02, side * 2.3)])
+		_stone.ball(p.call(0, 1.78, 1.6), Vector3.ONE * 0.06, TRIM, 6, 4)
+	else:
+		# A dome: cloth over two crossed poles, so it dips between them.
+		var rows := []
+		for r in 7:
+			var up := r / 6.0 * PI / 2.0
+			var row := []
+			for i in 25:
+				var around := TAU * i / 24.0
+				var dip := 1.0 - 0.13 * sin(around * 2.0) ** 2 * cos(up * 0.8)
+				row.append(p.call(cos(around + PI / 4.0) * cos(up) ** 0.8 * 1.6 * dip, sin(up) * 1.5 * (1.0 - 0.05 * sin(around * 2.0) ** 2), sin(around + PI / 4.0) * cos(up) ** 0.8 * 1.6 * dip))
+			rows.append(row)
+		_stone.sheet(rows, inside, cloth)
+		for side: float in [0.0, PI / 2.0]:
+			var pole: Array[Vector3] = []
+			for i in 13:
+				var a := PI * i / 12.0
+				var out := signf(cos(a)) * absf(cos(a)) ** 0.8 * 1.62
+				pole.append(p.call(cos(side + PI / 4.0) * out, sin(a) * 1.53, sin(side + PI / 4.0) * out))
+			_stone.tube(pole, 0.035, 0.035, Color(cloth.darkened(0.45), Mason.CLOTH), 5)
+		# The door: an arch of light under a little porch roof.
+		var out := turn * Vector3.BACK
+		_light.arch(p.call(0, 0.05, 1.5), out, 0.62, WARM.darkened(0.6))
+		var porch := []
+		for z: float in [1.0, 1.95]:
+			var row := []
+			for i in 9:
+				var a := PI * i / 8.0
+				row.append(p.call(cos(a) * 0.8, sin(a) * (1.1 if z < 1.5 else 0.82) + 0.02, z))
+			porch.append(row)
+		_stone.sheet(porch, p.call(0, 0.1, 1.5), cloth.lightened(0.12))
+		for i in 4:
+			var corner := Vector3(1, 0, 1).rotated(Vector3.UP, i * PI / 2.0)
+			pegs.append([p.call(corner.x * 0.95, 0.9, corner.z * 0.95), p.call(corner.x * 1.55, 0.02, corner.z * 1.55)])
+	for peg: Array in pegs:
+		var rope: Array[Vector3] = [peg[0], peg[1]]
+		_stone.tube(rope, 0.015, 0.015, TRIM, 3)
+		_stone.box(peg[1], Vector3(0.05, 0.16, 0.05), Color(Color("aab2b5"), Mason.METAL), 0.5)
+	terrain.shade_round(at, 1.3, 1.3)
+	var door: Vector3 = p.call(0, 0, 2.3)
 	terrain.light(Vector2(door.x, door.z), 3.0, 0.5)
 
 
@@ -291,30 +393,67 @@ func _pallets(mason: Mason, area: Rect2) -> void:
 				mason.box(Vector3(x - 0.4, 0, z - 0.12), Vector3(0.12, 1.3, 0.12), WOOD.darkened(0.2), tilt)
 				mason.box(Vector3(x + 0.4, 0, z - 0.12), Vector3(0.12, 1.3, 0.12), WOOD.darkened(0.2), tilt)
 			1:
-				mason.box(Vector3(x, 0, z), Vector3(1.15, 1.15, 0.34), Color("b9a9c9"), tilt)
+				# A mattress on its side, with a band around it.
+				mason.rounded(Vector3(x, 0, z), Vector3(1.15, 1.15, 0.36), 0.16, Color(Color("b9a9c9"), Mason.CLOTH), tilt)
+				mason.rounded(Vector3(x, 0.5, z), Vector3(1.18, 0.1, 0.39), 0.17, Color(Color("7d6a94"), Mason.CLOTH), tilt)
 			3:
-				mason.box(Vector3(x, 0, z), Vector3(1.0, 0.55, 0.7), Color("c9a832"), tilt)
-				mason.box(Vector3(x, 0.55, z), Vector3(0.8, 0.5, 0.6), Color("2f8f9a"), -tilt)
+				mason.rounded(Vector3(x, 0, z), Vector3(1.0, 0.55, 0.7), 0.1, Color(Color("c9a832"), Mason.METAL), tilt)
+				mason.rounded(Vector3(x, 0.55, z), Vector3(0.8, 0.5, 0.6), 0.1, Color(Color("2f8f9a"), Mason.METAL), -tilt)
+
+
+## The founder stands in this pond instead of a fountain.
+func _centrepiece(_base: Vector3) -> void:
+	pass
 
 
 ## The founder points both ways, so nobody can say he was wrong.
 func _founder(base: Vector3) -> void:
 	var bronze := Color(Color("5f9a86"), Mason.METAL)
-	_stone.box(base, Vector3(1.7, 1.1, 1.7), TRIM)
-	_stone.box(base + Vector3(0, 1.1, 0), Vector3(1.9, 0.15, 1.9), TRIM.lightened(0.05))
-	var feet := base + Vector3(0, 1.25, 0)
+	_stone.lathe(base - Vector3(0, 0.7, 0), [Vector2(1.9, 0), Vector2(1.9, 0.45), Vector2(1.75, 0.6), Vector2(1.5, 0.68), Vector2(0.9, 0.7)], TRIM.darkened(0.08), 20)
+	_stone.box(base, Vector3(1.5, 1.1, 1.5), TRIM)
+	_stone.box(base, Vector3(1.75, 0.2, 1.75), TRIM.darkened(0.05))
+	_stone.rounded(base + Vector3(0, 1.1, 0), Vector3(1.9, 0.16, 1.9), 0.2, TRIM.lightened(0.05))
+	var feet := base + Vector3(0, 1.26, 0)
+	# A gown that flares at the hem, a collar, a head, and a square cap with its tassel.
+	var gown := []
+	for r in 8:
+		var up := r / 7.0
+		var row := []
+		for i in 29:
+			var around := TAU * i / 28.0
+			var fold := 1.0 + 0.1 * cos(around * 7.0) * (1.0 - up)
+			row.append(feet + Vector3(cos(around) * lerpf(0.68, 0.3, up ** 0.7) * fold, up * 1.75, sin(around) * lerpf(0.55, 0.24, up ** 0.7) * fold))
+		gown.append(row)
+	_stone.sheet(gown, feet + Vector3(0, 0.8, 0), bronze)
+	_stone.ball(feet + Vector3(0, 1.72, 0), Vector3(0.46, 0.22, 0.27), bronze, 12, 6)
+	_stone.lathe(feet, [Vector2(0.15, 1.8), Vector2(0.11, 1.95), Vector2(0.12, 2.05)], bronze, 9)
+	_stone.ball(feet + Vector3(0, 2.25, 0), Vector3(0.23, 0.29, 0.26), bronze, 12, 9)
+	_stone.ball(feet + Vector3(0, 2.2, 0.25), Vector3(0.05, 0.07, 0.07), bronze, 6, 4)
+	_stone.ball(feet + Vector3(0, 2.07, 0.14), Vector3(0.14, 0.17, 0.13), bronze.darkened(0.12), 8, 5)
+	_stone.lathe(feet + Vector3(0, 2.36, 0), [Vector2(0.25, 0), Vector2(0.24, 0.16)], bronze, 10)
+	_stone.box(feet + Vector3(0, 2.52, 0), Vector3(0.78, 0.05, 0.78), bronze, 0.5)
+	_stone.column(feet + Vector3(0.36, 2.28, 0.1), 0.05, 0.02, 0.28, bronze.lightened(0.2), 6)
 	for side: float in [-1.0, 1.0]:
-		_stone.column(feet + Vector3(side * 0.2, 0, 0), 0.17, 0.15, 0.95, bronze, 8)
-		_stone.box(feet + Vector3(side * 0.85, 1.72, 0), Vector3(1.1, 0.2, 0.2), bronze)
-		_stone.box(feet + Vector3(side * 1.5, 1.78, 0), Vector3(0.3, 0.08, 0.08), bronze)
-	_stone.column(feet + Vector3(0, 0.85, 0), 0.46, 0.34, 1.15, bronze, 10)
-	_stone.ball(feet + Vector3(0, 2.3, 0), Vector3(0.3, 0.36, 0.32), bronze, 10, 7)
-	_stone.box(feet + Vector3(0, 2.62, 0), Vector3(0.8, 0.07, 0.8), bronze, 0.5)
-	_name(base + Vector3(0, 0.55, 0.9), "OUR FOUNDER\nAGREED", 0.0048, Color("3a3944"))
+		# Wide sleeves, and a finger each.
+		var sleeve: Array[Vector3] = [feet + Vector3(side * 0.34, 1.72, 0), feet + Vector3(side * 0.7, 1.7, 0.1), feet + Vector3(side * 1.1, 1.82, 0.16)]
+		_stone.tube(sleeve, 0.17, 0.24, bronze, 9)
+		var arm: Array[Vector3] = [feet + Vector3(side * 1.05, 1.82, 0.16), feet + Vector3(side * 1.36, 1.9, 0.2)]
+		_stone.tube(arm, 0.08, 0.06, bronze, 7)
+		_stone.ball(feet + Vector3(side * 1.4, 1.91, 0.2), Vector3(0.11, 0.08, 0.08), bronze, 7, 5)
+		var finger: Array[Vector3] = [feet + Vector3(side * 1.46, 1.93, 0.2), feet + Vector3(side * 1.68, 1.98, 0.22)]
+		_stone.tube(finger, 0.035, 0.025, bronze, 5)
+	_name(base + Vector3(0, 0.5, 1.02), "OUR FOUNDER\nAGREED", 0.0048, Color("3a3944"))
 
 
 func _banner(at: Vector3, text: String) -> void:
-	_stone.box(at + Vector3(0, -0.95, -0.1), Vector3(9.4, 1.5, 0.06), Color("c4472f"))
+	var rows := []
+	for r in 4:
+		var row := []
+		for i in 17:
+			var x := i / 8.0 - 1.0
+			row.append(at + Vector3(x * 4.7, 0.55 - r * 0.5 - 0.1 * (1.0 - x * x), -0.07 + 0.06 * sin(x * 9.0 + r * 0.4)))
+		rows.append(row)
+	_stone.sheet(rows, at + Vector3(0, 0, -3), Color(Color("c4472f"), Mason.CLOTH))
 	_name(at + Vector3(0, -0.2, 0.02), text, 0.0105, Color("f6ecd0"))
 
 
@@ -334,7 +473,7 @@ func _sign(at: Vector2, text: String) -> void:
 	var face: Array[Vector3] = [base + Vector3(-1.9, 0.55, 0.45), base + Vector3(-1.9, 1.9, -0.5), base + Vector3(1.9, 1.9, -0.5), base + Vector3(1.9, 0.55, 0.45)]
 	var rim := Vector3(0, -0.03, -0.03)
 	_stone.quad(face[0] + Vector3(-0.1, -0.08, 0.05) + rim, face[1] + Vector3(-0.1, 0.07, -0.05) + rim, face[2] + Vector3(0.1, 0.07, -0.05) + rim, face[3] + Vector3(0.1, -0.08, 0.05) + rim, TRIM)
-	_stone.quad(face[0], face[1], face[2], face[3], Color("2f5a4a"))
+	_stone.quad(face[0], face[1], face[2], face[3], Color(Color("356450"), Mason.PLASTER))
 	_shadow(Rect2(at - Vector2(1.9, 0.4), Vector2(3.8, 0.5)), 1.4)
 	var wide := 0.0
 	for line in text.split("\n"):
