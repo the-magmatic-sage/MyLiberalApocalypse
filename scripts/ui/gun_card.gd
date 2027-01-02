@@ -21,13 +21,13 @@ func _init(gun: String) -> void:
 
 func _draw() -> void:
 	var lit := on or is_hovered() or has_focus()
-	draw_style_box(Look.slab(Look.TAPE if on else Color(Look.INK, 0.86), 0.12, Look.PAPER if lit else Look.INK, 4), Rect2(Vector2.ZERO, size))
+	draw_style_box(Look.slab(Look.TAPE if on else Color(Look.INK, 0.92), 33, Look.PAPER if lit else Look.INK, 4), Rect2(Vector2.ZERO, size))
 	var ink := Look.INK if on else Look.PAPER
 	var locked := not Finds.owns("gun", id)
-	picture(self, id, Rect2(22, 6, 138, size.y - 12), Color(ink, 0.5) if locked else ink)
+	picture(self, id, Rect2(28, 6, 132, size.y - 12), Color(ink, 0.5) if locked else ink)
 	var title: String = Db.row("weapons", id)["name"]
-	Look.write(self, title, Vector2(176, 8), Look.fit(title, Look.SLANT, 30, size.x - 240), ink, Look.SLANT)
-	Look.write(self, Armoury.look(id)["kind"] + (", in a crate" if locked else ""), Vector2(176, 38), 21, Color(ink, 0.75))
+	Look.write(self, title, Vector2(168, 8), Look.fit(title, Look.SLANT, 30, size.x - 222), ink, Look.SLANT)
+	Look.write(self, Armoury.look(id)["kind"] + (", in a crate" if locked else ""), Vector2(168, 37), 23, Color(ink, 0.75))
 	var slot := Armoury.carried.find(id)
 	if slot >= 0:
 		draw_circle(Vector2(size.x - 34, size.y * 0.5), 20, Look.RED, true, -1, true)
@@ -36,6 +36,9 @@ func _draw() -> void:
 
 ## The gun's side view, as big as fits.
 static func picture(on_item: CanvasItem, gun: String, box: Rect2, colour: Color) -> void:
+	var group := "gun" if Db.table("weapons").has(gun) else ("melee" if Melee.ALL.has(gun) else "part")
+	if Icons.draw(on_item, "%s_%s" % [group, gun], box.get_center(), box.size.x, Color(1, 1, 1, colour.a)):
+		return
 	if not _pictures.has(gun):
 		_pictures[gun] = load("res://assets/ui/guns/%s.png" % gun)
 	var image := _pictures[gun]

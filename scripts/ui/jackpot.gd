@@ -55,7 +55,7 @@ func _build() -> void:
 		_machine.add_child(part)
 	var band := StyleBoxFlat.new()
 	band.bg_color = Look.RED
-	band.skew = Vector2(0.14, 0)
+	band.set_corner_radius_all(44)
 	band.border_color = Look.INK
 	band.set_border_width_all(8)
 	_sign.add_theme_stylebox_override("normal", band)
@@ -239,9 +239,8 @@ func _draw_rays() -> void:
 
 func _draw_body() -> void:
 	var box := Rect2(-_half - 44, -322, _half * 2 + 88, 676)
-	_body.draw_rect(box.grow(10), Look.INK)
-	_body.draw_rect(box, Look.RED)
-	_body.draw_rect(Rect2(-_half - 10, -260, _half * 2 + 20, 580), Look.INK)
+	_body.draw_style_box(Look.slab(Look.RED, 52, Look.INK, 10), box.grow(10))
+	_body.draw_style_box(Look.slab(Look.INK, 26), Rect2(-_half - 10, -260, _half * 2 + 20, 580))
 
 
 func _draw_bulbs() -> void:

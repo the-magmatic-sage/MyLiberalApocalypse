@@ -2,8 +2,9 @@ class_name GainTag
 extends Button
 ## One offer at a level-up, drawn as a price tag.
 
-const SIZE := Vector2(430, 560)
+const SIZE := Vector2(430, 640)
 const CUT := 62.0
+const PICTURE := Vector2(215, 166)
 
 var _index := 0
 var _offer: Levels.Offer
@@ -38,43 +39,53 @@ func _draw() -> void:
 	if lit:
 		Look.shape(self, _outline(12.0), Look.TAPE)
 	Look.shape(self, _outline(0.0), Look.PAPER)
-	var hole := Vector2(SIZE.x * 0.5, 36)
+	var hole := Vector2(SIZE.x * 0.5, 32)
 	draw_circle(hole, 15, Look.INK, true, -1, true)
 	draw_arc(hole, 19, 0, TAU, 32, Look.PAPER_DARK, 7.0, true)
 	var wide := SIZE.x - 56.0
 	var title := "Deep Breath"
 	var effect := "Heal %d" % int(_rules["fallback_heal"])
 	var joke := "Nothing left to learn."
+	# The picture, on a seal in the colour of its rarity.
+	Look.burst(self, PICTURE, 104, Look.INK, 16)
+	Look.burst(self, PICTURE, 97, colour, 16)
+	draw_set_transform(PICTURE, 0.0, Vector2.ONE * 0.68)
+	GainSymbol.draw(self, _offer.id, Vector2.ZERO)
+	draw_set_transform(Vector2.ZERO)
 	if _offer.id != "":
 		var row: Dictionary = Db.table("boosts")["boosts"][_offer.id]
 		title = row["name"]
 		effect = (row["effect"] as String) % roundi(_offer.amount * 100.0)
 		joke = row["joke"]
-		Look.write(self, rarity["name"], Vector2(28, 66), 32, Look.INK, Look.SLANT, wide, HORIZONTAL_ALIGNMENT_CENTER)
-	Look.write(self, title, Vector2(28, 104), Look.fit(title, Look.LOUD, 52, wide), Look.INK, Look.LOUD, wide, HORIZONTAL_ALIGNMENT_CENTER)
-	# The effect is the price: the biggest thing on the tag.
-	draw_rect(Rect2(0, 178, SIZE.x, 138), Look.INK)
-	draw_rect(Rect2(0, 186, SIZE.x, 122), colour)
+		var word: String = rarity["name"]
+		var long := Look.SLANT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 44
+		draw_style_box(Look.slab(Look.INK, 30), Rect2(SIZE.x * 0.5 - long * 0.5, 246, long, 38))
+		Look.write(self, word, Vector2(SIZE.x * 0.5 - long * 0.5, 246), 30, colour, Look.SLANT, long, HORIZONTAL_ALIGNMENT_CENTER)
+	Look.write(self, title, Vector2(28, 290), Look.fit(title, Look.LOUD, 48, wide), Look.INK, Look.LOUD, wide, HORIZONTAL_ALIGNMENT_CENTER)
+	# The effect is the price: the biggest words on the tag.
 	var cut := effect.find(" ")
-	Look.write(self, effect.left(cut), Vector2(28, 178), 84, Look.INK, Look.LOUD, wide, HORIZONTAL_ALIGNMENT_CENTER)
-	Look.write(self, effect.substr(cut + 1).to_upper(), Vector2(28, 260), 36, Look.INK, Look.SLANT, wide, HORIZONTAL_ALIGNMENT_CENTER)
-	draw_multiline_string(Look.PLAIN, Vector2(28, 362), joke, HORIZONTAL_ALIGNMENT_CENTER, wide, 30, 2, Color("5b4f3b"))
-	_draw_level(wide)
+	Look.write(self, effect.left(cut), Vector2(28, 334), 92, Look.RED, Look.LOUD, wide, HORIZONTAL_ALIGNMENT_CENTER)
+	Look.write(self, effect.substr(cut + 1).to_upper(), Vector2(28, 424), 36, Look.INK, Look.SLANT, wide, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_multiline_string(Look.PLAIN, Vector2(28, 498), joke, HORIZONTAL_ALIGNMENT_CENTER, wide, 27, 2, Color("5b4f3b"))
+	_draw_level()
 
 
-func _draw_level(wide: float) -> void:
+func _draw_level() -> void:
 	if _offer.id != "":
 		var most := int(_rules["max_level"])
 		for i in most:
-			var on := i < _offer.next_level
-			draw_style_box(Look.slab(Look.RED if i == _offer.next_level - 1 else (Look.INK if on else Look.PAPER_DARK), 0.2),
-				Rect2(SIZE.x * 0.5 - most * 23 + i * 46, 424, 38, 20))
-		Look.write(self, "NEW" if _offer.next_level == 1 else "LEVEL %d OF %d" % [_offer.next_level, most],
-			Vector2(28, 446), 28, Look.RED, Look.SLANT, wide, HORIZONTAL_ALIGNMENT_CENTER)
-	draw_style_box(Look.slab(Look.INK, 0.15), Rect2(SIZE.x * 0.5 - 36, 490, 72, 54))
-	Look.write(self, str(_index + 1), Vector2(SIZE.x * 0.5 - 36, 489), 48, Look.PAPER, Look.LOUD, 72, HORIZONTAL_ALIGNMENT_CENTER)
+			var at := Vector2(46 + i * 28, 590)
+			draw_circle(at, 10, Look.RED if i == _offer.next_level - 1 else (Look.INK if i < _offer.next_level else Look.PAPER_DARK), true, -1, true)
+		Look.write(self, "NEW" if _offer.next_level == 1 else "LEVEL %d" % _offer.next_level,
+			Vector2(SIZE.x - 160, 572), 28, Look.RED, Look.SLANT, 128, HORIZONTAL_ALIGNMENT_RIGHT)
+	Look.key_cap(self, str(_index + 1), Vector2(SIZE.x * 0.5, 588), 54)
 
 
+## A tag with round shoulders.
 func _outline(grow: float) -> PackedVector2Array:
-	return PackedVector2Array([Vector2(CUT - grow * 0.4, -grow), Vector2(SIZE.x - CUT + grow * 0.4, -grow), Vector2(SIZE.x + grow, CUT - grow * 0.4),
-		SIZE + Vector2.ONE * grow, Vector2(-grow, SIZE.y + grow), Vector2(-grow, CUT - grow * 0.4)])
+	var points := PackedVector2Array()
+	for corner: Array in [[Vector2(CUT, CUT), CUT, PI], [Vector2(SIZE.x - CUT, CUT), CUT, PI * 1.5],
+			[SIZE - Vector2(34, 34), 34.0, 0.0], [Vector2(34, SIZE.y - 34), 34.0, PI * 0.5]]:
+		for i in 11:
+			points.append((corner[0] as Vector2) + Vector2.from_angle(float(corner[2]) + PI * 0.5 * i / 10.0) * (float(corner[1]) + grow))
+	return points

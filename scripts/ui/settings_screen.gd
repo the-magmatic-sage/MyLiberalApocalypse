@@ -8,7 +8,7 @@ const ABOUT: Dictionary[String, String] = {
 const ROW := 62.0
 const COLUMN := 540.0
 const COLUMNS: Array[float] = [-870.0, -270.0, 330.0]
-const TOP := -150.0
+const TOP := -138.0
 
 var _left := 0.0
 var _top := 0.0
@@ -20,9 +20,11 @@ var _filling := false
 
 func _build() -> void:
 	layer = 3
-	root.add_child(Look.shade(Color(Look.INK, 0.96)))
+	root.add_child(Look.shade(Color(Look.INK, 0.9)))
 	heading("SETTINGS", Vector2(0.5, 0.5), Vector2(-870, -480), 92)
 	_build_presets()
+	for left in COLUMNS:
+		Look.place(root, Look.panel(Color(1, 1, 1, 0.06)), Vector2(0.5, 0.5), Rect2(left - 20, TOP - 58, COLUMN + 20, 580))
 	_column(0, "THIS COMPUTER")
 	_slider("Zombies at once", func() -> float: return Settings.crowd, func(value: float) -> void: Settings.crowd = int(value), CrowdSize.LEAST, CrowdSize.MOST, 10)
 	_slider("Sharpness", func() -> float: return Settings.sharpness * 100.0, func(value: float) -> void: Settings.sharpness = value / 100.0, Settings.LEAST_SHARP * 100, 100, 5)
@@ -35,7 +37,7 @@ func _build() -> void:
 	var note := Look.label(26, Look.MUTED)
 	note.text = "In a smaller crowd every zombie hits harder and pays more, so the job stays about as hard."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Look.place(root, note, Vector2(0.5, 0.5), Rect2(_left, _top + 8, COLUMN - 20, 70))
+	Look.place(root, note, Vector2(0.5, 0.5), Rect2(_left, _top + 2, COLUMN - 20, 70))
 	_column(1, "SOUND")
 	for bus in Settings.BUSES:
 		if AudioServer.get_bus_index(bus) >= 0:
@@ -46,8 +48,8 @@ func _build() -> void:
 	_choice("Gore", ["BLOOD", "SLIME", "OFF"], Settings.gore, func(which: int) -> void: Settings.gore = which as Settings.Blood)
 	_switch("Hit numbers", func() -> bool: return Settings.hit_numbers, func(on: bool) -> void: Settings.hit_numbers = on)
 	_switch("Zombie map", func() -> bool: return Settings.radar, func(on: bool) -> void: Settings.radar = on)
-	var done := menu_button("DONE", leave)
-	Look.place(root, done, Vector2(0.5, 0.5), Rect2(570, 400, 290, 78))
+	var done := menu_button("DONE", leave, 58, true)
+	Look.place(root, done, Vector2(0.5, 0.5), Rect2(620, 414, 270, 84))
 	first = done
 	_refresh()
 
@@ -65,6 +67,7 @@ func _build_presets() -> void:
 			_changed(), 50)
 		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		for look: String in ["normal", "hover", "pressed"]:
+			(button.get_theme_stylebox(look) as StyleBoxFlat).set_corner_radius_all(34)
 			(button.get_theme_stylebox(look) as StyleBoxFlat).content_margin_bottom = 38
 		var about := Look.label(27, Color.WHITE, Look.PLAIN, HORIZONTAL_ALIGNMENT_CENTER)
 		about.text = ABOUT[id]
@@ -75,7 +78,7 @@ func _build_presets() -> void:
 		button.draw.connect(func() -> void:
 			var lit := button.is_hovered() or button.has_focus() or button.button_pressed
 			about.modulate = Look.INK if lit else Look.PAPER)
-		Look.place(root, button, Vector2(0.5, 0.5), Rect2(COLUMNS[i], -330, COLUMN - 20, 112))
+		Look.place(root, button, Vector2(0.5, 0.5), Rect2(COLUMNS[i] - 20, -342, COLUMN + 20, 118))
 		_presets[id] = button
 		i += 1
 
@@ -86,10 +89,6 @@ func _column(index: int, title: String) -> void:
 	var label := Look.label(34, Look.TAPE, Look.SLANT)
 	label.text = title
 	Look.place(root, label, Vector2(0.5, 0.5), Rect2(_left, _top - 40, COLUMN, 44))
-	var line := Look.shade(Look.TAPE)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	Look.place(root, line, Vector2(0.5, 0.5), Rect2(_left, _top + 6, COLUMN - 20, 4))
 	_top += 22
 
 
@@ -142,7 +141,7 @@ func _slider(text: String, now: Callable, change: Callable, least: float, most: 
 	bar.step = step
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(1, 1, 1, 0.16)
-	track.skew = Vector2(0.2, 0)
+	track.set_corner_radius_all(11)
 	track.content_margin_top = 11
 	track.content_margin_bottom = 11
 	bar.add_theme_stylebox_override("slider", track)
@@ -170,17 +169,12 @@ func _slider(text: String, now: Callable, change: Callable, least: float, most: 
 
 func _switch(text: String, now: Callable, change: Callable) -> void:
 	_name(text)
-	var button := menu_button("", func() -> void: pass, 36)
-	button.toggle_mode = true
-	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_refreshers.append(func() -> void:
-		button.set_pressed_no_signal(now.call())
-		button.text = "ON" if button.button_pressed else "OFF")
+	var button := Toggle.new()
+	_refreshers.append(func() -> void: button.set_pressed_no_signal(now.call()))
 	button.toggled.connect(func(on: bool) -> void:
-		button.text = "ON" if on else "OFF"
 		change.call(on)
 		_changed())
-	Look.place(root, button, Vector2(0.5, 0.5), Rect2(_left + 350, _top + 3, 170, 50))
+	Look.place(root, button, Vector2(0.5, 0.5), Rect2(_left + 412, _top + 5, 108, 46))
 	_top += ROW
 
 
@@ -204,7 +198,9 @@ func _light(item: Control) -> void:
 
 
 static func _knob() -> ImageTexture:
-	var image := Image.create_empty(20, 44, false, Image.FORMAT_RGBA8)
-	image.fill(Look.INK)
-	image.fill_rect(Rect2i(4, 4, 12, 36), Color.WHITE)
+	var image := Image.create_empty(44, 44, false, Image.FORMAT_RGBA8)
+	for y in 44:
+		for x in 44:
+			var far := Vector2(x - 21.5, y - 21.5).length()
+			image.set_pixel(x, y, Color(Color.WHITE.lerp(Look.INK, clampf(far - 15.0, 0.0, 1.0)), clampf(21.5 - far, 0.0, 1.0)))
 	return ImageTexture.create_from_image(image)

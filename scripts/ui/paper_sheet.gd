@@ -1,6 +1,6 @@
 class_name PaperSheet
 extends Control
-## A torn sheet of paper with lines of text, such as the pause notes and the final receipt.
+## A scalloped sheet of paper with lines of text, such as the pause notes and the final receipt.
 
 const MARGIN := 36.0
 
@@ -25,9 +25,18 @@ func _init() -> void:
 	resized.connect(queue_redraw)
 
 
+## As long as what is printed on it, so a receipt grows while it prints.
+func _length() -> float:
+	var y := 92.0
+	for i in mini(lines.size(), printed):
+		y += 24.0 if (lines[i] as Array).is_empty() else text_size * 1.3
+	return minf(size.y, y + (150.0 if stamp != "" and printed >= lines.size() else 40.0))
+
+
 func _draw() -> void:
-	Look.paper(self, Rect2(Vector2(10, 12), size), Color(Look.INK, 0.6))
-	Look.paper(self, Rect2(Vector2.ZERO, size))
+	var tall := _length()
+	Look.paper(self, Rect2(0, 10, size.x, tall), Color(Look.INK, 0.5))
+	Look.paper(self, Rect2(0, 0, size.x, tall))
 	var wide := size.x - MARGIN * 2
 	Look.write(self, title, Vector2(MARGIN, 22), Look.fit(title, Look.LOUD, 54, wide), Look.INK, Look.LOUD, wide, HORIZONTAL_ALIGNMENT_CENTER)
 	var y := 92.0
@@ -44,9 +53,9 @@ func _draw() -> void:
 			Look.write(self, line[0], Vector2(MARGIN, y), Look.fit(line[0], Look.PLAIN, text_size, wide - gap - 16), Look.INK)
 			y += text_size * 1.3
 	if stamp != "" and printed >= lines.size():
-		draw_set_transform(Vector2(size.x * 0.5, size.y - 92), -0.1)
+		draw_set_transform(Vector2(size.x * 0.5, tall - 92), -0.1)
 		var most := Look.fit(stamp, Look.LOUD, 54, wide - 60)
 		var half := Look.LOUD.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, most).x * 0.5
-		draw_rect(Rect2(-half - 22, -38, half * 2 + 44, 76), Look.RED, false, 6.0)
+		draw_style_box(Look.slab(Color(Look.RED, 0.0), 24, Look.RED, 6), Rect2(-half - 26, -40, half * 2 + 52, 80))
 		Look.write(self, stamp, Vector2(-half, -Look.LOUD.get_height(most) * 0.5), most, Look.RED, Look.LOUD)
 		draw_set_transform(Vector2.ZERO)

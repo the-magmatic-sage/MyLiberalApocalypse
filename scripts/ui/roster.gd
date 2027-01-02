@@ -21,14 +21,14 @@ var _go: Button
 func _build() -> void:
 	heading("WHO IS WORKING TODAY?", Vector2(0, 0), Vector2(70, 50), 84)
 	Look.place(root, _file, Vector2(1, 0.5), Rect2(-800, -450, 720, 690))
-	_go = menu_button("CLOCK IN", func() -> void: pick(chosen), 64)
+	_go = menu_button("CLOCK IN", func() -> void: pick(chosen), 64, true)
 	_go.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Look.place(root, _go, Vector2(1, 0.5), Rect2(-640, 255, 400, 92))
+	Look.place(root, _go, Vector2(1, 0.5), Rect2(-510, 252, 430, 98))
 	var back := menu_button("BACK", closed.emit, 36)
 	Look.place(root, back, Vector2(0, 0), Rect2(74, 178, 150, 54))
 	var guns := menu_button("WEAPONS", bench.emit, 48)
 	guns.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Look.place(root, guns, Vector2(1, 0.5), Rect2(-960, 266, 290, 74))
+	Look.place(root, guns, Vector2(1, 0.5), Rect2(-800, 264, 274, 76))
 	var clothes := menu_button("LOCKER & MALL", shop.emit, 36)
 	Look.place(root, clothes, Vector2(0, 0), Rect2(244, 178, 300, 54))
 	var left := -(TAB.x + 14) * _rows.size() * 0.5

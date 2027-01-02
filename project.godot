@@ -29,6 +29,10 @@ window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[gui]
+
+theme/custom_font="res://assets/fonts/barlow_condensed_bold.woff2"
+
 [input]
 
 move_left={

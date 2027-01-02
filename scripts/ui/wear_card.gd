@@ -25,9 +25,9 @@ func _draw() -> void:
 	var row := Wardrobe.row(id)
 	var owned := Wardrobe.owns(id)
 	var lit := is_hovered() or has_focus()
-	draw_style_box(Look.slab(Look.INK, 0.0), Rect2(Vector2(7, 9), size))
-	draw_style_box(Look.slab(Look.PAPER, 0.0, Look.RED if tried else (Look.TAPE if lit else Look.PAPER_DARK), 7), Rect2(Vector2.ZERO, size))
-	draw_rect(Rect2(14, 14, size.x - 28, size.y - 74), Color("4a3a66"))
+	draw_style_box(Look.slab(Color(Look.INK, 0.5), 28), Rect2(Vector2(0, 8), size))
+	draw_style_box(Look.slab(Look.PAPER, 28, Look.RED if tried else (Look.TAPE if lit else Look.PAPER_DARK), 7), Rect2(Vector2.ZERO, size))
+	draw_style_box(Look.slab(Color("4a3a66"), 18), Rect2(14, 14, size.x - 28, size.y - 74))
 	if not _pictures.has(id):
 		_pictures[id] = load("res://assets/ui/clothes/%s.png" % id)
 	var tall := size.y - 78
@@ -36,7 +36,7 @@ func _draw() -> void:
 	Look.write(self, title, Vector2(12, size.y - 50), Look.fit(title, Look.SLANT, 30, size.x - 24), Look.INK, Look.SLANT, size.x - 24, HORIZONTAL_ALIGNMENT_CENTER)
 	if worn or owned:
 		var word := "WORN" if worn else "YOURS"
-		draw_style_box(Look.slab(Look.LIFE if worn else Look.PAPER, 0.18, Look.INK, 3), Rect2(size.x - 104, 4, 100, 34))
+		draw_style_box(Look.slab(Look.LIFE if worn else Look.PAPER, 16, Look.INK, 3), Rect2(size.x - 104, 4, 100, 34))
 		Look.write(self, word, Vector2(size.x - 104, 5), 27, Look.INK, Look.SLANT, 100, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
 		var middle := Vector2(size.x - 38, 38)

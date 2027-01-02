@@ -143,7 +143,7 @@ func _draw_plate() -> void:
 	var title: String = row["name"]
 	var effect := ((row["effect"] as String) % roundi(offer.amount * 100.0)).to_upper()
 	if _best:
-		_plate.draw_style_box(Look.slab(Look.RED, 0.15), Rect2(SIZE.x * 0.5 - 110, -26, 220, 60))
+		_plate.draw_style_box(Look.slab(Look.RED), Rect2(SIZE.x * 0.5 - 110, -26, 220, 60))
 		Look.write(_plate, _rarity["name"], Vector2(24, -24), 50, Color.WHITE, Look.LOUD, wide, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
 		Look.write(_plate, _rarity["name"], Vector2(24, 8), 28, Color("5b4f3b"), Look.SLANT, wide, HORIZONTAL_ALIGNMENT_CENTER)

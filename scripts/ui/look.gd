@@ -1,6 +1,7 @@
 class_name Look
 ## The one place for the game's look: fonts, colours, panels and small drawing helpers.
 ## The idea is a hardware-store clearance flyer: ink, cream paper, price stickers and hazard tape.
+## Shapes are die-cut stickers: round corners, pill buttons, scalloped paper. Nothing leans and nothing has a sharp corner.
 
 const INK := Color("17130f")
 const PAPER := Color("f6ecd2")
@@ -40,17 +41,59 @@ static func place(root: Control, item: Control, anchor: Vector2, rect: Rect2) ->
 	item.offset_bottom = rect.end.y
 
 
-## A leaning block with smooth edges. Shared, so never change the result.
-static func slab(colour: Color, lean := 0.0, edge := Color.TRANSPARENT, width := 0) -> StyleBoxFlat:
-	var key := "%s %s %s %d" % [colour.to_html(), lean, edge.to_html(), width]
+## A block with round corners. Low ones become pills by themselves. Shared, so never change the result.
+static func slab(colour: Color, curve := 16, edge := Color.TRANSPARENT, width := 0) -> StyleBoxFlat:
+	var key := "%s %d %s %d" % [colour.to_html(), curve, edge.to_html(), width]
 	if not _slabs.has(key):
-		var box := StyleBoxFlat.new()
-		box.bg_color = colour
-		box.skew = Vector2(lean, 0)
-		box.border_color = edge
-		box.set_border_width_all(width)
-		_slabs[key] = box
+		_slabs[key] = block(colour, curve, edge, width)
 	return _slabs[key]
+
+
+## The same as `slab`, but a new one each time, for buttons that change their own colours.
+static func block(colour: Color, curve := 16, edge := Color.TRANSPARENT, width := 0) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = colour
+	box.border_color = edge
+	box.set_border_width_all(width)
+	box.set_corner_radius_all(curve)
+	return box
+
+
+## A die-cut sticker for a headline: a cream edge and a soft shadow.
+static func sticker(colour: Color, curve := 30) -> StyleBoxFlat:
+	var box := block(colour, curve, PAPER, 7)
+	box.shadow_color = Color(INK, 0.4)
+	box.shadow_size = 10
+	box.shadow_offset = Vector2(0, 8)
+	box.content_margin_left = 40
+	box.content_margin_right = 40
+	return box
+
+
+## A card that lies under other controls. It never blocks the mouse.
+static func panel(colour: Color, curve := 34) -> Panel:
+	var card := Panel.new()
+	card.add_theme_stylebox_override("panel", slab(colour, curve))
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return card
+
+
+## The top strip of a card, round only where the card is round.
+static func cap(on: CanvasItem, box: Rect2, colour: Color, curve := 22) -> void:
+	var key := "cap %s %d" % [colour.to_html(), curve]
+	if not _slabs.has(key):
+		var strip := block(colour, 0)
+		strip.corner_radius_top_left = curve
+		strip.corner_radius_top_right = curve
+		_slabs[key] = strip
+	on.draw_style_box(_slabs[key], box)
+
+
+## A bar that fills up: one dark pill with a bright one in it.
+static func gauge(on: CanvasItem, box: Rect2, share: float, colour: Color, track := Color(1, 1, 1, 0.14)) -> void:
+	on.draw_style_box(slab(track, 30), box)
+	if share > 0.0:
+		on.draw_style_box(slab(colour, 30), Rect2(box.position, Vector2(maxf(minf(box.size.y, box.size.x), box.size.x * minf(share, 1.0)), box.size.y)))
 
 
 ## Writes one line with its top left corner at `at`. Returns the width of the text.
@@ -74,24 +117,28 @@ static func key_cap(on: CanvasItem, text: String, middle: Vector2, tall := 34.0)
 	var size := roundi(tall * 0.86)
 	var wide := maxf(tall, LOUD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + tall * 0.5)
 	var box := Rect2(middle - Vector2(wide, tall) * 0.5, Vector2(wide, tall))
-	on.draw_style_box(slab(TAPE, 0.12, INK, 3), box)
+	on.draw_style_box(slab(TAPE, 11, INK, 3), box)
 	write(on, text, box.position + Vector2(0, (tall - LOUD.get_height(size)) * 0.5), size, INK, LOUD, wide, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 static var _faces: Dictionary[String, Texture2D] = {}
 
 
-## A hero's photo, cut to the head and shoulders, on their own colour.
-static func face(on: CanvasItem, hero: String, colour: Color, box: Rect2, edge := PAPER, width := 5) -> void:
+## A hero's photo in a round frame, on their own colour.
+static func face(on: CanvasItem, hero: String, colour: Color, middle: Vector2, radius: float, edge := PAPER, width := 5.0) -> void:
 	if not _faces.has(hero):
 		_faces[hero] = load("res://assets/ui/heroes/%s.png" % hero)
-	on.draw_rect(box.grow(width + 3), INK)
-	on.draw_rect(box.grow(width), edge)
-	on.draw_rect(box, colour)
-	# A lighter corner, as if printed with a flash.
-	on.draw_colored_polygon(PackedVector2Array([box.position, box.position + Vector2(box.size.x, 0), box.position + Vector2(0, box.size.y)]), Color(1, 1, 1, 0.16))
-	var tall := 196.0 * box.size.y / box.size.x
-	on.draw_texture_rect_region(_faces[hero], box, Rect2(30, 6, 196, tall))
+	if width > 0.0:
+		on.draw_circle(middle, radius + width, edge, true, -1, true)
+	on.draw_circle(middle, radius, colour, true, -1, true)
+	var points := PackedVector2Array()
+	var places := PackedVector2Array()
+	for i in 40:
+		var way := Vector2.from_angle(TAU * i / 40.0)
+		points.append(middle + way * radius)
+		# The head and shoulders sit in the upper part of the picture.
+		places.append((Vector2(128, 104) + way * 98.0) / 256.0)
+	on.draw_colored_polygon(points, Color.WHITE, places, _faces[hero])
 
 
 static func shape(on: CanvasItem, points: PackedVector2Array, colour: Color) -> void:
@@ -101,21 +148,29 @@ static func shape(on: CanvasItem, points: PackedVector2Array, colour: Color) -> 
 	on.draw_polyline(edge, colour, 1.5, true)
 
 
-## A price sticker.
-static func burst(on: CanvasItem, middle: Vector2, radius: float, colour: Color, spikes := 14) -> void:
+## A price sticker: a seal with a wavy edge.
+static func burst(on: CanvasItem, middle: Vector2, radius: float, colour: Color, waves := 12) -> void:
 	var points := PackedVector2Array()
-	for i in spikes * 2:
-		points.append(middle + Vector2.from_angle(PI * i / spikes) * (radius if i % 2 == 0 else radius * 0.86))
+	for i in waves * 6:
+		var turn := TAU * i / (waves * 6.0)
+		points.append(middle + Vector2.from_angle(turn) * radius * (0.94 + 0.06 * cos(turn * waves)))
 	shape(on, points, colour)
 
 
-## A sheet of paper with a torn lower edge.
-static func paper(on: CanvasItem, rect: Rect2, colour := PAPER) -> void:
-	var points := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y)])
-	var teeth := maxi(2, roundi(rect.size.x / 18.0))
-	for i in teeth + 1:
-		var drop := 0.0 if i % 2 == 0 else 7.0 + 4.0 * sin(i * 2.7)
-		points.append(Vector2(rect.end.x - rect.size.x * i / teeth, rect.end.y - drop))
+## A sheet of paper with round corners at the top and a scalloped lower edge.
+static func paper(on: CanvasItem, rect: Rect2, colour := PAPER, curve := 22.0) -> void:
+	var points := PackedVector2Array()
+	for corner: Array in [[rect.position + Vector2(curve, curve), PI], [Vector2(rect.end.x - curve, rect.position.y + curve), PI * 1.5]]:
+		for i in 9:
+			points.append((corner[0] as Vector2) + Vector2.from_angle(float(corner[1]) + PI * 0.5 * i / 8.0) * curve)
+	var lobes := maxi(3, roundi(rect.size.x / 34.0))
+	var half := rect.size.x / lobes * 0.5
+	for lobe in lobes:
+		var middle := Vector2(rect.end.x - half * (lobe * 2 + 1), rect.end.y - half * 0.7)
+		for i in 8:
+			var way := Vector2.from_angle(PI * i / 8.0)
+			points.append(middle + Vector2(way.x * half, way.y * half * 0.7))
+	points.append(Vector2(rect.position.x, rect.end.y - half * 0.7))
 	shape(on, points, colour)
 
 

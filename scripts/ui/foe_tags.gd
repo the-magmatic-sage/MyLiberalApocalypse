@@ -56,14 +56,14 @@ func _tag(foe: Foe, at: Vector2) -> void:
 		_bar(box, full, (Look.RED if open else ObjectivePointer.SHIELD) if i == stages.x - 1 else Look.PAPER)
 	var hint := foe.hint()
 	var long := Look.LOUD.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 36
-	draw_style_box(Look.slab(Look.TAPE if open else Look.INK, 0.14, Look.INK, 3), Rect2(at.x - long * 0.5, at.y - 2, long, 42))
+	draw_style_box(Look.slab(Look.TAPE if open else Look.INK, 30, Look.INK, 3), Rect2(at.x - long * 0.5, at.y - 2, long, 42))
 	Look.write(self, hint, Vector2(at.x - long * 0.5, at.y + 1), 30, Look.INK if open else ObjectivePointer.SHIELD, Look.LOUD, long, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _bar(box: Rect2, share: float, colour: Color) -> void:
-	draw_style_box(Look.slab(Look.INK, 0.2), box.grow(3))
+	draw_style_box(Look.slab(Look.INK), box.grow(3))
 	if share > 0.0:
-		draw_style_box(Look.slab(colour, 0.2), Rect2(box.position, Vector2(maxf(3.0, box.size.x * share), box.size.y)))
+		draw_style_box(Look.slab(colour), Rect2(box.position, Vector2(maxf(3.0, box.size.x * share), box.size.y)))
 
 
 ## Holding a place: the seconds left, on the circle.

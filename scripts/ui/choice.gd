@@ -17,17 +17,14 @@ var _reroll: Button
 
 func _build() -> void:
 	root.add_child(Look.shade(Color(Look.INK, 0.8)))
-	var band := StyleBoxFlat.new()
-	band.bg_color = Look.RED
-	band.skew = Vector2(0.14, 0)
-	_title.add_theme_stylebox_override("normal", band)
+	_title.add_theme_stylebox_override("normal", Look.sticker(Look.RED, 40))
 	_title.text = "PICK YOUR GAINS"
 	_title.rotation_degrees = -1.5
-	Look.place(root, _level, Vector2(0.5, 0.5), Rect2(-500, -462, 1000, 50))
-	Look.place(root, _title, Vector2(0.5, 0.5), Rect2(-410, -404, 820, 104))
+	Look.place(root, _level, Vector2(0.5, 0.5), Rect2(-500, -496, 1000, 50))
+	Look.place(root, _title, Vector2(0.5, 0.5), Rect2(-410, -440, 820, 104))
 	_reroll = menu_button("", _ask_reroll, 40)
 	_reroll.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Look.place(root, _reroll, Vector2(0.5, 0.5), Rect2(-230, 376, 460, 64))
+	Look.place(root, _reroll, Vector2(0.5, 0.5), Rect2(-230, 392, 460, 64))
 
 
 func offer(levels: Levels, offers: Array[Levels.Offer]) -> void:
@@ -43,7 +40,7 @@ func offer(levels: Levels, offers: Array[Levels.Offer]) -> void:
 	var left := -(wide * offers.size() + GAP * (offers.size() - 1)) * 0.5
 	for i in offers.size():
 		var tag := GainTag.new(i, offers[i])
-		Look.place(root, tag, Vector2(0.5, 0.5), Rect2(Vector2(left + i * (wide + GAP), -250), GainTag.SIZE))
+		Look.place(root, tag, Vector2(0.5, 0.5), Rect2(Vector2(left + i * (wide + GAP), -292), GainTag.SIZE))
 		tag.pressed.connect(pick.bind(i))
 		_cards.append(tag)
 

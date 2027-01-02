@@ -1,8 +1,19 @@
 class_name SkillIcon
 ## A small picture for each kind of skill, drawn in code so that it stays sharp at any size.
 
+## Jumping clear: an arrow over a hurdle.
+static func dodge(on: CanvasItem, middle: Vector2, r: float, ink: Color) -> void:
+	if Icons.draw(on, "hud_dodge", middle, r * 2.5):
+		return
+	on.draw_arc(middle + Vector2(-r * 0.1, r * 0.55), r * 0.95, PI * 1.02, PI * 1.78, 20, ink, r * 0.26, true)
+	Look.shape(on, [middle + Vector2(r * 1.02, r * 0.42), middle + Vector2(r * 0.18, r * 0.2), middle + Vector2(r * 0.92, -r * 0.42)], ink)
+
+
 ## Draws around `middle`. `r` is half the width of the picture.
 static func draw(on: CanvasItem, row: Dictionary, middle: Vector2, r: float, ink: Color) -> void:
+	# A picture has its own colours, so it only takes over how see-through the ink is.
+	if Icons.draw(on, "skill_" + Icons.id_of(row["name"]), middle, r * 2.5, Color(1, 1, 1, ink.a)):
+		return
 	var w := r * 0.2
 	match row["kind"]:
 		"rush":
@@ -10,7 +21,7 @@ static func draw(on: CanvasItem, row: Dictionary, middle: Vector2, r: float, ink
 				var tip := middle + Vector2(r * (0.95 - i * 0.62), 0)
 				_line(on, [tip + Vector2(-r * 0.5, -r * 0.62), tip, tip + Vector2(-r * 0.5, r * 0.62)], Color(ink, ink.a * (1.0 - i * 0.28)), w * 1.3)
 		"blast":
-			Look.burst(on, middle, r, ink, 8)
+			Look.shape(on, _blast(middle, r), ink)
 			on.draw_circle(middle, r * 0.4, Color(Look.PAPER, ink.a), true, -1, true)
 			on.draw_circle(middle, r * 0.2, ink, true, -1, true)
 		"shot":
@@ -48,8 +59,8 @@ static func draw(on: CanvasItem, row: Dictionary, middle: Vector2, r: float, ink
 				Look.shape(on, [at + Vector2(-r * 0.45 * big, r * 0.75), at + Vector2(-r * 0.3 * big, -r * 0.1), at + Vector2(r * 0.3 * big, -r * 0.1), at + Vector2(r * 0.45 * big, r * 0.75)], ink)
 		_:
 			if row.has("heal"):
-				on.draw_rect(Rect2(middle - Vector2(r * 0.85, r * 0.29), Vector2(r * 1.7, r * 0.58)), ink)
-				on.draw_rect(Rect2(middle - Vector2(r * 0.29, r * 0.85), Vector2(r * 0.58, r * 1.7)), ink)
+				on.draw_style_box(Look.slab(ink, 7), Rect2(middle - Vector2(r * 0.85, r * 0.3), Vector2(r * 1.7, r * 0.6)))
+				on.draw_style_box(Look.slab(ink, 7), Rect2(middle - Vector2(r * 0.3, r * 0.85), Vector2(r * 0.6, r * 1.7)))
 			else:
 				for i in 3:
 					var tip := middle + Vector2(0, r * (-0.85 + i * 0.58))
@@ -63,6 +74,13 @@ static func _line(on: CanvasItem, points: PackedVector2Array, ink: Color, wide: 
 static func _box(on: CanvasItem, middle: Vector2, half: float, ink: Color) -> void:
 	on.draw_rect(Rect2(middle - Vector2(half, half), Vector2(half, half) * 2), ink)
 	on.draw_rect(Rect2(middle - Vector2(half * 0.2, half), Vector2(half * 0.4, half * 0.9)), Color(Look.PAPER, ink.a))
+
+
+static func _blast(middle: Vector2, r: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 16:
+		points.append(middle + Vector2.from_angle(PI * i / 8.0) * r * (1.05 if i % 2 == 0 else 0.68))
+	return points
 
 
 static func _flame(middle: Vector2, r: float) -> PackedVector2Array:

@@ -44,6 +44,7 @@ func tell(won: bool, game: Main) -> void:
 	if further:
 		_next.text = "DRIVE TO " + (Db.row("missions", game.next_stop())["name"] as String).get_slice(", ", 1).to_upper()
 	first = _next if further else _lines[1]
+	lead(_lines[1] as Button, not further)
 	for i in _lines.size():
 		_lines[i].offset_top = -70.0 + (i - (0 if further else 1)) * 84.0
 		_lines[i].offset_bottom = _lines[i].offset_top + 72.0

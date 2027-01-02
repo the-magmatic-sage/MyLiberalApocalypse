@@ -21,7 +21,7 @@ func _init(which: String) -> void:
 
 func _draw() -> void:
 	var lit := on or is_hovered() or has_focus()
-	draw_style_box(Look.slab(Look.TAPE if on else Color(Look.INK, 0.86), 0.12, Look.PAPER if lit else Look.INK, 4), Rect2(Vector2.ZERO, size))
+	draw_style_box(Look.slab(Look.TAPE if on else Color(Look.INK, 0.92), 32, Look.PAPER if lit else Look.INK, 4), Rect2(Vector2.ZERO, size))
 	var edge := size.y * 0.42
 	var most := Look.fit(title, Look.LOUD, mini(36, int(size.y * 0.58)), size.x - edge - 86)
 	var ink := Look.INK if on else Look.PAPER
