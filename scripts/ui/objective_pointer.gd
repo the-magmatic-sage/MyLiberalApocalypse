@@ -1,15 +1,18 @@
 class_name ObjectivePointer
 extends Control
-## A gold marker over the objective. It slides along the screen edge while the objective is out of view.
+## The way to the job: a yellow price sticker over the objective. It slides along the screen edge while the
+## objective is out of view, and steps aside once the hero is there.
 
-const GOLD := Color(1.0, 0.82, 0.25)
+const SHIELD := Color("59f2ff")
 const EDGE := 90.0
 ## Room for the panels in the corners.
-const TOP := 320.0
-const BOTTOM := 260.0
+const TOP := 330.0
+const BOTTOM := 250.0
+const THERE := 15.0  # From here on the tag over the objective takes over
 
 var _goal := Vector2.INF
 var _hero := Vector2.ZERO
+var _age := 0.0
 
 
 func _ready() -> void:
@@ -19,7 +22,8 @@ func _ready() -> void:
 
 ## Pass Vector2.INF as the goal to hide it.
 func refresh(goal: Vector2, hero: Vector2) -> void:
-	_goal = goal
+	_age += get_process_delta_time()
+	_goal = goal if goal.distance_to(hero) > THERE else Vector2.INF
 	_hero = hero
 	queue_redraw()
 
@@ -38,9 +42,11 @@ func _draw() -> void:
 		# The ground direction stays right however far away the goal is.
 		point = (_goal - _hero).normalized()
 		at = at.clamp(inside.position, inside.end)
+	at += point * 5.0 * sin(_age * 5.0)
 	var side := point.orthogonal()
-	var shape := PackedVector2Array([at + point * 30, at + side * 24 - point * 14, at - point * 4, at - side * 24 - point * 14])
-	draw_colored_polygon(shape, GOLD)
-	shape.append(shape[0])
-	draw_polyline(shape, Color(0.1, 0.07, 0.16), 4.0, true)
-	Look.write(self, "%d m" % roundi(_goal.distance_to(_hero)), at + Vector2(-60, -62 if point.y > -0.3 else 30), 30, GOLD, Look.LOUD, 120, HORIZONTAL_ALIGNMENT_CENTER, 8)
+	for part: Array in [[6.0, Look.INK], [0.0, Look.TAPE]]:
+		var more: float = part[0]
+		Look.shape(self, PackedVector2Array([at + point * (62 + more * 1.5), at + point * 34 + side * (20 + more * 1.4), at + point * 34 - side * (20 + more * 1.4)]), part[1])
+		Look.burst(self, at, 40 + more, part[1], 12)
+	Look.write(self, str(roundi(_goal.distance_to(_hero))), at - Vector2(40, 25), 36, Look.INK, Look.SLANT, 80, HORIZONTAL_ALIGNMENT_CENTER)
+	Look.write(self, "metres", at + Vector2(-40, 6), 17, Look.INK, Look.PLAIN, 80, HORIZONTAL_ALIGNMENT_CENTER)

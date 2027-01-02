@@ -18,6 +18,7 @@ var layers := 3
 var shield_left := 0.0
 var health := 0.0
 
+var _name := ""
 var _rules: Dictionary
 var _balloon: MeshInstance3D
 var _dome := MeshInstance3D.new()
@@ -29,6 +30,7 @@ var _jolt := 0.0
 
 func _init(kind: String, rules: Dictionary) -> void:
 	_rules = rules
+	_name = kind
 	radius = 1.5
 	open = false
 	layers = int(rules["layers"])
@@ -112,6 +114,32 @@ func flatten() -> void:
 	phase = Phase.FLAT
 	layers = 0
 	open = false
+
+
+func title() -> String:
+	return "" if phase == Phase.FLAT else "THE " + _name.to_upper()
+
+
+func hint() -> String:
+	match phase:
+		Phase.ASLEEP:
+			return "GET CLOSE"
+		Phase.SHIELD:
+			return "STAY CLOSE  %d" % ceili(shield_left)
+	return "POP IT!"
+
+
+func share() -> float:
+	match phase:
+		Phase.SHIELD:
+			return shield_left / float(_rules["shield_seconds"])
+		Phase.SOFT:
+			return health / float(_rules["layer_health"])
+	return 1.0
+
+
+func stages() -> Vector2i:
+	return Vector2i(layers, int(_rules["layers"]))
 
 
 func status() -> String:

@@ -134,3 +134,7 @@ func _build() -> void:
 	_stars.add_child(stars.finish(true))
 	_stars.visible = false
 	add_child(_stars)
+
+
+func hint() -> String:
+	return "STUNNED! HIT HIM NOW" if move == Move.STUNNED else "Armoured. Make him hit a planter."

@@ -3,6 +3,7 @@ extends Button
 ## One hero in the row at the bottom of hero select.
 
 var number := 1
+var id := ""
 var row: Dictionary = {}
 var on := false:
 	set(value):
@@ -22,6 +23,7 @@ func _draw() -> void:
 	var top := 0.0 if on else 18.0
 	draw_style_box(Look.slab(colour if on else Look.INK, 0.12, Look.PAPER if lit else colour, 5), Rect2(0, top, size.x, size.y - 18))
 	var ink := Look.INK if on else Look.PAPER
-	Look.write(self, str(number), Vector2(30, top + 14), 58, ink if on else colour, Look.LOUD)
-	Look.write(self, (row["name"] as String).to_upper(), Vector2(82, top + 10), 46, ink, Look.LOUD)
-	Look.write(self, row["title"], Vector2(82, top + 56), 24, ink, Look.SLANT)
+	Look.face(self, id, colour if not on else Look.PAPER_DARK, Rect2(22, top + 13, 74, 74), Look.INK if on else colour, 3)
+	Look.write(self, (row["name"] as String).to_upper(), Vector2(112, top + 12), 42, ink, Look.LOUD)
+	Look.write(self, row["title"], Vector2(112, top + 57), 24, ink, Look.SLANT)
+	Look.key_cap(self, str(number), Vector2(size.x - 20, top + 6), 30)

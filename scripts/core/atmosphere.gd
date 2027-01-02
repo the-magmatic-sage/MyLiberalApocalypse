@@ -1,6 +1,7 @@
 class_name Atmosphere
 extends Node3D
-## Sun, sky light, film colours, bloom and mist. `pretty` is off on machines that cannot keep up.
+## Sun, sky light, film colours, bloom and mist, and how much of it this computer gets.
+## The player's settings are the most it may use. While the game runs too slowly it eases off below them.
 
 const SUNSET := Color("ffbd82")
 const SKY_LIGHT := Color("8f9fd0")
@@ -13,9 +14,14 @@ const SHARPNESS: Array[float] = [1.0, 0.8, 0.65]
 ## A smaller picture that does not bring at least this much speed is undone: then drawing was not the problem.
 const WORTH_IT := 1.08
 
+## When drawing less did not help, the crowd is what slows it down. Then it thins out, step by step.
+const THINNER: Array[float] = [1.0, 0.75, 0.55]
+
+## Bloom, mist and reflection: what the player asked for, unless they were eased off.
 static var pretty := true
-## Which step of SHARPNESS is in use. Kept between missions.
+## Which step of SHARPNESS and THINNER is in use. Kept between missions.
 static var step := 0
+static var thinned := 0
 static var _gave_up := false
 
 var sun := DirectionalLight3D.new()
@@ -31,6 +37,7 @@ func _init(outdoors: bool) -> void:
 
 
 func _ready() -> void:
+	add_to_group("atmosphere")
 	add_child(sun)
 	world.background_mode = Environment.BG_COLOR
 	world.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -46,8 +53,10 @@ func _ready() -> void:
 	holder.environment = world
 	add_child(holder)
 	daylight()
-	set_pretty(pretty)
+	get_viewport().msaa_3d = Viewport.MSAA_4X if Settings.smooth else Viewport.MSAA_DISABLED
+	set_pretty(pretty and Settings.effects)
 	_sharpen(step)
+	_thin(thinned)
 
 
 func daylight() -> void:
@@ -88,46 +97,67 @@ func set_pretty(on: bool) -> void:
 	RenderingServer.global_shader_parameter_set("mist", 1.0 if on and _outdoors else 0.0)
 
 
-## By hand, with G: everything back on at full sharpness, or the effects off.
-func toggle() -> void:
+## After the player changed a setting: everything they asked for comes back.
+func use_settings() -> void:
 	_gave_up = false
 	_fps_before = 0.0
+	get_viewport().msaa_3d = Viewport.MSAA_4X if Settings.smooth else Viewport.MSAA_DISABLED
 	_sharpen(0)
-	set_pretty(not pretty)
+	_thin(0)
+	set_pretty(Settings.effects)
+
+
+## By hand, with G: everything back on, or the effects off.
+func toggle() -> void:
+	Settings.effects = not pretty
+	Settings.save()
+	use_settings()
 
 
 ## For the speed readout: what was switched off to keep up.
 func describe() -> String:
-	return "" if pretty else "   effects off, sharpness %d%% (G)" % roundi(SHARPNESS[step] * 100.0)
+	var text := "" if pretty else "   effects off (G)"
+	var sharp := SHARPNESS[step] * Settings.sharpness
+	if sharp < 0.99:
+		text += "   sharpness %d%%" % roundi(sharp * 100.0)
+	return text + "   crowd up to %d" % CrowdSize.most()
 
 
-## Call with the measured speed. Returns true when it has just changed how much is drawn.
-func watch(fps: float, seconds: float) -> bool:
-	if fps <= 0.0 or _gave_up:
-		return false
+## Call with the measured speed. Returns what it has just eased off, in words for the player, or "".
+func watch(fps: float, seconds: float) -> String:
+	if fps <= 0.0 or _gave_up or not Settings.ease_off:
+		return ""
 	if fps >= TOO_SLOW:
 		_slow_for = 0.0
 		_fps_before = 0.0
-		return false
+		return ""
 	_slow_for += seconds
 	if _slow_for < PATIENCE:
-		return false
+		return ""
 	_slow_for = 0.0
 	if pretty:
 		set_pretty(false)
-		return true
-	if _fps_before > 0.0 and fps < _fps_before * WORTH_IT:
+		return "EFFECTS OFF"
+	if thinned == 0:
+		var helped := _fps_before <= 0.0 or fps >= _fps_before * WORTH_IT
+		if helped and step < SHARPNESS.size() - 1:
+			_fps_before = fps
+			_sharpen(step + 1)
+			return "PICTURE SOFTER"
+		if not helped:
+			_sharpen(step - 1)
+	if thinned == THINNER.size() - 1 or CrowdSize.most() == CrowdSize.LEAST:
 		_gave_up = true
-		_sharpen(step - 1)
-		return true
-	if step == SHARPNESS.size() - 1:
-		_gave_up = true
-		return false
-	_fps_before = fps
-	_sharpen(step + 1)
-	return true
+		return ""
+	_thin(thinned + 1)
+	return "SMALLER CROWD"
+
+
+func _thin(to: int) -> void:
+	thinned = to
+	CrowdSize.eased = THINNER[to]
 
 
 func _sharpen(to: int) -> void:
 	step = to
-	get_viewport().scaling_3d_scale = SHARPNESS[step]
+	get_viewport().scaling_3d_scale = maxf(SHARPNESS[step] * Settings.sharpness, 0.45)

@@ -14,6 +14,8 @@ const VIOLET := Color(0.72, 0.35, 1.0)
 
 var _citizens: Citizens
 var _hero := Vector2.ZERO
+## Lower while a boss has its bar up there.
+var _top := HUD_EDGE
 var _save_radius := float(Db.table("citizens")["save_radius"])
 var _trust_radius := float(Db.table("citizens")["trust_radius"])
 
@@ -23,7 +25,8 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
-func refresh(citizens: Citizens, hero: Vector2) -> void:
+func refresh(citizens: Citizens, hero: Vector2, top := HUD_EDGE) -> void:
+	_top = top
 	_citizens = citizens
 	_hero = hero
 	queue_redraw()
@@ -58,7 +61,7 @@ func _draw_badge(camera: Camera3D, citizen: Citizens.Citizen) -> void:
 	var point := Vector2.DOWN
 	if not inside.has_point(at):
 		point = (at - size * 0.5).normalized()
-		at = at.clamp(Vector2(EDGE, HUD_EDGE), size - Vector2(EDGE, HUD_EDGE))
+		at = at.clamp(Vector2(EDGE, _top + 40.0 if _top > HUD_EDGE else HUD_EDGE), size - Vector2(EDGE, HUD_EDGE))
 	var side := point.orthogonal() * SIZE * 0.55
 	draw_colored_polygon(PackedVector2Array([at + point * SIZE * 1.9, at + side + point * SIZE * 0.9, at - side + point * SIZE * 0.9]), WHITE)
 	draw_circle(at, SIZE + 3.0, WHITE)

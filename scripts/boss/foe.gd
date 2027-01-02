@@ -18,6 +18,26 @@ func take_hit(amount: float) -> void:
 	was_hit.emit(amount)
 
 
+## What the display writes over it. Without a title it gets no tag.
+func title() -> String:
+	return ""
+
+
+## What to do about it right now, in a word or two.
+func hint() -> String:
+	return ""
+
+
+## How full its bar is, from 0 to 1.
+func share() -> float:
+	return 1.0
+
+
+## Lives left and lives at the start, for things that go down in stages.
+func stages() -> Vector2i:
+	return Vector2i.ZERO
+
+
 ## Something for the hero to bump into.
 static func solid(size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()

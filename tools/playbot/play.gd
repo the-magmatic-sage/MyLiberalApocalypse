@@ -1,7 +1,7 @@
 extends Node
 ## Plays a mission by itself, through the real input actions, and prints how long each part took.
 ## It is for timing and for catching dead ends. It cannot say whether the game is fun.
-##   godot --headless --fixed-fps 60 res://tools/playbot/play.tscn -- [seed] [immortal] [hero=dot] [minutes=25]
+##   godot --headless --fixed-fps 60 res://tools/playbot/play.tscn -- [seed] [immortal] [hero=dot] [minutes=25] [crowd=150]
 
 var game: Main
 var deaths := 0
@@ -26,6 +26,8 @@ func _ready() -> void:
 			hero = word.trim_prefix("hero=")
 		elif word.begins_with("minutes="):
 			_minutes = float(word.trim_prefix("minutes="))
+		elif word.begins_with("crowd="):
+			Settings.crowd = int(word.trim_prefix("crowd="))
 	game = load("res://scenes/main.tscn").instantiate()
 	add_child(game)
 	game.start(hero)

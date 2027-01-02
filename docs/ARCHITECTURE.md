@@ -20,8 +20,8 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/level/city.gd` | The city kit for the warehouse prologue and Premium Plaza: 11 buildings and 23 street, roof and rubble pieces in six looks, built with Mason, so no download and at most two draw calls per 30 m tile. `add(kind, at, degrees, look, floors, words, height)`, then `finish()`. `City.area` says what ground a piece covers, so the level can block it, and `lamps` what to light. Nothing in the game uses it yet. Pictures of every piece: `tools/playbot/city.tscn`. Keep buildings beside and south of the play space at two floors or less |
 | `tools/props/` | `make_props.py` builds and paints every prop into `assets/models/props.glb` and its two pictures. A new prop is one function there and a row in `clutter.gd`. `make_vehicles.py` does the same for cars, bikes, construction and service vehicles and garden tools (`garden.py`), all in `vehicles.glb`. Its colour picture stays at 2048, because at 1024 the lettering on the trucks cannot be read |
 | `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board` |
-| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `mascot`, `van`, `cause_director` (the Current Thing) |
-| `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
+| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `crowd_size` (how many zombies this computer gets, and what each is worth), `mascot`, `van`, `cause_director` (the Current Thing) |
+| `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `zombie_marks` (the zombie aimed at, hit numbers, cursor ticks), `radar`, `foe_tags` (names and hints over mascots, boss seats and hold circles), `skill_icon`, `notice_card`, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
 | `assets/fonts/` | Passion One and Barlow Condensed, with their licences |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/`. `anatomy.py` holds the body and each hero's measurements, `heroes.py` their faces and clothes, `make_hero.py` bakes them, `check_shape.py` measures them |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet, and `motion_room.tscn` (F6) to watch movement up close on bumpy ground |
@@ -53,6 +53,10 @@ Walls are `TALL` (stop feet and shots) or `LOW` (stop feet only). The way to the
 ## A new mission
 
 A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint.
+
+## Crowd size
+
+`alive` in `data/missions.json` is written for 62 zombies at the fullest. `CrowdSize` scales it so that the fullest moment has as many as the player's setting (150 normally), and changes health, touch damage and pay per zombie the other way, so that a mission is about as hard at 40 as at 250. Check it with the bot: `tools/playbot/play.tscn -- 1 crowd=80`.
 
 ## Stat bonuses
 
@@ -108,6 +112,8 @@ The look is a hardware-store clearance flyer: ink, cream paper, price stickers a
 
 When a level-up brings a card of the best rarity, `Main._show_cards` plays `Jackpot` first: one `Reel` per card, the best one last, then the normal cards. It only shows offers that `Levels` has already decided. Each Gain needs a picture in `gain_symbol`. `tools/rigs/jackpot_room.tscn` saves pictures of it.
 
+The fight display keeps what is always needed. Gains, coins and people saved show up when they change and leave after `Hud.LINGER` seconds. What belongs to one thing is written at that thing: override `title()`, `hint()`, `share()` and `stages()` in a `Foe` and `FoeTags` draws them; a boss's `hint()` in capitals lights up its bar. Ordinary zombies never get a bar each, only the one aimed at. A new kind of skill needs a picture in `SkillIcon.draw`. Hero photos are in `assets/ui/heroes/`; run `tools/rigs/portraits.tscn` again when a face changes.
+
 When a source is added to `CREDITS_AND_DISCLOSURES.md`, add it to `credits_screen.gd` too, without a link.
 
 ## Ground, light and water
@@ -124,7 +130,7 @@ Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` p
 | Planar reflection | `Pond` draws the scene from under the water at a third of the size, only while the pond is on screen |
 | Caustics | Two sliding noise nets on the pond's floor |
 
-`Atmosphere.set_pretty(false)` drops bloom, mist and the reflection. G does it by hand, and five seconds under 42 fps does it automatically. If it is still slow, the 3D picture is drawn at 80% and then 65% size and stretched; a step that does not help is undone. The HUD stays sharp. `Mason` colours say what a thing is made of in their alpha: `METAL`, `LEAF`, `BRICK`, or 1 for plain paint.
+`Settings` holds the most this computer may use: crowd, sharpness, effects, smooth edges, with three presets. `Atmosphere` eases off below that by itself after five seconds under 42 fps, one step at a time: first bloom, mist and the reflection, then the 3D picture at 80% and 65%, and when a smaller picture does not help, the crowd at 75% and 55%. The player gets a short notice each time. G switches the effects, and any change in Settings brings everything back. The HUD stays sharp. `Mason` colours say what a thing is made of in their alpha: `METAL`, `LEAF`, `BRICK`, or 1 for plain paint.
 
 ## Size
 

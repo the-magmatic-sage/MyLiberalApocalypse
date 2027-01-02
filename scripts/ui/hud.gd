@@ -1,6 +1,13 @@
 class_name Hud
 extends CanvasLayer
 ## The display during a fight. Each corner is its own panel; this puts them together.
+## What is always needed stays. Gains, coins and the people saved show up when they change, then go away.
+
+## How long a panel stays after its number changed.
+const LINGER := 5.0
+
+var boss := BossBar.new()
+var marks := ZombieMarks.new()
 
 var _life := LifePanel.new()
 var _thing := ThingPanel.new()
@@ -9,30 +16,40 @@ var _kill := KillPanel.new()
 var _gear := GearPanel.new()
 var _coins := CoinPanel.new()
 var _markers := CitizenMarkers.new()
+var _tags := FoeTags.new()
+var _pointer := ObjectivePointer.new()
+var _radar := Radar.new()
+var _notice := NoticeCard.new()
 var _speed := Look.label(24)
 var _pain := TextureRect.new()
 var _hurt := 0.0
 var _clock := 0.0
+var _calm := false
 
 
 func _ready() -> void:
+	_coins.fades = true
 	var root := Look.sheet()
 	add_child(root)
 	_pain.texture = _red_edges()
 	_pain.stretch_mode = TextureRect.STRETCH_SCALE
 	_pain.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pain.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(_pain)
-	root.add_child(_markers)
-	Look.place(root, _life, Vector2(0, 0), Rect2(36, 30, 600, 300))
-	Look.place(root, _job, Vector2(1, 0), Rect2(-466, 30, 440, 210))
-	Look.place(root, _gear, Vector2(1, 1), Rect2(-760, -230, 730, 210))
+	# What belongs to the world lies under the panels.
+	for item: Control in [_pain, _markers, _tags, _pointer, marks]:
+		root.add_child(item)
+	Look.place(root, _life, Vector2(0, 0), Rect2(36, 30, 640, 420))
+	Look.place(root, _job, Vector2(1, 0), Rect2(-466, 30, 440, 220))
+	Look.place(root, _radar, Vector2(1, 0), Rect2(-466, 260, 440, 230))
+	Look.place(root, _gear, Vector2(1, 1), Rect2(-1000, -210, 974, 190))
 	Look.place(root, _kill, Vector2(0, 1), Rect2(40, -270, 700, 250))
-	Look.place(root, _coins, Vector2(0, 1), Rect2(40, -330, 260, 56))
+	Look.place(root, _coins, Vector2(0, 1), Rect2(44, -196, 260, 52))
+	root.add_child(boss)
 	root.add_child(_thing)
 	_thing.anchor_right = 1.0
 	_thing.offset_top = 28
 	_thing.offset_bottom = 128
+	Look.place(root, _notice, Vector2(0.5, 1), Rect2(-380, -330, 760, 90))
 	_speed.add_theme_constant_override("outline_size", 8)
 	_speed.add_theme_color_override("font_outline_color", Look.INK)
 	Look.place(root, _speed, Vector2(0, 0.5), Rect2(40, 60, 900, 90))
@@ -46,12 +63,16 @@ func show_banner(cause: Dictionary) -> void:
 
 func clear_banner() -> void:
 	_thing.clear()
+	_notice.clear()
+	marks.clear()
 	_hurt = 0.0
 
 
 ## Behind the level-up cards only the quiet panels stay.
 func calm(quiet: bool) -> void:
-	_thing.visible = not quiet
+	_calm = quiet
+	for item: Control in [_thing, _tags, _pointer, marks, _markers, _gear, _notice]:
+		item.visible = not quiet
 	if quiet:
 		_hurt = 0.0
 
@@ -60,10 +81,10 @@ func show_hurt() -> void:
 	_hurt = 1.0
 
 
-func refresh(player: Player, mission: Mission, levels: Levels, causes: CauseDirector, kills: int, delta: float) -> void:
+func refresh(player: Player, _mission: Mission, levels: Levels, causes: CauseDirector, kills: int, delta: float) -> void:
 	_clock += delta
-	_life.refresh(player, levels, delta)
-	_thing.refresh(causes, delta)
+	_life.refresh(player, levels, delta, _calm)
+	_thing.refresh(causes, delta, BossBar.BOTTOM + 14.0 if boss.visible else 124.0)
 	_kill.refresh(kills, delta)
 	_gear.refresh(player, delta)
 	_hurt = maxf(0.0, _hurt - delta * 2.5)
@@ -73,19 +94,39 @@ func refresh(player: Player, mission: Mission, levels: Levels, causes: CauseDire
 	_pain.visible = _pain.modulate.a > 0.01
 
 
-func show_citizens(citizens: Citizens, mission: Mission, hero: Vector2, playing: bool) -> void:
-	_markers.visible = playing
-	_markers.refresh(citizens, hero)
-	_job.refresh(mission, citizens.saved_count)
+## Everything that is tied to a place on the map.
+func show_world(game: Main, delta: float) -> void:
+	var mission := game.mission
+	var hero := game.player.flat()
+	_markers.refresh(game.citizens, hero, BossBar.BOTTOM if boss.visible else CitizenMarkers.HUD_EDGE)
+	_job.refresh(mission, game.citizens.saved_count, game.citizens.alive() > 0, delta)
+	_radar.refresh(game, delta)
+	boss.refresh(game.stage.boss, delta)
+	if _calm:
+		return
+	_tags.refresh(game)
+	marks.refresh(game, delta)
+	var leads := game.stress == 0 and mission.row.has("map") and not mission.fighting and not mission.done
+	_pointer.refresh(mission.target() if leads else Vector2.INF, hero)
 
 
 func show_coins(amount: int, delta: float) -> void:
 	_coins.refresh(amount, delta)
 
 
+## A short word from the game itself, such as what it switched off to stay fast.
+func notice(title: String, why: String) -> void:
+	_notice.tell(title, why)
+
+
 func show_speed(text: String, testing: bool) -> void:
 	_speed.visible = testing or Settings.show_speed
 	_speed.text = text
+
+
+## 1 while something changed a short time ago, then fading to 0.
+static func lingering(age: float) -> float:
+	return clampf((LINGER - age) / 0.5, 0.0, 1.0)
 
 
 static func _red_edges() -> GradientTexture2D:
@@ -100,25 +141,3 @@ static func _red_edges() -> GradientTexture2D:
 	picture.fill_from = Vector2(0.5, 0.5)
 	picture.fill_to = Vector2(1.0, 1.0)
 	return picture
-
-
-# Plain pieces other screens may use until they have their own look.
-
-static func _place(root: Control, item: Control, anchor: Vector2, rect: Rect2) -> void:
-	Look.place(root, item, anchor, rect)
-
-
-static func _label(size: int) -> Label:
-	var label := Look.label(size, Look.PAPER, Look.PLAIN, HORIZONTAL_ALIGNMENT_CENTER)
-	label.add_theme_color_override("font_outline_color", Look.INK)
-	label.add_theme_constant_override("outline_size", 10)
-	return label
-
-
-static func _bar(colour: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.add_theme_stylebox_override("fill", Look.slab(colour, 0.25))
-	bar.add_theme_stylebox_override("background", Look.slab(Look.INK, 0.25))
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return bar
