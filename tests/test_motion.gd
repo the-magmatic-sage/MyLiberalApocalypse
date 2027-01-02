@@ -163,3 +163,59 @@ func test_chad_falls_over(t: Node) -> void:
 	t.check(seen[0] < 0.6, "his head should be near the floor, got %.2f m" % seen[0])
 	t.check(seen[1] < 0.08, "his arm should follow the ragdoll, off by %.2f m" % seen[1])
 	body.queue_free()
+
+
+func test_moves_start_and_end_at_rest(t: Node) -> void:
+	var act := Act.new()
+	act.start("no such move")
+	t.check(act.now == "", "an unknown move should do nothing")
+	for move: String in Act.MOVES:
+		act.start(move)
+		var moved := 0.0
+		for i in 90:
+			act.step(TICK)
+			moved = maxf(moved, act.spine.length() + absf(act.spin) + absf(act.tumble))
+			t.check(act.hand.length() < 2.0 and act.drop < 0.6 and act.hop < 0.5, "%s goes too far" % move)
+		t.check(moved > 0.1, "%s should move the body" % move)
+		t.check(act.now == "" and act.whole_body().is_equal_approx(Transform3D.IDENTITY) and act.spine == Vector3.ZERO
+			and act.hand.w + act.left.w + act.right.w == 0.0, "%s should end at rest" % move)
+
+
+func test_a_move_never_jumps(t: Node) -> void:
+	# Also when one move cuts another short, as with a row of kicks.
+	var act := Act.new()
+	var was := Transform3D.IDENTITY
+	var bent := Vector3.ZERO
+	var moves: Array = Act.MOVES.keys()
+	for i in 1200:
+		if i % 13 == 0:
+			act.start(moves[(i / 13) % moves.size()])
+		act.step(TICK)
+		var body := act.whole_body()
+		t.check(body.basis.get_rotation_quaternion().angle_to(was.basis.get_rotation_quaternion()) < 0.75, "%s spins too far in one tick" % act.now)
+		t.check(act.spine.distance_to(bent) < 0.6, "%s bends too far in one tick" % act.now)
+		was = body
+		bent = act.spine
+
+
+func test_heroes_each_move_their_own_way(t: Node) -> void:
+	var seen := {}
+	for hero: String in Player.SCULPTED:
+		var style := HeroStyle.of(hero)
+		t.check(HeroStyle.STYLES.has(hero) and style.size() == HeroStyle.USUAL.size(), "%s needs a style, with no misspelt entries" % hero)
+		t.check(Act.MOVES.has(style["dodge"]), "%s dodges with an unknown move" % hero)
+		seen[[style["stride"], style["lift"], style["bounce"]]] = true
+	t.check(seen.size() == Player.SCULPTED.size(), "no two heroes should walk alike")
+
+
+func test_zombies_turn_and_limp(t: Node) -> void:
+	var facing := Vector2(0, 1)
+	var first := CrowdMotion.face(facing, Vector2(0, -3), TICK)
+	t.check(absf(facing.angle_to(first)) < 0.3, "a zombie should not snap round")
+	for i in 60:
+		facing = CrowdMotion.face(facing, Vector2(0.1, -3), TICK)
+	t.check(absf(facing.angle_to(Vector2(0.1, -3))) < 0.03 and is_equal_approx(facing.length(), 1.0), "a zombie should get all the way round")
+	var limps := 0
+	for i in 100:
+		limps += 1 if CrowdMotion.limp(i / 100.0) != 0.0 else 0
+	t.check(limps > 30 and limps < 80, "some should limp and some not, got %d of 100" % limps)

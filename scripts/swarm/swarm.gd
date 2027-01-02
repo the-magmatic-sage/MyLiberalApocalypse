@@ -167,13 +167,13 @@ func step(delta: float, target: Vector2) -> void:
 		_clip[i] = CrowdLook.next_clip(_clip[i], pace, distance)
 		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) / _motion.warp[i] * delta, 1.0)
 		if distance < CrowdLook.REACH and not right_only:
-			_facing[i] = ahead
+			_facing[i] = CrowdMotion.face(_facing[i], ahead, delta)
 		elif _vel[i].length_squared() > 0.05:
-			_facing[i] = _vel[i].normalized()
+			_facing[i] = CrowdMotion.face(_facing[i], _vel[i], delta)
 		if (gap.length() if hunting else distance) < TOUCH and nav.is_clear(_pos[i], target):
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
-	_motion.step(delta, count, _vel, _clip, _phase)
+	_motion.step(delta, count, _vel, _clip, _phase, _seed)
 	_casualties.step(delta, count, _pos, _motion.lost)
 	if _view:
 		_view.keep_clear(target)

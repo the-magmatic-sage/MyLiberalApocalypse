@@ -22,6 +22,8 @@ uniform vec3 skins[4] : source_color;
 uniform vec3 eye_glow : source_color = vec3(0.4, 1.0, 1.0);
 uniform float sign_share = 0.12;
 uniform float women_share = 0.5;
+// 1 for zombies: each one hunches, sways and holds its arms and head in its own way.
+uniform float wreck = 1.0;
 // Where the hero stands. Signs closer than sign_gap metres are lowered, so they never cover the fight.
 uniform vec3 hero;
 uniform float sign_gap = 4.5;
@@ -34,6 +36,9 @@ uniform sampler2D falls : filter_nearest, repeat_disable;
 // The inside of a zombie, where something was torn off.
 uniform vec3 flesh : source_color = vec3(0.3, 0.02, 0.04);
 
+// Heights of the joints that the arms and the head hang from, in metres.
+const float NECK = 1.6;
+const float SHOULDER = 1.54;
 const int SHIRT = 1;
 const int TROUSERS = 2;
 const int FIRST_HEAD = 4;
@@ -99,6 +104,37 @@ bool is_open(int part, int cuts) {
 	return has(cuts, part) || (above(part) > 0 ? has(cuts, above(part)) : part > 2 && has(cuts, part + 1));
 }
 
+// Turns a point about a line across the body.
+void tip(inout vec3 point, inout vec3 normal, vec3 centre, float angle, int axis) {
+	float c = cos(angle);
+	float s = sin(angle);
+	mat3 turn = axis == 0 ? mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, c, s), vec3(0.0, -s, c))
+		: mat3(vec3(c, s, 0.0), vec3(-s, c, 0.0), vec3(0.0, 0.0, 1.0));
+	point = turn * (point - centre) + centre;
+	normal = turn * normal;
+}
+
+// How much of a point belongs to the parts from first to last.
+float share_of(int first, int last, int part_a, int part_b, float share) {
+	return (part_a >= first && part_a <= last ? 1.0 - share : 0.0) + (part_b >= first && part_b <= last ? share : 0.0);
+}
+
+// How one zombie holds itself: lean to the side and forwards, how far the arms are raised, and how
+// far ahead the shoulders are in this clip. Bent backs, a lurch with the steps, a lunge with the blow.
+vec4 bearing(int move, float place, float seed) {
+	float hunch = pick(seed, 15.0) * 0.26 - 0.04;
+	float sway = sin(place * TAU);
+	if (move == 3) {
+		float back = smoothstep(0.0, 0.2, place) * smoothstep(0.35, 0.2, place);
+		float lunge = smoothstep(0.25, 0.5, place) * smoothstep(0.9, 0.55, place);
+		return vec4(0.0, hunch + 0.45 * lunge - 0.16 * back, 0.0, 0.1);
+	}
+	if (move == 0) {
+		return vec4(0.05 * sway, hunch, pick(seed, 13.0) * 0.5, -0.05);
+	}
+	return vec4((0.03 + 0.12 * pick(seed, 16.0)) * sway, hunch, pick(seed, 13.0) * 1.3 - 1.05, move == 1 ? 0.15 : 0.3);
+}
+
 void vertex() {
 	float seed = INSTANCE_CUSTOM.w;
 	int kind = int(UV2.x + 0.5);
@@ -148,8 +184,29 @@ void vertex() {
 			float old = COLOR.z * COLOR.z * (3.0 - 2.0 * COLOR.z);
 			VERTEX = mix(VERTEX, baked(positions, VERTEX_ID, float(code / 4) + shape).xyz, old);
 		}
+		vec4 hold = vec4(0.0);
+		if (wreck > 0.0) {
+			hold = bearing(code % 4, fract(INSTANCE_CUSTOM.y), seed);
+			if (COLOR.z > 0.0) {
+				int was = code / 4;
+				int move = 0;
+				for (int k = 1; k < 4; k++) {
+					move = was >= int(clips[k].x) ? k : move;
+				}
+				hold = mix(hold, bearing(move, (float(was) - clips[move].x) / clips[move].y, seed), COLOR.z * COLOR.z * (3.0 - 2.0 * COLOR.z));
+			}
+			float in_head = share_of(2, 2, part_a, part_b, CUSTOM0.z);
+			float in_arms = share_of(3, 6, part_a, part_b, CUSTOM0.z);
+			if (in_head > 0.0) {
+				tip(VERTEX, NORMAL, vec3(0.0, NECK, 0.0), (pick(seed, 12.0) - 0.5) * 0.9 * in_head, 2);
+			} else if (in_arms > 0.0 && pick(seed, 8.0) > sign_share) {
+				// Sign carriers keep their arms, or the sign would leave the hand.
+				tip(VERTEX, NORMAL, vec3(0.0, SHOULDER, hold.w), -hold.z * (VERTEX.x > 0.0 ? 1.0 : 1.0 - pick(seed, 14.0)) * in_arms, 0);
+			}
+		}
 		// Lean and flinch: nothing at the feet, most at the head, like a reed.
 		vec2 lean = vec2(dot(MODEL_MATRIX[0].xz, COLOR.xy), dot(MODEL_MATRIX[2].xz, COLOR.xy));
+		lean += hold.xy;
 		float high = max(VERTEX.y, 0.0);
 		float curve = high * high * 0.5;
 		VERTEX.xz += lean * curve;

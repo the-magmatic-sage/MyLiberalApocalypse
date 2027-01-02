@@ -2,7 +2,8 @@ extends Node3D
 ## A bumpy room with a close camera, to judge how bodies move. Open motion_room.tscn and press F6.
 ## Same keys as the game. C: near or far camera. K: knock Chad out. Enter: start over.
 ## G: blood, slime or off. 1 to 5: one zombie right here is hit by a shot, a critical shot, a blade, a hammer, a blast.
-## With "-- demo" it plays itself, and with "-- demo close" from nearer, for recording. "-- gore" only shows the five kinds of hit.
+## With "-- demo" it plays itself, and with "-- demo close" from nearer, for recording. "-- gore" only shows the five kinds of hit,
+## "-- walkers" only a row of zombies.
 
 const HALF := 20.0
 const CELL := 0.5
@@ -20,6 +21,8 @@ var _fx := Fx.new()
 var _camera := Camera3D.new()
 var _demo := "demo" in OS.get_cmdline_user_args()
 var _near := not _demo or "close" in OS.get_cmdline_user_args()
+## "-- acts chad": that hero does every move, then walks, for recording.
+var _acts := "acts" in OS.get_cmdline_user_args()
 var _gore_show := "gore" in OS.get_cmdline_user_args()
 var _show := 0
 var _time := 0.0
@@ -30,6 +33,9 @@ var _plan := SCRIPT.duplicate()
 func _ready() -> void:
 	_build_ground()
 	player.swarm = swarm
+	for id in Player.SCULPTED:
+		if id in OS.get_cmdline_user_args():
+			player.become(id)
 	for node: Node in [swarm, _fx, player, _camera]:
 		add_child(node)
 	_camera.fov = 40.0
@@ -59,6 +65,13 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	if _acts:
+		return _show_acts()
+	if "walkers" in OS.get_cmdline_user_args():
+		if swarm.count == 0:
+			for i in 14:
+				swarm.spawn("follower", Vector2(-9 - (i % 2) * 1.2, (i - 6.5) * 0.9))
+		return swarm.step(delta, Vector2(30, 0) if _time < 5.0 else player.flat())
 	swarm.step(delta, player.flat())
 	if not _gore_show and _time > (6.0 if _demo else 1.0) and swarm.count < 24 and Engine.get_physics_frames() % 6 == 0:
 		swarm.spawn("follower", player.flat() + Vector2.from_angle(randf() * TAU) * randf_range(8, 11))
@@ -80,8 +93,8 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	var offset := Vector3(0, 3.4, 6.0) if _near else Vector3(0, 9, 6.5)
-	var at := player.position + Vector3(3.4 if _gore_show else 0.0, 0.8, 0)
-	_camera.position = at + offset * (1.25 if _gore_show else 1.0)
+	var at := player.position + Vector3(3.4 if _gore_show else 0.0, 1.0 if _acts else 0.8, 0)
+	_camera.position = at + offset * (1.25 if _gore_show else (0.8 if _acts else 1.0))
 	_camera.look_at(at)
 
 
@@ -98,6 +111,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				_knock_out()
 			KEY_ENTER:
 				get_tree().reload_current_scene()
+
+
+func _show_acts() -> void:
+	player.aim = Vector2(0.5, 1).normalized()
+	player.rotation.y = atan2(player.aim.x, player.aim.y)
+	var moves := Act.MOVES.keys()
+	if _show < moves.size() and _time > 0.4 + _show * 1.0:
+		player.figure.act(moves[_show])
+		_show += 1
 
 
 func _strike(kind: Wounds.Kind) -> void:
