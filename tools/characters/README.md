@@ -1,6 +1,6 @@
 # Heroes built in Blender
 
-Chad is made here, and Engelbert approved him on 2027-01-02. The others follow one by one. A hero with `assets/models/<name>_fit.tres` is made here; the rest still come from `tools/sculpt/`.
+Chad is made here, and Engelbert approved him on 2027-01-02. Dot is made here too and waits for review. The others follow one by one. A hero with `assets/models/<name>_fit.tres` is made here; the rest still come from `tools/sculpt/`.
 
 Nothing here needs a graphics card: Blender runs as a Python module and draws with Cycles on the processor.
 
@@ -38,6 +38,7 @@ Copy `chad.py`. Nothing shared has to change, so heroes can be made side by side
 | `CARRIED` | `{ending: (triangles, swinging bones, picture size)}` for models of their own. Endings: `head` (hat), `hair` (tails, buns, ribbons), `back`, `chest` (ties, cords, scarves), `waist` (bags, tools, belts; goes when bought trousers or a bought belt is worn), `skirt` (the lower part of a jacket, aprons; goes when a bought top is worn). Parts named in `DYE` take the locker's colours here too |
 | `REGION` | Optional: which part of the body moves a part with a new name: `head`, `brows`, `mouth`, `trunk`, `foot` or `body` |
 | `COLLIDE` | Optional: `{"Col_Thigh_L": ("LeftUpperLeg", "LeftLowerLeg", 0.09)}`, what swinging parts bump into |
+| `STILL` | Optional: parts that stay with the trunk when the pictures lower the arms, such as a bag beside the hand |
 | `VIEWS`, `SHEET_POSE` | Optional: cameras, and how far to lower arms and legs for the pictures |
 
 Swinging bones are `{"Phys_Name": (part names, side or 0 for both, top, ..., tip)}`. Two places make one stiff piece, more make a chain that bends. How stiff each kind is: `KINDS` in `scripts/figure/swinging.gd`.
@@ -77,5 +78,8 @@ All six together: 353c97aa. All heads: close-ups/2e4d4366. Base bodies: da2bbb85
 - A shell made from too few body faces ends in a ragged edge. Take in more faces than the cut needs.
 - Brows, moustache and beard must lie on the skin. Rows of locks that start at the corner of the mouth look like beads.
 - Warm light in the game turns blue cloth grey, so paint it bluer than the sheet.
+- A bag or pocket whose faces point inward is black in the game and fine in Blender. Turn such parts round in `build()`, as `dot.py` does.
+- Single small locks at the nape look like thorns. Paint them instead.
+- A shirt over a tee: cut the tee away where the shirt hides it, or it pokes through when the back bends.
 - `portraits.tscn -- dot` redraws one badge. Without a name it redraws all six.
 - Arms that are too short cannot reach the front of every gun. After moving shoulders or arms run `tools/test.sh test_weapons` and `tools/test.sh test_figures`.

@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cydsb8k3echt8"
-path="res://.godot/imported/dot_back_2.png-6a48250e14cd2bde4675ef1ec220f644.ctex"
+uid="uid://0cakqpiaioku"
+path="res://.godot/imported/dot_waist_0.png-587beaed7e9bb699e4f29e3592208618.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "f6e7fc71f225f5d9f75c022a312e9a8b"
+"md5": "ba970c887be7e40e42f20d75991dc043"
 }
 
 [deps]
 
-source_file="res://assets/models/dot_back_2.png"
-dest_files=["res://.godot/imported/dot_back_2.png-6a48250e14cd2bde4675ef1ec220f644.ctex"]
+source_file="res://assets/models/dot_waist_0.png"
+dest_files=["res://.godot/imported/dot_waist_0.png-587beaed7e9bb699e4f29e3592208618.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=256
-detect_3d/compress_to=0
+detect_3d/compress_to=1

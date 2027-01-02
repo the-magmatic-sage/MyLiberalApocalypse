@@ -246,7 +246,7 @@ def make(name):
     add_shapes(path, moves)
     skin = (np.array(s["names"])[s["who"]] == "skin").astype(float); thin = hero.thin(v, s["p"]) * skin
     lay_ = lay(np.stack([thin, s["rough"], skin * 0.4], 1)); picture(lay_).resize((SIZE // 2,) * 2, Image.LANCZOS).save(MODELS / f"{name}_surface.png", optimize=True)
-    owner = np.array(s["names"])[s["who"]]; marks = np.stack([np.isin(owner, hero.DYE[0]) & (hero.dyed(s["p"], s["colour"]) if hasattr(hero, "dyed") else True), np.isin(owner, hero.DYE[1]), np.isin(owner, HAIR)], 1).astype(float)
+    owner = np.array(s["names"])[s["who"]]; marks = np.stack([np.isin(owner, hero.DYE[0]) & (hero.dyed(s["p"], s["colour"]) if hasattr(hero, "dyed") else True), np.isin(owner, hero.DYE[1]), np.isin(owner, [*HAIR, *hero.STRANDS])], 1).astype(float)
     picture(lay(marks)).resize((512, 512), Image.NEAREST).save(MODELS / f"{name}_dye.png", optimize=True); grey = s["colour"] @ [0.2126, 0.7152, 0.0722]
     shades = [round(float(np.median(grey[marks[:, c] > 0.5])), 4) if (marks[:, c] > 0.5).any() else 0.2 for c in range(3)]; carried = 0
     for ending, (budget, hangs, *size) in hero.CARRIED.items():
@@ -282,6 +282,13 @@ def along(p, points):
     return w
 
 
+def nearness(p, points, chains):
+    """How much one of several chains through the same cloth moves each point, such as the left, middle and right of an apron."""
+    def away(chain):
+        chain = np.array(chain, float); d = np.diff(chain, axis=0); t = np.clip(((p[:, None] - chain[:-1]) * d).sum(2) / (d * d).sum(1), 0, 1); return np.linalg.norm(p[:, None] - chain[:-1] - t[:, :, None] * d, axis=2).min(1) + 1e-4
+    return away(points) ** -3.0 / sum(away(c) ** -3.0 for c in chains)
+
+
 def dye_slots(hero, s, ending):
     """Which locker colour each point of a carried model takes, for shaders/dyed.gdshader: 0 none, 1 main, 2 second, 3 hair. The quarter keeps it off the edge."""
     own = np.array(s["names"])[s["own"]]; main = np.isin(own, hero.DYE[0])
@@ -291,11 +298,13 @@ def dye_slots(hero, s, ending):
 
 def hanging(path, s, colour, bump, pivot, hangs, slots=None):
     """A carried model on a skeleton of its own, so that the game can let parts of it swing. What hangs names is fixed to the first bone.
-    hangs: {bone: (part names, side or 0 for both, top, ..., tip)}. Two places make one stiff piece, more make a chain that bends."""
+    hangs: {bone: (part names, side or 0 for both, top, ..., tip)}. Two places make one stiff piece, more make a chain that bends.
+    Chains that name the same parts and side share them by nearness."""
     order, parents, at, own = ["Belt"], [-1], [np.array(pivot, float)], np.array(s["names"])[s["own"]]; weight = np.zeros((len(s["v"]), 1 + sum(len(h) - 2 for h in hangs.values())))
     for bone, (parts, side, *points) in hangs.items():
         k = len(order); order += [f"{bone}_{i + 1:02}" for i in range(len(points))]; parents += [0, *range(k, k + len(points) - 1)]; at += [np.array(q, float) for q in points]
-        mine = np.isin(own, parts) & ((s["v"][:, 0] * side > 0) if side else True); weight[np.ix_(mine, range(k, k + len(points)))] = along(s["v"][mine], points)
+        mine = np.isin(own, parts) & ((s["v"][:, 0] * side > 0) if side else True); share = nearness(s["v"][mine], points, [h[2:] for h in hangs.values() if h[:2] == (parts, side)])
+        weight[np.ix_(mine, range(k, k + len(points)))] = along(s["v"][mine], points) * share[:, None]
     weight[weight.sum(1) == 0, 0] = 1; weight = np.pad(weight, ((0, 0), (0, max(0, 4 - weight.shape[1])))); rest = []  # the file wants four bones per point
     for q in at:
         m = np.eye(4); m[:3, 3] = q - at[0]; rest.append(m)
