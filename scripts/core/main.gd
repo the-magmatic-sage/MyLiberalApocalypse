@@ -5,6 +5,11 @@ extends Node3D
 enum State { TITLE, ROSTER, BENCH, MALL, PLAY, CHOICE, PAUSED, DEAD, ENDED }
 
 const CAMERA_OFFSET := Vector3(0, 17, 10.5)
+## How near the camera's middle may come to the edge of the map: sides, north, south.
+## Closer than this, the land outside the walls fills the screen.
+const EDGE_SIDE := 10.0
+const EDGE_NORTH := 8.0
+const EDGE_SOUTH := 6.0
 const FALL_TIME := 1.1  # Seconds to see the fall before the card covers it
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
 
@@ -199,8 +204,10 @@ func _process(delta: float) -> void:
 	if state in [State.TITLE, State.ROSTER]:
 		return Showcase.place(_camera, player, Showcase.TITLE_SIDE if state == State.TITLE else Showcase.FILE_SIDE)
 	var jolt := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * _shake * Settings.shake
-	_camera.position = player.position + CAMERA_OFFSET + jolt
-	_camera.look_at(player.position + jolt)
+	var middle := view_middle()
+	_camera.position = Vector3(middle.x, player.position.y, middle.y) + CAMERA_OFFSET + jolt
+	_camera.look_at(_camera.position - CAMERA_OFFSET)
+	RenderingServer.global_shader_parameter_set("hero_at", player.flat())
 	_meter.add(delta)
 	_hud.show_coins(purse, delta)
 	_hud.refresh(player, mission, levels, causes, kills, delta)
@@ -256,14 +263,22 @@ func _reach_checkpoint() -> void:
 		"at": player.flat(), "saved": citizens.saved_count, "lost": citizens.lost_count}
 
 
+## The spot the camera looks at: the hero, held back from the edge of the map.
+func view_middle() -> Vector2:
+	var at := player.flat()
+	var half := swarm.half_size
+	return Vector2(clampf(at.x, EDGE_SIDE - half, half - EDGE_SIDE), clampf(at.y, EDGE_NORTH - half, half - EDGE_SOUTH))
+
+
 func _spawn() -> void:
 	var wanted := STRESS_COUNTS[stress] if stress > 0 else stage.wanted_alive()
 	var missing := wanted - swarm.count
 	for n in mini(missing, 6):
-		var at := player.flat() + Vector2.from_angle(randf() * TAU) * randf_range(17, 22)
+		# Around the view, which is not always around the hero, so nobody appears on screen.
+		var at := view_middle() + Vector2.from_angle(randf() * TAU) * randf_range(17, 22)
 		at = at.clamp(Vector2.ONE * -swarm.half_size, Vector2.ONE * swarm.half_size)
 		# Near a wall the point can be pushed on screen. Skip it and try next tick.
-		if at.distance_to(player.flat()) > 14.0 and swarm.nav.is_open(at) and swarm.nav.is_reachable(at):
+		if minf(at.distance_to(player.flat()), at.distance_to(view_middle())) > 14.0 and swarm.nav.is_open(at) and swarm.nav.is_reachable(at):
 			swarm.spawn("follower", at)
 
 

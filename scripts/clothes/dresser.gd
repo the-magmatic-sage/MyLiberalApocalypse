@@ -5,7 +5,11 @@ extends Node
 const CLOTHES := preload("res://assets/clothes/clothes.glb")
 ## Which bone each kind of item hangs on, and the middle the items were sculpted around, from that bone.
 const BONES := {"head": "Head", "face": "Head", "back": "UpperChest", "waist": "Hips"}
-const HEAD_MIDDLE := Vector3(0, 0.09, 0.045)
+const HEAD_MIDDLE := Vector3(0, 0.076, 0.038)
+## Hats and glasses were sculpted on a bigger head than the heroes have now.
+const HEAD_SIZE := 0.88
+## Heavy brows need glasses further out.
+const FACE_OUT: Dictionary[String, float] = {"chad": 0.014}
 ## The depth of Chad's chest and waist, front to back. Others are scaled from it.
 const CHEST_DEPTH := 0.345
 const WAIST_DEPTH := 0.33
@@ -70,11 +74,12 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 	# Measured on the body at rest, so it works for every hero.
 	var depth := _depths(skeleton)
 	var middle := skeleton.get_bone_global_rest(skeleton.find_bone("Head")).origin + HEAD_MIDDLE
-	for slot: String in ["head", "back"]:
+	for slot: String in ["head", "back", "waist"]:
 		for own in skeleton.find_children("Own" + slot.capitalize(), "", true, false):
-			(own as Node3D).visible = not outfit.has(slot)
+			(own as Node3D).visible = not (outfit.has(slot) or (slot == "waist" and outfit.has("legs")))
 	for loose in get_parent().find_children("*", "HeroCloth", true, false):
-		(loose as Node3D).visible = not outfit.has("top")
+		(loose as HeroCloth).visible = not outfit.has("top")
+		(loose as HeroCloth).padding = Tailor.LOOSE if outfit.has("legs") else 0.0
 	for slot: String in outfit:
 		var row := Wardrobe.row(outfit[slot])
 		if row.has("cloth"):
@@ -91,10 +96,12 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 			_keep(skeleton, holder)
 			var item := _item(row["model"])
 			var bone := skeleton.get_bone_global_rest(skeleton.find_bone(BONES[slot]))
-			var size := 1.0
+			var size := HEAD_SIZE if BONES[slot] == "Head" else 1.0
 			if slot == "back" or slot == "waist":
 				size = depth[slot]
 			item.transform = bone.affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * size), middle if BONES[slot] == "Head" else bone.origin)
+			if slot == "face":
+				item.position.z += FACE_OUT.get((get_parent() as HeroBody).model.get_file().get_basename(), 0.0)
 			holder.add_child(item)
 	var covered := ["top", "legs"].filter(func(slot: String) -> bool: return outfit.has(slot))
 	body.mesh = Tailor.under(body, skeleton, covered, outfit.has("head"), middle)

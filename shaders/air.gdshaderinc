@@ -3,6 +3,8 @@
 
 // One picture of the whole map from above: R = sun blocked, G = corners light cannot reach,
 // B = worn ground along paths, A = lamp light.
+// Where the hero stands. Main sets it every frame.
+global uniform vec2 hero_at;
 global uniform sampler2D ground_map : filter_linear, repeat_disable;
 // 1 / width of that picture in metres, or 0 when there is none.
 global uniform float ground_scale;
@@ -41,7 +43,6 @@ vec4 mist_over(vec3 world, vec3 eye) {
 		thick += puff;
 		glow += puff * (mix(vec3(0.5, 0.32, 0.2), vec3(0.13, 0.13, 0.24), under.r) + LAMP * under.a * 0.8);
 	}
-	vec2 hero = eye.xz - vec2(0.0, 10.5);
-	float clear = mix(0.15, 1.0, smoothstep(3.0, 13.0, distance(world.xz, hero)));
+	float clear = mix(0.15, 1.0, smoothstep(3.0, 13.0, distance(world.xz, hero_at)));
 	return vec4(glow / max(thick, 0.001), (1.0 - exp(-thick * 0.15)) * mist * clear);
 }

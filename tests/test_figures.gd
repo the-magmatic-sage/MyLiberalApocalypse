@@ -1,7 +1,9 @@
 extends RefCounted
 ## Skeletons and full-body IK.
 
-const RIGS: Array[String] = ["res://assets/models/chad.glb", "res://tools/rigs/zombie_rig.glb",
+const RIGS: Array[String] = ["res://assets/models/chad.glb", "res://assets/models/dot.glb",
+	"res://assets/models/mark.glb", "res://assets/models/roxy.glb", "res://assets/models/aleika.glb",
+	"res://assets/models/red.glb", "res://tools/rigs/zombie_rig.glb",
 	"res://tools/rigs/citizen_man.glb", "res://tools/rigs/citizen_woman.glb"]
 
 
@@ -28,8 +30,14 @@ func test_every_rig_solves_full_body_ik(t: Node) -> void:
 		figure.queue_free()
 
 
-func test_chad_keeps_both_hands_on_the_gun(t: Node) -> void:
+func test_heroes_keep_both_hands_on_the_gun(t: Node) -> void:
+	for id in Player.SCULPTED:
+		await _check_hands(t, id)
+
+
+func _check_hands(t: Node, id: String) -> void:
 	var body := HeroBody.new()
+	body.model = "res://assets/models/%s.glb" % id
 	t.add_child(body)
 	var skeleton := body.ik.skeleton
 	var worst := [0.0, 0.0]
@@ -47,8 +55,8 @@ func test_chad_keeps_both_hands_on_the_gun(t: Node) -> void:
 		if i == 60:
 			body.swing()
 		await t.get_tree().process_frame
-	t.check(worst[0] < 0.03, "a hand left the gun by %.3f m" % worst[0])
-	t.check(worst[1] < 0.06, "a foot missed its step by %.3f m" % worst[1])
+	t.check(worst[0] < 0.03, "%s: a hand left the gun by %.3f m" % [id, worst[0]])
+	t.check(worst[1] < 0.06, "%s: a foot missed its step by %.3f m" % [id, worst[1]])
 	body.queue_free()
 
 
@@ -100,7 +108,13 @@ func test_wrist_twist_is_shared_with_the_forearm(t: Node) -> void:
 
 
 func test_cloth_stays_outside_the_body(t: Node) -> void:
+	for id: String in HeroCloth.CUTS:
+		await _check_cloth(t, id)
+
+
+func _check_cloth(t: Node, id: String) -> void:
 	var body := HeroBody.new()
+	body.model = "res://assets/models/%s.glb" % id
 	t.add_child(body)
 	var cloth: HeroCloth = body.get_children().filter(func(node: Node) -> bool: return node is HeroCloth)[0]
 	var worst := 0.0
@@ -112,10 +126,39 @@ func test_cloth_stays_outside_the_body(t: Node) -> void:
 			body.position.x += 30.0  # A jump must not leave the cloth behind.
 		await t.get_tree().process_frame
 		worst = maxf(worst, cloth.deepest())
-	t.check(worst < 0.005, "cloth went %.3f m into his body" % worst)
+	t.check(worst < 0.005, "%s: cloth went %.3f m into the body" % [id, worst])
 	var far := 0.0
 	for point in cloth._now:
 		t.check(point.is_finite(), "a cloth point is lost")
 		far = maxf(far, point.distance_to(body.global_position))
-	t.check(far < 1.6, "the cloth reaches %.2f m from him" % far)
+	t.check(far < 1.6, "%s: the cloth reaches %.2f m away" % [id, far])
 	body.queue_free()
+
+
+func test_faces_move_and_settle_again(t: Node) -> void:
+	for id in Player.SCULPTED:
+		var body := HeroBody.new()
+		body.model = "res://assets/models/%s.glb" % id
+		t.add_child(body)
+		var skeleton := body.ik.skeleton
+		for bone: String in ["Jaw", "LeftBrow", "RightBrow"]:
+			t.check(skeleton.find_bone(bone) >= 0, "%s has no %s bone" % [id, bone])
+		t.check(HeroLook.LOOKS.has(id) and HeroFace.HABITS.has(id), "%s needs a look and a habit" % id)
+		body.face.habit()
+		body.face._next_blink = 9.0
+		for i in 60:
+			body.face._process(1.0 / 60.0)
+		var moved := 0.0
+		for key: String in ["left_brow", "right_brow", "frown", "open", "smile"]:
+			moved = maxf(moved, absf(body.face.now[key]))
+		t.check(moved > 0.4, "%s hardly moves their face when idle: %.2f" % [id, moved])
+		if id == "chad":
+			var left := skeleton.get_bone_pose_position(skeleton.find_bone("LeftBrow")).y - skeleton.get_bone_rest(skeleton.find_bone("LeftBrow")).origin.y
+			var right := skeleton.get_bone_pose_position(skeleton.find_bone("RightBrow")).y - skeleton.get_bone_rest(skeleton.find_bone("RightBrow")).origin.y
+			t.check(left > 0.01 and right < 0.0, "Chad should raise only his left eyebrow")
+		body.face._hold = 0.0
+		body.face._next_habit = 9.0
+		for i in 120:
+			body.face._process(1.0 / 60.0)
+		t.check(absf(body.face.now["open"]) < 0.02 and absf(body.face.now["left_brow"]) < 0.02, "%s does not go back to a calm face" % id)
+		body.queue_free()

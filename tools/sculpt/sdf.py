@@ -1,4 +1,6 @@
 """Sculpts characters from signed distance shapes, then bakes a low-poly mesh with colour and normal maps."""
+import multiprocessing, os
+for k in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS'): os.environ.setdefault(k,'1')
 import numpy as np
 V=lambda *a:np.array(a,np.float32)
 def rot(e):
@@ -44,9 +46,20 @@ def smin(a,b,k):
     h=np.clip(.5+.5*(b-a)/k,0,1); return b+(a-b)*h-k*h*(1-h)
 class Sculpt:
     def __init__(s): s.g=[]
-    def add(s,name,prims,col,k=.03,cut=(),kc=.02,disp=None,pat=None,rough=.8,glow=0.,metal=0.):
-        s.g.append(dict(name=name,prims=prims,col=np.array([int(col[i:i+2],16)/255 for i in(0,2,4)]),k=k,cut=cut,kc=kc,disp=disp,pat=pat,rough=rough,glow=glow))
+    def add(s,name,prims,col,k=.03,cut=(),kc=.02,disp=None,pat=None,rough=.8,glow=0.,metal=0.,soft=False):
+        s.g.append(dict(name=name,prims=prims,col=np.array([int(col[i:i+2],16)/255 for i in(0,2,4)]),k=k,cut=cut,kc=kc,disp=disp,pat=pat,rough=rough,glow=glow,soft=soft))
+    def fit(s,lo,hi):
+        """Notes roughly where each part is, so that points far from it skip it."""
+        P=np.stack(np.meshgrid(*[np.arange(lo[i],hi[i],.03,dtype=np.float32) for i in range(3)],indexing='ij'),-1).reshape(-1,3)
+        for g in s.g:
+            q=P[s.gd(g,P)<.05]; g['box']=(q.min(0)-.03,q.max(0)+.03) if len(q) else None
     def gd(s,g,p):
+        if g.get('box') is not None:
+            a,b=g['box']; o=np.linalg.norm(np.maximum(np.maximum(a-p,p-b),0),axis=1); near=o==0; d=(o+.03).astype(np.float32)
+            if near.any(): d[near]=s.raw(g,p[near])
+            return d
+        return s.raw(g,p)
+    def raw(s,g,p):
         d=g['prims'][0](p)
         for f in g['prims'][1:]: d=smin(d,f(p),g['k'])
         for c in g['cut']: d=-smin(-d,c(p),g['kc'])
@@ -56,17 +69,24 @@ class Sculpt:
     def d(s,p): return s.all(p).min(0)
     def nrm(s,p,e=.0025):
         o=[s.d(p+e*V(*k))[:,None]*V(*k) for k in((1,-1,-1),(-1,-1,1),(-1,1,-1),(1,1,1))]; n=sum(o); return n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-9)
+JOB=None
+def _run(a): return JOB(*a)
+def spread(f,*arrays):
+    """f over every row, on all processor cores."""
+    global JOB; JOB=f; n=max(1,len(arrays[0])//20000)
+    if n<3: return f(*arrays)
+    with multiprocessing.get_context('fork').Pool() as pool: return np.concatenate(pool.map(_run,list(zip(*[np.array_split(a,n) for a in arrays])),chunksize=1))
 def thin(S,p,n):
     """How easily light gets through the sculpt at p: 0 for a chest, near 1 for an ear."""
     return sum(w*np.clip((h+S.d(p-n*h))/h,0,1) for h,w in((.014,.5),(.026,.3),(.045,.2)))
 def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.,focus=None,surface=None):
-    # focus stretches the parts that deserve more texels; surface(p,group) gives the third picture, see make_chad.py
+    # focus stretches the parts that deserve more texels; surface(p,group) gives the third picture, see make_hero.py
     import xatlas,fast_simplification,trimesh
     from skimage.measure import marching_cubes
     from PIL import Image
     from scipy import ndimage
     ax=[np.arange(lo[i],hi[i],step,dtype=np.float32) for i in range(3)]; sh=[len(a) for a in ax]
-    P=np.stack(np.meshgrid(*ax,indexing='ij'),-1).reshape(-1,3); D=np.concatenate([S.d(c) for c in np.array_split(P,12)]).reshape(sh)
+    P=np.stack(np.meshgrid(*ax,indexing='ij'),-1).reshape(-1,3); S.fit(lo,hi); D=spread(S.d,P).reshape(sh)
     v,f,_,_=marching_cubes(D,0,spacing=(step,)*3); v=v+V(*lo); f=f[:,::-1]
     hv,hf=v,f; v,f=fast_simplification.simplify((v if focus is None else focus(v)).astype(np.float32),f.astype(np.int32),target_count=tris,agg=4)
     if focus:
@@ -93,10 +113,11 @@ def bake(S,lo,hi,tris,tex,out,step=.013,scale=1.,focus=None,surface=None):
         m&=(X>=0)&(X<T)&(Y>=0)&(Y<T); W=np.stack([w0,w1,w2],1)[m].astype(np.float32); X,Y=X[m],Y[m]
         pos[Y,X]=W@v[t]; nn[Y,X]=W@n[t]; tt[Y,X]=W@tan[t]; mask[Y,X]=True; hd[Y,X]=hand[k]
     p=pos[mask]; N=nn[mask]; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
-    for _ in range(4): p=p-N*np.clip(S.d(p),-.03,.03)[:,None]*.8
-    G=S.all(p); gi=G.argmin(0); sn=S.nrm(p)
+    for _ in range(4): p=p-N*np.clip(spread(S.d,p),-.03,.03)[:,None]*.8
+    gi=spread(lambda q:S.all(q).argmin(0),p); sn=spread(S.nrm,p); m=np.array([g['soft'] for g in S.g])[gi]
+    if m.any(): sn[m]=spread(lambda q:S.nrm(q,.01),p[m])   # soft parts skip the small creases where shapes meet
     ao=np.ones(len(p))
-    for h,w in((.02,.9),(.05,.7),(.11,.55),(.2,.35)): ao-=w*np.clip(h-S.d(p+sn*h),0,h)/h*.42
+    for h,w in((.02,.9),(.05,.7),(.11,.55),(.2,.35)): ao-=w*np.clip(h-spread(S.d,p+sn*h),0,h)/h*.42
     ao=np.clip(ao,.25,1); col=np.zeros((len(p),3)); em=np.zeros((len(p),3)); ro=np.zeros(len(p))
     for i,g in enumerate(S.g):
         m=gi==i

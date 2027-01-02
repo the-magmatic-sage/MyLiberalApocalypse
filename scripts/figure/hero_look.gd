@@ -1,27 +1,45 @@
 class_name HeroLook
 extends RefCounted
-## Skin and eyes for a sculpted hero. Every number here can differ per hero.
+## Skin, eyes, hat and backpack for a sculpted hero. Every number here differs per hero.
 
 const SKIN := preload("res://shaders/hero_skin.gdshader")
 const EYE := preload("res://shaders/hero_eye.gdshader")
 ## Eyes are not drawn further away than this. The painted ones in the sculpt take over.
 const EYES_TO := 9.0
-## Middle and half size of the left eye in the sculpt. The right one is its mirror.
-const EYE_AT := Vector3(0.042, 1.708, 0.149)
-const EYE_SIZE := Vector3(0.0196, 0.0122, 0.0154)
+## Middle and half size of the left eye, from the Head bone. The right one is its mirror.
+const EYE_AT := Vector3(0.0370, 0.0686, 0.1369)
+const EYE_SIZE := Vector3(0.0174, 0.0109, 0.0136)
+## Parts that bought clothes can replace: file ending, node name, bone.
+const OWN: Array[Array] = [["head", "OwnHead", "Head"], ["back", "OwnBack", "UpperChest"], ["waist", "OwnWaist", "Hips"]]
+
+## melanin and blood set the skin. lips: how thick the upper and lower one are. lid: how far the eyelid hangs at rest.
+const LOOKS := {
+	"chad": {"melanin": 0.20, "iris": "4f7a66", "inner": "a8844a", "lips": Vector2(0.075, 0.12), "width": 0.56, "lid": 0.16, "lashes": 0.1},
+	"dot": {"melanin": 0.27, "iris": "5a3a20", "inner": "8a5a2c", "lips": Vector2(0.12, 0.17), "width": 0.50, "lid": 0.10, "lashes": 0.8},
+	"mark": {"melanin": 0.36, "iris": "3a2416", "inner": "5e3c20", "lips": Vector2(0.09, 0.14), "width": 0.54, "lid": 0.36, "lashes": 0.35},
+	"roxy": {"melanin": 0.58, "iris": "3a2114", "inner": "5c3820", "lips": Vector2(0.15, 0.20), "width": 0.56, "lid": 0.12, "lashes": 0.8},
+	"aleika": {"melanin": 0.16, "iris": "4c5a30", "inner": "8c6a34", "lips": Vector2(0.11, 0.16), "width": 0.50, "lid": 0.16, "lashes": 0.8},
+	"red": {"melanin": 0.18, "iris": "2e1c12", "inner": "4a2e1a", "lips": Vector2(0.085, 0.13), "width": 0.54, "lid": 0.24, "lashes": 0.15},
+}
 
 var skin := ShaderMaterial.new()
 var eye := ShaderMaterial.new()
 
 
-## `surface` is the third picture from tools/sculpt/make_chad.py.
-func _init(skeleton: Skeleton3D, surface: Texture2D) -> void:
+## `path` is where the hero's files are, without the ending: res://assets/models/chad
+func _init(skeleton: Skeleton3D, path: String) -> void:
+	var look: Dictionary = LOOKS.get(path.get_file(), LOOKS["chad"])
 	skin.shader = SKIN
 	eye.shader = EYE
-	skin.set_shader_parameter("surface_map", surface)
-	eye.set_shader_parameter("iris", Color("4f7a66"))
-	eye.set_shader_parameter("inner_iris", Color("a8844a"))
+	skin.set_shader_parameter("surface_map", load(path + "_surface.png"))
+	skin.set_shader_parameter("lips", look["lips"])
+	skin.set_shader_parameter("mouth_width", look["width"])
+	eye.set_shader_parameter("iris", Color(look["iris"] as String))
+	eye.set_shader_parameter("inner_iris", Color(look["inner"] as String))
 	eye.set_shader_parameter("white", Color("e4ddd2"))
+	eye.set_shader_parameter("lid", look["lid"])
+	eye.set_shader_parameter("lashes", look["lashes"])
+	tint(look["melanin"], 0.6)
 	for body: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
 		if body.skin == null:
 			continue  # Not part of the body: the trail of the melee weapon
@@ -31,23 +49,43 @@ func _init(skeleton: Skeleton3D, surface: Texture2D) -> void:
 		skin.set_shader_parameter("colour_map", old.albedo_texture)
 		skin.set_shader_parameter("normal_map", old.normal_texture)
 		body.material_override = skin
-	var head := BoneAttachment3D.new()
-	head.bone_name = "Head"
-	skeleton.add_child(head)
 	var eyes := MeshInstance3D.new()
-	eyes.mesh = _eyes(skeleton.get_bone_global_rest(skeleton.find_bone("Head")).origin)
+	eyes.mesh = _eyes()
 	eyes.material_override = eye
 	eyes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	eyes.visibility_range_end = EYES_TO
-	head.add_child(eyes)
+	_hold(skeleton, "Head").add_child(eyes)
+	for part in OWN:
+		var file := "%s_%s.glb" % [path, part[0]]
+		if ResourceLoader.exists(file):
+			var model: Node3D = load(file).instantiate()
+			var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
+			mesh.owner = null
+			mesh.reparent(_hold(skeleton, part[2]), false)
+			mesh.name = part[1]
+			model.free()
+
+
+## Skin colour, for the body and the eyelids together.
+func tint(melanin: float, blood: float) -> void:
+	for paint: ShaderMaterial in [skin, eye]:
+		paint.set_shader_parameter("melanin", melanin)
+		paint.set_shader_parameter("blood", blood)
+
+
+func _hold(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:
+	var hold := BoneAttachment3D.new()
+	hold.bone_name = bone
+	skeleton.add_child(hold)
+	return hold
 
 
 ## The front halves of two eyeballs in one mesh.
-func _eyes(head: Vector3) -> ArrayMesh:
+func _eyes() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side: float in [1.0, -1.0]:
-		var middle := EYE_AT * Vector3(side, 1, 1) - head
+		var middle := EYE_AT * Vector3(side, 1, 1)
 		for ring in 6:
 			for step in 16:
 				var corners: Array[Vector3] = []
