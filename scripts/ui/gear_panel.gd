@@ -1,8 +1,8 @@
 class_name GearPanel
 extends Control
-## Bottom right: both weapons with their heat or rounds, the hero's skill and the dodge.
+## Bottom right: both weapons with their heat or rounds, the hero's skills and the dodge.
 
-const SLOT := Vector2(190, 92)
+const SLOT := Vector2(132, 92)
 const HEAT_BLOCKS := 14
 
 var _player: Player
@@ -16,7 +16,7 @@ func refresh(player: Player, delta: float) -> void:
 	var weapon := player.weapon()
 	var blink := int(_clock * 8.0) % 2 if weapon.locked_for > 0.0 else 0
 	var now := "%s %d %.2f %.2f %d %.1f %.2f %d %s" % [weapon.id, weapon.rounds, weapon.reload_share(), weapon.heat / weapon.heat_capacity(), blink,
-		player.skill.wait, player.dodge_wait, int(weapon.locked_for > 0.0), player.character["name"]] + str(player.disputed, player.hands_full)
+		player.skills.reduce(func(sum: float, one: Skill) -> float: return sum + ceilf(one.wait * 10.0) + one.share_left(), 0.0), player.dodge_wait, int(weapon.locked_for > 0.0), player.character["name"]] + str(player.disputed, player.hands_full)
 	if now != _seen:
 		_seen = now
 		queue_redraw()
@@ -38,12 +38,12 @@ func _draw() -> void:
 	var meter := _draw_rounds if _player.weapon().has_magazine() else _draw_heat
 	meter.call(Vector2(right - (SLOT.x + 14) * slots, size.y - 54), (SLOT.x + 14) * slots - 14)
 	var left := right - (SLOT.x + 14) * slots
-	var skill := _player.skill
-	_draw_round(Vector2(left - 88, size.y - 92), 58, skill.wait / float(skill.row["wait"]), "R", skill.wait, colour)
-	var title: String = skill.row["name"]
-	Look.write(self, title, Vector2(left - 188, size.y - 34), 26, Look.PAPER, Look.SLANT, 200, HORIZONTAL_ALIGNMENT_CENTER, 8)
+	for i in _player.skills.size():
+		var skill := _player.skills[i]
+		var middle := Vector2(left - 56 - 104 * (_player.skills.size() - 1 - i), size.y - 92)
+		_draw_round(middle, 44, skill.wait / float(skill.row["wait"]), Player.SKILL_KEYS[i], skill.wait, colour)
 	var recovery := _player.boosts.lowered(float(Db.table("player")["dodge"]["recovery"]), "dodge_recovery")
-	_draw_round(Vector2(left - 208, size.y - 78), 40, _player.dodge_wait / recovery, "DODGE", 0.0, Look.PAPER)
+	_draw_round(Vector2(left - 364, size.y - 80), 34, _player.dodge_wait / recovery, "DODGE", 0.0, Look.PAPER)
 
 
 func _draw_tag(at: Vector2, text: String, colour: Color) -> void:
@@ -57,11 +57,11 @@ func _draw_slot(weapon: Weapon, at: Vector2, active: bool, colour: Color) -> voi
 	draw_style_box(Look.slab(Look.PAPER if active else Color(Look.INK, 0.8), 0.12, colour if active else Look.INK, 5), Rect2(at + lift, Vector2(SLOT.x, tall)))
 	var title: String = weapon.stats["name"]
 	var paint := Look.INK if active else Look.MUTED
-	GunCard.picture(self, weapon.id, Rect2(at + lift + (Vector2(24, 6) if active else Vector2(48, 10)), Vector2(142, 50) if active else Vector2(112, 46)), paint)
+	GunCard.picture(self, weapon.id, Rect2(at + lift + (Vector2(10, 6) if active else Vector2(36, 12)), Vector2(112, 50) if active else Vector2(88, 42)), paint)
 	if active:
 		Look.write(self, title, at + lift + Vector2(6, 57), Look.fit(title, Look.SLANT, 26, SLOT.x - 24), Look.INK, Look.SLANT, SLOT.x - 12, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		Look.write(self, "F", at + lift + Vector2(16, 4), 26, Look.MUTED, Look.SLANT)
+		Look.write(self, str(_player.weapons.find(weapon) + 1), at + lift + Vector2(16, 4), 26, Look.MUTED, Look.SLANT)
 
 
 func _draw_heat(at: Vector2, wide: float) -> void:

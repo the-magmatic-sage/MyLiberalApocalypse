@@ -18,11 +18,16 @@ signal dodged
 signal healed
 signal crit(at: Vector2, amount: float)
 signal companion_fired(from: Vector2, to: Vector2)
-signal skill_shown(radius: float)
 ## Shoot was pressed while both hands were full.
 signal threw(from: Vector2, direction: Vector2)
+## A skill did something here. A radius of 0 has nothing to draw on the ground.
+signal skill_shown(skill: Skill, at: Vector2, radius: float)
+## Fire: from here, along this direction (zero: all around), this far.
+signal flared(at: Vector2, along: Vector2, reach: float)
 
 const CRIT_DAMAGE := 2.0
+## The keys of the three skills, in the order of `skills`. Actions skill_1 to skill_3.
+const SKILL_KEYS: Array[String] = ["Q", "E", "R"]
 ## Heroes with a real model. Any other would be a box figure.
 const SCULPTED: Array[String] = ["chad", "dot", "mark", "roxy", "aleika", "red"]
 
@@ -31,11 +36,12 @@ var boosts := Boosts.new()
 var hero := ""
 var character: Dictionary = {}
 var companions: Array[Companion] = []
-var skill: Skill
+var skills: Array[Skill] = []
 var health := 100.0
 var aim := Vector2(0, 1)
 var invincible := false
 var weapon_index := 0
+## Only the guns carried: up to four, for the keys 1 to 4.
 var weapons: Array[Weapon] = []
 ## What each weapon looks like in the hands, in the same order.
 var rigs: Array[GunRig] = []
@@ -52,12 +58,11 @@ var disputed_power := 1.0
 ## The sculpted hero, or null while this hero is still a box figure.
 var body: HeroBody
 var _stats: Dictionary = Db.table("player")
-var _stick_aim := false
-var _dodge_left := 0.0
-var _dodge_dir := Vector2.ZERO
+## Aiming with a controller, so signs should name its buttons.
+var by_stick := false
+var _rush := Rush.new()
 var _safe_for := 0.0
 var _since_hurt := 0.0
-var _dodge_pulse := 0.0
 var figure: Figure
 var dresser: Dresser
 var _shoved := Vector2.ZERO
@@ -111,16 +116,10 @@ func become(id: String) -> void:
 	dresser = Dresser.new()
 	figure.add_child(dresser)
 	dresser.dress(Wardrobe.outfit(id))
-	companions.clear()
-	var row: Dictionary = character.get("companions", {})
-	for i in int(row.get("count", 0)):
-		var companion := Companion.new(row, TAU * i / float(row["count"]))
-		companion.swarm = swarm
-		companion.boosts = boosts
-		companion.fired.connect(companion_fired.emit)
-		companions.append(companion)
-		add_child(companion)
-	skill = Skill.new(self)
+	companions = Companion.crew(self)
+	skills.clear()
+	for numbers: Dictionary in character["skills"]:
+		skills.append(Skill.new(self, numbers))
 
 
 ## Fetches the guns chosen at the weapon bench, full and ready.
@@ -193,27 +192,33 @@ func _physics_process(delta: float) -> void:
 	_since_hurt += delta
 	if _since_hurt > float(_stats["regen"]["delay"]):
 		heal(float(_stats["regen"]["per_second"]) * delta, true)
-	_stick_aim = Gunplay.aim(self, _stick_aim)
+	by_stick = Gunplay.aim(self, by_stick)
 	_update_move(delta)
 	_update_swing(delta)
-	skill.tick(delta)
-	if Input.is_action_just_pressed("skill"):
-		skill.use()
+	for i in skills.size():
+		skills[i].tick(delta)
+		if Input.is_action_just_pressed("skill_%d" % (i + 1)):
+			skills[i].use()
 	for companion in companions:
 		companion.step(delta, flat())
-	if Input.is_action_just_pressed("swap_weapon"):
-		draw_gun((weapon_index + 1) % weapons.size())
 	if Input.is_action_just_pressed("reload"):
 		weapon().reload()
 	figure.carrying = hands_full
 	if hands_full:
 		if Input.is_action_just_pressed("shoot"):
 			threw.emit(flat(), aim)
-	elif Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and _dodge_left <= 0.0:
+	elif Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and not _rush.is_on():
 		if weapon().try_fire():
 			_fire()
 		elif Input.is_action_just_pressed("shoot") and weapon().has_magazine() and weapon().rounds == 0:
 			dry_fired.emit()
+
+
+## Keys and the wheel come as events, because one turn of the wheel is shorter than a tick.
+func _unhandled_input(event: InputEvent) -> void:
+	var wanted := Gunplay.chosen(event, weapon_index, weapons.size())
+	if wanted != weapon_index:
+		draw_gun(wanted)
 
 
 ## Stops with the player on menus. The weapon bench moves the gun itself.
@@ -230,19 +235,13 @@ func practise(delta: float, firing: bool) -> void:
 	rig().step(delta, weapon())
 
 
-## A grenade lands: everyone near it is hit once.
-func blast(at: Vector2, stats: Dictionary) -> int:
-	return swarm.damage_arc(at, aim, 360.0, boosts.raised(float(stats["blast"]), "area"),
-		rolled(float(stats["damage"]), float(stats["crit"])) * gun_power(), float(stats["knockback"]), Wounds.Kind.BLAST)
-
-
 func gun_power() -> float:
 	return disputed_power if weapon_index == disputed else 1.0
 
 
 ## Something big pushes the hero this way, in metres per second. It wears off fast.
 func shove(push: Vector2) -> void:
-	if _safe_for <= 0.0 or _dodge_left <= 0.0:
+	if _safe_for <= 0.0 or not _rush.is_on():
 		_shoved = push
 		figure.flinch(push * 0.3)
 
@@ -264,14 +263,21 @@ func start_dodge(direction: Vector2) -> bool:
 	if dodge_wait > 0.0 or _swing_windup > 0.0:
 		return false
 	var dodge: Dictionary = _stats["dodge"]
-	_dodge_dir = direction.normalized()
-	_dodge_left = float(dodge["time"])
-	_dodge_pulse = 0.0
+	_rush.start(direction, float(dodge["distance"]), float(dodge["time"]), character.get("dodge_hit", {}))
 	figure.dodge()
 	dodge_wait = boosts.lowered(float(dodge["recovery"]), "dodge_recovery")
 	_safe_for = maxf(_safe_for, float(dodge["invulnerable"]))
 	dodged.emit()
 	return true
+
+
+## Skills that charge wait for the end of a dodge or a heavy swing.
+func can_rush() -> bool:
+	return not _rush.is_on() and _swing_windup <= 0.0
+
+
+func rush(along: Vector2, distance: float, time: float, blow: Dictionary) -> void:
+	_rush.start(along, distance, time, blow)
 
 
 func _update_move(delta: float) -> void:
@@ -280,13 +286,8 @@ func _update_move(delta: float) -> void:
 		start_dodge(input if input.length() > 0.1 else aim)
 	var carry := burden if hands_full else float(weapon().stats.get("carry", 1.0))
 	var flat_velocity := input * boosts.raised(float(_stats["move_speed"]), "move_speed") * carry
-	if _dodge_left > 0.0:
-		var dodge: Dictionary = _stats["dodge"]
-		# The last step is shortened so the distance never depends on frame rate.
-		var share := minf(1.0, _dodge_left / delta)
-		flat_velocity = _dodge_dir * float(dodge["distance"]) / float(dodge["time"]) * share
-		_dodge_left -= delta
-		_hit_while_dodging(delta)
+	if _rush.is_on():
+		flat_velocity = _rush.step(delta, self)
 	elif _swing_windup > 0.0:
 		flat_velocity *= 0.35
 	flat_velocity += _shoved
@@ -296,18 +297,6 @@ func _update_move(delta: float) -> void:
 	global_position.y = Ground.height(flat())
 	figure.velocity = flat_velocity
 	rotation.y = atan2(aim.x, aim.y)
-
-
-func _hit_while_dodging(delta: float) -> void:
-	if not character.has("dodge_hit"):
-		return
-	_dodge_pulse -= delta
-	if _dodge_pulse > 0.0:
-		return
-	var row: Dictionary = character["dodge_hit"]
-	_dodge_pulse = float(_stats["dodge"]["time"]) / float(row["pulses"])
-	swarm.damage_arc(flat(), _dodge_dir, 360.0, boosts.raised(float(row["radius"]), "area"),
-		rolled(float(row["damage"])), float(row["knockback"]))
 
 
 ## Damage after boosts, doubled on a critical hit.

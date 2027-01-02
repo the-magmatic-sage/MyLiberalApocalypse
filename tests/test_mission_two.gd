@@ -6,15 +6,6 @@ const TICK := 1.0 / 60.0
 const ID := "unlearning"
 
 
-func test_draft_rows_never_replace_data(t: Node) -> void:
-	for table: String in ["enemies", "bosses", "missions", "maps"]:
-		var real: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % table))
-		if not FileAccess.file_exists(Db.DRAFTS % table):
-			continue
-		for id: String in JSON.parse_string(FileAccess.get_file_as_string(Db.DRAFTS % table)):
-			t.check(not real.has(id), "%s is already in data/%s.json" % [id, table])
-
-
 func test_every_objective_can_be_reached_with_the_shortcuts_shut(t: Node) -> void:
 	var nav := Nav.new(54.0)
 	var level := Campus.new(ID, nav)

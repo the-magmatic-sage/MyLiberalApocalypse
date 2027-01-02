@@ -25,6 +25,8 @@ const TURN_RATE := 9.0
 enum Kind { FOLLOWER, LANTERN, CHECKER, STUDENT }
 const KINDS := {"lantern_bearer": Kind.LANTERN, "fact_checker": Kind.CHECKER, "student": Kind.STUDENT}
 const HURRIED := 1.6
+## How fast a shove dies down. A shove of this many m/s carries about one metre.
+const KICK_FADES := 7.0
 
 var count := 0
 var half_size := 30.0
@@ -219,7 +221,7 @@ func step(delta: float, target: Vector2) -> void:
 		elif right_only and not ordered:
 			wanted = CrowdMotion.turn_right(_facing[i], wanted, TURN_RATE * delta)
 		_vel[i] = _vel[i].lerp(wanted, minf(1.0, 8.0 * delta))
-		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
+		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, KICK_FADES * delta))
 		var before := _pos[i]
 		_pos[i] = nav.slide(before, before + (_vel[i] + _kick[i]) * delta)
 		var gap := _pos[i] - target
@@ -284,7 +286,8 @@ func damage_arc(center: Vector2, direction: Vector2, arc_degrees: float, radius:
 			hits += 1
 	for i in query_circle(center, radius + BODY):
 		var offset := _pos[i] - center
-		if offset.length() < 0.6 or absf(direction.angle_to(offset)) <= half_arc:
+		# All around is all around: rounding must not spare whoever stands exactly behind.
+		if arc_degrees >= 360.0 or offset.length() < 0.6 or absf(direction.angle_to(offset)) <= half_arc:
 			_hit(i, amount, offset.normalized() * kick, kind, 0.0)
 			hits += 1
 	_remove_dead()
@@ -310,6 +313,13 @@ func closest_target(from: Vector2, reach: float) -> Vector2:
 func stun(center: Vector2, radius: float, seconds: float) -> void:
 	for i in query_circle(center, radius):
 		_stun[i] = maxf(_stun[i], seconds)
+
+
+## Drags everyone within `radius` towards a point, up to `gap` metres from it. Bosses are too heavy.
+func pull(center: Vector2, radius: float, gap: float) -> void:
+	for i in query_circle(center, radius):
+		var offset := _pos[i] - center
+		_kick[i] = -offset.normalized() * maxf(0.0, offset.length() - gap) * KICK_FADES
 
 
 ## Rows within `radius` of a point, found through the grid.
