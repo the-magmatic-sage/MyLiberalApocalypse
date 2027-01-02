@@ -15,12 +15,22 @@ var locked_for := 0.0
 var rounds := 0
 ## Seconds left of the reload, or of this one round. Zero when not reloading.
 var reload_left := 0.0
+## What the last shot hits with, against the usual 1: some guns have a special first or last round.
+var power := 1.0
 
 var _boosts: Boosts
 var _rules: Dictionary = Db.table("player")["heat"]
 var _wait := 0.0
 var _since_shot := 99.0
 var _from_empty := false
+## Rounds of this burst that are still to come.
+var _burst_left := 0
+## Seconds the trigger has been held, for a gun that spins up.
+var _spun := 0.0
+## Pauses inside a burst are this much shorter than the gun's average.
+const BURST := 3.0
+## A gun that spins up starts at this share of its fire rate.
+const SLOW := 0.35
 
 
 func _init(weapon_id: String, boosts := Boosts.new(), parts := Armoury.parts(weapon_id)) -> void:
@@ -34,9 +44,13 @@ func _init(weapon_id: String, boosts := Boosts.new(), parts := Armoury.parts(wea
 func tick(delta: float, held := true) -> void:
 	_wait = maxf(0.0, _wait - delta)
 	_since_shot += delta
+	if _wait <= 0.0:
+		_spun = maxf(0.0, _spun - delta * 2.0)
 	if has_magazine():
 		if held:
 			_tick_reload(delta)
+		else:
+			_burst_left = 0
 		return
 	if locked_for > 0.0:
 		locked_for = maxf(0.0, locked_for - delta)
@@ -53,8 +67,9 @@ func try_fire() -> bool:
 			return false
 		# A round in the gun beats the round in the hand.
 		cancel_reload()
+		power = (float(stats.get("first", 1.0)) if rounds >= magazine() else 1.0) * (float(stats.get("last", 1.0)) if rounds == 1 else 1.0)
 		rounds -= 1
-	_wait = 1.0 / _boosts.raised(float(stats["shots_per_second"]), "fire_rate")
+	_wait = _pause() / _boosts.raised(float(stats["shots_per_second"]), "fire_rate")
 	_since_shot = 0.0
 	if not has_magazine():
 		heat += float(stats["heat_per_shot"])
@@ -63,6 +78,32 @@ func try_fire() -> bool:
 			locked_for = float(_rules["overheat_lock"])
 			overheated.emit()
 	return true
+
+
+## Until the next round, counted in usual pauses. A burst takes as long as its rounds would one by one.
+func _pause() -> float:
+	if stats.has("spin"):
+		var share := minf(1.0, _spun / float(stats["spin"]))
+		var wait := 1.0 / lerpf(SLOW, 1.0, share)
+		_spun += wait / float(stats["shots_per_second"])
+		return wait
+	var burst := int(stats.get("burst", 1))
+	if burst == 1:
+		return 1.0
+	_burst_left = (burst if _burst_left <= 0 else _burst_left) - 1
+	if rounds == 0:
+		_burst_left = 0
+	return 1.0 / BURST if _burst_left > 0 else burst - (burst - 1) / BURST
+
+
+## In the middle of a burst, which goes on without the trigger.
+func is_bursting() -> bool:
+	return _burst_left > 0
+
+
+## A round goes back into the magazine, as some guns do after a crit.
+func refund(amount: int) -> void:
+	rounds = mini(magazine(), rounds + amount)
 
 
 func has_magazine() -> bool:
@@ -98,6 +139,7 @@ func refill() -> void:
 
 
 func cancel_reload() -> void:
+	_burst_left = 0 if is_reloading() else _burst_left
 	reload_left = 0.0
 
 

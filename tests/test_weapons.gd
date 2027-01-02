@@ -26,10 +26,42 @@ func test_no_gun_is_far_ahead(t: Node) -> void:
 			weapon.tick(1.0 / 60.0)
 			if weapon.try_fire():
 				# A blast usually catches a few of them.
-				total += float(weapon.stats["damage"]) * float(weapon.stats["pellets"]) * (2.5 if weapon.stats.has("blast") else 1.0)
+				total += float(weapon.stats["damage"]) * weapon.power * _crits(weapon.stats) * float(weapon.stats["pellets"]) * (2.5 if weapon.stats.has("blast") else 1.0)
 		print("%s: %.0f damage a second" % [id, total / 60.0])
 		if weapon.has_magazine():
 			t.check(total / 60.0 > 40.0 and total / 60.0 < 95.0, "%s deals %.0f a second" % [id, total / 60.0])
+
+
+func _crits(stats: Dictionary) -> float:
+	return 1.0 + float(stats["crit"]) * (float(stats.get("crit_power", Player.CRIT_DAMAGE)) - 1.0)
+
+
+func test_bursts_and_special_rounds(t: Node) -> void:
+	var none := [] as Array[String]
+	var burst := Weapon.new("peer_review", Boosts.new(), none)
+	t.check(burst.try_fire() and burst.is_bursting(), "the first round should start a burst")
+	var shots := 1
+	while burst.is_bursting():
+		burst.tick(1.0 / 60.0)
+		shots += int(burst.try_fire())
+	t.check(shots == 3, "a burst should be three rounds, got %d" % shots)
+	var last := Weapon.new("mic_drop", Boosts.new(), none)
+	var first := Weapon.new("opening_argument", Boosts.new(), none)
+	first.try_fire()
+	t.check(first.power == 3.0, "its first round should count three times")
+	for i in last.magazine():
+		last.tick(1.0)
+		last.try_fire()
+		t.check(last.power == (4.0 if i == last.magazine() - 1 else 1.0), "only the last round should count four times")
+	var spun := Weapon.new("comment_section", Boosts.new(), none)
+	var early := 0
+	var late := 0
+	for i in 120:
+		spun.tick(1.0 / 60.0)
+		if spun.try_fire():
+			early += int(i < 30)
+			late += int(i >= 90)
+	t.check(late > early * 1.5, "it should speed up: %d rounds at first, %d later" % [early, late])
 
 
 func test_reloading(t: Node) -> void:
@@ -110,12 +142,14 @@ func test_choices_are_kept(t: Node) -> void:
 	t.check(Armoury.carried[0] != "launcher", "the same gun should not be carried twice")
 	Armoury.fit("smg", "under", "laser")
 	Armoury.set_paint("smg", 0, Color.HOT_PINK)
+	Armoury.wrapped["smg"] = 6
 	Armoury.save()
 	Armoury.reset()
 	t.check(Armoury.parts("smg").is_empty(), "reset should take everything off")
 	Armoury.load_saved()
 	t.check(Armoury.carried[1] == "launcher" and Armoury.parts("smg") == (["laser"] as Array[String]), "the bench should remember")
 	t.check((Armoury.paint("smg")[0] as Color).is_equal_approx(Color.HOT_PINK), "and the paint too")
+	t.check(Armoury.wrap("smg") == 6 and Armoury.wrap("pistol") == 0, "and the pattern")
 	DirAccess.remove_absolute(Armoury.path)
 	Armoury.reset()
 	Progress.reset()

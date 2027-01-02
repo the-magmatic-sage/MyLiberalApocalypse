@@ -232,6 +232,8 @@ func _give(find: Finds.Find, index: int) -> String:
 		Progress.earn(Finds.COINS)
 		return "purse"
 	Progress.unlock(find.kind, find.id)
+	for other in find.more:
+		Progress.unlock(find.kind, other)
 	var player := _game.player
 	var went := "bench"
 	var slot := -1

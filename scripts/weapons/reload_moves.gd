@@ -12,6 +12,16 @@ const HANDS := {
 	"cylinder": [[0.0, "pouch"], [0.15, "pouch"], [0.6, "load"], [0.78, "load"], [1.0, "pouch"]],
 	"break": [[0.0, "left"], [0.22, "left"], [0.36, "pouch"], [0.44, "pouch"], [0.56, "load"], [0.66, "load"],
 		[0.76, "left"], [1.0, "left"]],
+	# One thing pushed in from above, and the bolt closed on it: a clip of rounds, or a single big one.
+	"clip": [[0.0, "left"], [0.1, "left"], [0.3, "pouch"], [0.38, "pouch"], [0.54, "load"], [0.66, "load"],
+		[0.78, "bolt"], [0.88, "bolt"], [1.0, "left"]],
+	# A revolver: open, empty, six in one push, closed.
+	"speed": [[0.0, "left"], [0.16, "left"], [0.34, "pouch"], [0.42, "pouch"], [0.58, "load"], [0.7, "load"],
+		[0.84, "left"], [1.0, "left"]],
+	"tube": [[0.0, "left"], [0.1, "left"], [0.32, "pouch"], [0.44, "pouch"], [0.64, "load"], [0.76, "load"],
+		[0.9, "left"], [1.0, "left"]],
+	# The whole thing is new: both hands go down with it and come up again.
+	"fresh": [[0.0, "left"], [1.0, "left"]],
 }
 ## Sounds, by the moment they belong to. A "!" in front means only after the gun ran empty.
 const SOUNDS := {
@@ -20,7 +30,15 @@ const SOUNDS := {
 	"shells": [[0.66, "shell_in"]],
 	"cylinder": [[0.66, "grenade_in"]],
 	"break": [[0.06, "break_open"], [0.16, "cases"], [0.6, "shell_in"], [0.8, "break_close"]],
+	"clip": [[0.58, "shell_in"], [0.8, "rack"]],
+	"speed": [[0.05, "cylinder_open"], [0.16, "cases"], [0.64, "shell_in"], [0.84, "cylinder_close"]],
+	"tube": [[0.7, "grenade_in"]],
+	"fresh": [[0.55, "equip"]],
 }
+## While between these times the thing in the left hand can be seen.
+const LOOSE := {"shells": [0.1, 0.72], "cylinder": [0.1, 0.72], "break": [0.4, 0.62], "clip": [0.3, 0.62], "speed": [0.34, 0.66], "tube": [0.3, 0.72]}
+## Between these times a "fresh" one is not there yet: the last one was thrown or dropped.
+const GONE := [0.1, 0.5]
 ## While between these times the left hand carries the magazine, and before the second pair it is gone.
 const MAG := {"mag": [0.16, 0.27, 0.47, 0.69], "belt": [0.28, 0.36, 0.5, 0.66]}
 ## Wrist from the thing it holds, where the knuckles point, and where the back of the hand faces.

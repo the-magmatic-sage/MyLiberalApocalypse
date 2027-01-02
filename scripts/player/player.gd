@@ -5,6 +5,8 @@ extends CharacterBody3D
 signal died
 signal hurt
 signal shot(ends: PackedVector2Array)
+## A round went on from one zombie to the next.
+signal bounced(from: Vector2, to: Vector2)
 ## A grenade left the gun: from, direction, and the gun's numbers.
 signal lobbed(from: Vector2, direction: Vector2, stats: Dictionary)
 ## The gun in hand made a sound of its own, such as a magazine going in.
@@ -207,7 +209,7 @@ func _physics_process(delta: float) -> void:
 	if hands_full:
 		if Input.is_action_just_pressed("shoot"):
 			threw.emit(flat(), aim)
-	elif Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and not _rush.is_on():
+	elif (Input.is_action_pressed("shoot") or weapon().is_bursting()) and _swing_windup <= 0.0 and not _rush.is_on():
 		if weapon().try_fire():
 			_fire()
 		elif Input.is_action_just_pressed("shoot") and weapon().has_magazine() and weapon().rounds == 0:
@@ -230,7 +232,7 @@ func _process(delta: float) -> void:
 func practise(delta: float, firing: bool) -> void:
 	aim = Vector2(sin(rotation.y), cos(rotation.y))
 	weapon().tick(delta)
-	if firing and weapon().try_fire():
+	if (firing or weapon().is_bursting()) and weapon().try_fire():
 		_fire()
 	rig().step(delta, weapon())
 
@@ -299,24 +301,24 @@ func _update_move(delta: float) -> void:
 	rotation.y = atan2(aim.x, aim.y)
 
 
-## Damage after boosts, doubled on a critical hit.
-func rolled(base: float, extra_crit := 0.0) -> float:
+## Damage after boosts, doubled on a critical hit. Few guns have a crit_damage of their own.
+func rolled(base: float, extra_crit := 0.0, crit_damage := CRIT_DAMAGE) -> float:
 	var amount := boosts.raised(base, "damage")
-	return amount * CRIT_DAMAGE if rng.randf() < boosts.bonus("crit", extra_crit) else amount
+	return amount * crit_damage if rng.randf() < boosts.bonus("crit", extra_crit) else amount
 
 
 func _update_swing(delta: float) -> void:
-	var swing: Dictionary = _stats["swing"]
+	var swing := figure.melee.stats
 	if _swing_windup > 0.0:
 		_swing_windup -= delta
 		if _swing_windup <= 0.0:
-			_swing_wait = float(swing["recovery"])
+			_swing_wait = figure.melee.recovery()
 			figure.swing()
 			swung.emit(swarm.damage_arc(flat(), aim, float(swing["arc_degrees"]),
-				boosts.raised(float(swing["range"]), "area"), rolled(float(swing["damage"]) * float(character.get("swing", 1.0))), float(swing["knockback"]),
-				Wounds.Kind.BLADE if figure.melee and figure.melee.cuts() else Wounds.Kind.BLUNT))
+				boosts.raised(float(swing["range"]), "area"), rolled(float(swing["damage"]) * float(character.get("swing", 1.0)) * (1.0 + float(weapon().stats["swing"])), float(swing.get("crit", 0.0))),
+				float(swing["knockback"]), Wounds.Kind.BLADE if figure.melee.cuts() else Wounds.Kind.BLUNT))
 	elif Input.is_action_just_pressed("swing") and _swing_wait <= 0.0:
-		_swing_windup = float(swing["windup"])
+		_swing_windup = figure.melee.windup()
 		winding_up.emit()
 		figure.wind_up(_swing_windup)
 

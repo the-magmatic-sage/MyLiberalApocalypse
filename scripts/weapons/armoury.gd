@@ -7,6 +7,10 @@ const CARRIED := 4
 const PAINTS: Array[Color] = [Color("2b2d33"), Color("8d929a"), Color("f2ead6"), Color("d9a520"), Color("d9741a"), Color("c43a22"),
 	Color("d94f9a"), Color("7a4fd0"), Color("2f6fd0"), Color("2a8f86"), Color("5f8a2c"), Color("7a4a22")]
 
+## Patterns for the paint, drawn in the second colour over the first. The shader knows them by their place here.
+const WRAPS: Array[String] = ["Plain and Simple", "Hazard Pay", "Hiding From It", "Race to the Bottom", "Connect the Dots", "Two-Party System",
+	"Paper Tiger", "Modern Art", "Mirror, Mirror"]
+
 ## Where the choices are kept. The tests use their own file.
 static var path := "user://weapons.cfg"
 ## The ids of the guns taken along, in the order of their keys. Starts with two.
@@ -15,6 +19,8 @@ static var carried: Array[String] = []
 static var fitted: Dictionary[String, Dictionary] = {}
 ## Gun id -> main and second colour. A missing gun has its factory paint.
 static var painted: Dictionary[String, Array] = {}
+## Gun id -> its place in WRAPS. A missing gun has none.
+static var wrapped: Dictionary[String, int] = {}
 ## Hero id -> what they swing. A missing hero swings their own.
 static var swung: Dictionary[String, String] = {}
 
@@ -72,6 +78,11 @@ static func set_paint(id: String, which: int, colour: Color) -> void:
 
 static func factory_paint(id: String) -> void:
 	painted.erase(id)
+	wrapped.erase(id)
+
+
+static func wrap(id: String) -> int:
+	return wrapped.get(id, 0)
 
 
 ## Puts a gun in a slot. If another slot holds it, the two swap. Past the last gun means the next empty slot.
@@ -112,11 +123,14 @@ static func drop_locked() -> void:
 ## The gun's numbers with its attachments counted in.
 static func stats(id: String, with := parts(id)) -> Dictionary:
 	var row := Db.row("weapons", id).duplicate()
-	row["crit"] = 0.0
+	row["crit"] = float(row.get("crit", 0.0))
+	# How much harder the heavy swing hits with this gun in the other hand.
+	row["swing"] = 0.0
 	var sums: Dictionary[String, float] = {}
 	for part in with:
 		var extra := Db.row("attachments", part)
 		row["crit"] += float(extra.get("crit", 0.0))
+		row["swing"] += float(extra.get("swing", 0.0))
 		for stat: String in extra["change"]:
 			sums[stat] = sums.get(stat, 0.0) + float(extra["change"][stat])
 	for stat in sums:
@@ -131,6 +145,7 @@ static func reset() -> void:
 	carried.assign(Db.table("player")["weapons"])
 	fitted.clear()
 	painted.clear()
+	wrapped.clear()
 	swung.clear()
 
 
@@ -146,7 +161,7 @@ static func load_saved() -> void:
 			carry(slot, id)
 	for hero: String in Melee.OWN:
 		var arm := str(file.get_value("swung", hero, ""))
-		if arm in Melee.ALL:
+		if Db.table("melee").has(arm):
 			swung[hero] = arm
 	for id: String in ids():
 		for slot: String in slots(id):
@@ -154,6 +169,9 @@ static func load_saved() -> void:
 			if part in options(slot):
 				fit(id, slot, part)
 		var factory := paint(id)
+		var pattern: Variant = file.get_value("wrapped", id, 0)
+		if pattern is int and pattern > 0 and pattern < WRAPS.size() and not factory.is_empty():
+			wrapped[id] = pattern
 		for which in factory.size():
 			var colour: Variant = file.get_value("painted", "%s %d" % [id, which], false)
 			if colour is Color and colour != factory[which]:
@@ -173,4 +191,6 @@ static func save() -> void:
 	for id in painted:
 		for which in painted[id].size():
 			file.set_value("painted", "%s %d" % [id, which], painted[id][which])
+	for id in wrapped:
+		file.set_value("wrapped", id, wrapped[id])
 	file.save(path)

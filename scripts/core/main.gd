@@ -445,8 +445,11 @@ func _on_skill_shown(skill: Skill, at: Vector2, radius: float) -> void:
 
 func _on_swung(hits: int) -> void:
 	if hits > 0:
-		_shake = 0.4
-		_fx.hit_stop()
+		# A light blade comes often, so it shakes less and never stops the clock.
+		var weight := float(player.figure.melee.stats["damage"]) / 60.0
+		_shake = 0.4 * clampf(weight, 0.3, 1.25)
+		if weight > 0.65:
+			_fx.hit_stop()
 
 
 func _end(won: bool) -> void:
