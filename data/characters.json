@@ -10,7 +10,11 @@
     "swing": 1.4,
     "passive": "Heavy swing hits 40% harder",
     "favours": ["max_health", "damage", "armour", "area"],
-    "skill": {"kind": "blast", "name": "Brute Strength", "text": "Punches the ground. Everyone nearby flies.", "wait": 12, "damage": 90, "radius": 5.0, "knockback": 22.0, "pulses": 1}
+    "skills": [
+      {"kind": "rush", "name": "Coming Through", "act": "charge", "text": "Shoulders 6 m through the crowd. Nobody stays standing.", "wait": 8, "damage": 45, "radius": 1.6, "knockback": 14.0, "distance": 6.0, "time": 0.3, "pulses": 4},
+      {"kind": "buff", "name": "Hard Hat", "act": "flex", "text": "Knocks on the helmet: heals 15, then 5 seconds of armour.", "wait": 16, "seconds": 5, "heal": 15, "bonuses": {"armour": 0.4}},
+      {"kind": "blast", "name": "Brute Strength", "act": "slam", "text": "Punches the ground. Everyone nearby flies.", "wait": 12, "damage": 90, "radius": 5.0, "knockback": 22.0, "pulses": 1}
+    ]
   },
   "dot": {
     "name": "Dot",
@@ -23,7 +27,11 @@
     "passive": "Marksman: 15% crits, longer range",
     "marksman": {"spread": 0.5, "range": 1.25},
     "favours": ["crit", "fire_rate", "move_speed", "dodge_recovery"],
-    "skill": {"kind": "buff", "name": "Rush Order", "text": "5 seconds of speed, fire rate and crits.", "wait": 16, "seconds": 5, "bonuses": {"move_speed": 0.2, "fire_rate": 0.3, "crit": 0.2}}
+    "skills": [
+      {"kind": "shot", "name": "Signature Required", "act": "aim_shot", "text": "One round that goes through everybody in the line.", "wait": 9, "damage": 140, "shots": 1, "spread_degrees": 0, "range": 26.0, "pierce": 20, "knockback": 10.0},
+      {"kind": "throw", "name": "Fragile", "act": "throw", "text": "Throws a package. It was not packed well.", "wait": 10, "damage": 70, "blast": 3.0, "range": 10.0, "knockback": 12.0, "crit": 0.0},
+      {"kind": "buff", "name": "Rush Order", "act": "tap", "text": "5 seconds of speed, fire rate and crits.", "wait": 16, "seconds": 5, "bonuses": {"move_speed": 0.2, "fire_rate": 0.3, "crit": 0.2}}
+    ]
   },
   "mark": {
     "name": "Mark",
@@ -36,7 +44,11 @@
     "passive": "Built a robot that shoots for him",
     "companions": {"figure": "bot", "count": 1, "always": true, "height": 1.9, "damage": 10, "every": 0.5, "range": 9},
     "favours": ["pickup_radius", "luck", "heat_capacity", "fire_rate"],
-    "skill": {"kind": "freeze", "name": "Lights Out", "text": "Switches nearby zombies off for 3 seconds.", "wait": 16, "seconds": 3, "radius": 8.0}
+    "skills": [
+      {"kind": "pull", "name": "Magnet Test", "act": "pull", "text": "Drags everyone within 8 m in and leaves them dizzy.", "wait": 11, "damage": 10, "radius": 8.0, "gap": 2.0, "stun": 1.5},
+      {"kind": "buff", "name": "Overclock", "act": "tap", "text": "6 seconds of fire rate and cooler tools, robot included.", "wait": 16, "seconds": 6, "bonuses": {"fire_rate": 0.35, "heat_capacity": 0.4}},
+      {"kind": "freeze", "name": "Lights Out", "act": "tap", "text": "Switches nearby zombies off for 3 seconds.", "wait": 16, "seconds": 3, "radius": 8.0}
+    ]
   },
   "roxy": {
     "name": "Roxy",
@@ -49,7 +61,11 @@
     "dodge_hit": {"damage": 25, "radius": 1.4, "knockback": 9.0, "pulses": 3},
     "passive": "Dodge is a flying kick",
     "favours": ["dodge_recovery", "move_speed", "damage", "armour"],
-    "skill": {"kind": "blast", "name": "Roundhouse", "text": "Four spinning kicks in a row.", "wait": 10, "damage": 30, "radius": 3.0, "knockback": 4.0, "pulses": 4, "every": 0.22}
+    "skills": [
+      {"kind": "rush", "name": "Flying Kick", "act": "flying_kick", "text": "Leaps 7 m and kicks whoever is in the way.", "wait": 7, "damage": 35, "radius": 1.5, "knockback": 8.0, "distance": 7.0, "time": 0.3, "pulses": 4},
+      {"kind": "freeze", "name": "Kiai", "act": "shout", "text": "One shout. Zombies within 5 m forget what they wanted.", "wait": 13, "seconds": 2, "radius": 5.0},
+      {"kind": "blast", "name": "Roundhouse", "act": "spin_kick", "text": "Four spinning kicks in a row.", "wait": 10, "damage": 30, "radius": 3.0, "knockback": 4.0, "pulses": 4, "every": 0.22}
+    ]
   },
   "aleika": {
     "name": "Aleika",
@@ -62,7 +78,11 @@
     "meal": {"kills": 20, "heal": 8},
     "passive": "Every 20 kills heals 8",
     "favours": ["area", "max_health", "heat_capacity", "damage"],
-    "skill": {"kind": "buff", "name": "Order Up", "text": "Cooks a meal: heals 30, then 8 seconds of power.", "wait": 18, "seconds": 8, "heal": 30, "bonuses": {"damage": 0.3, "armour": 0.2}}
+    "skills": [
+      {"kind": "burn", "name": "Flambé", "act": "flambe", "text": "Sweeps a pan of fire across everyone in front.", "wait": 10, "damage": 18, "radius": 5.0, "arc_degrees": 80, "reach": 0.0, "knockback": 2.0, "pulses": 6, "every": 0.15},
+      {"kind": "burn", "name": "Hot Oil", "act": "throw", "text": "Spills oil ahead that burns for 5 seconds. Mind the floor.", "wait": 14, "damage": 14, "radius": 3.0, "arc_degrees": 360, "reach": 4.5, "knockback": 0.0, "pulses": 10, "every": 0.5},
+      {"kind": "buff", "name": "Order Up", "act": "eat", "text": "Cooks a meal: heals 30, then 8 seconds of power.", "wait": 18, "seconds": 8, "heal": 30, "bonuses": {"damage": 0.3, "armour": 0.2}}
+    ]
   },
   "red": {
     "name": "Red",
@@ -77,6 +97,10 @@
     "companions": {"figure": "temp", "count": 2, "always": false, "height": 0.0, "damage": 10, "every": 0.4, "range": 10},
     "marksman": {"spread": 0.7, "range": 1.1},
     "favours": ["fire_rate", "crit", "luck", "heat_capacity"],
-    "skill": {"kind": "summon", "name": "Fall In", "text": "Leads two temps for 10 seconds. All hit harder.", "wait": 20, "seconds": 10, "bonuses": {"fire_rate": 0.2, "damage": 0.15}}
+    "skills": [
+      {"kind": "shot", "name": "Covering Fire", "act": "aim_shot", "text": "Seven shots in a fan. Textbook, page 12.", "wait": 9, "damage": 30, "shots": 7, "spread_degrees": 50, "range": 16.0, "pierce": 2, "knockback": 6.0},
+      {"kind": "buff", "name": "Coffee Run", "act": "drink", "text": "Heals 20, reloads every gun, then 4 seconds of speed.", "wait": 18, "seconds": 4, "heal": 20, "refill": true, "bonuses": {"move_speed": 0.2}},
+      {"kind": "summon", "name": "Fall In", "act": "point", "text": "Leads two temps for 10 seconds. All hit harder.", "wait": 20, "seconds": 10, "bonuses": {"fire_rate": 0.2, "damage": 0.15}}
+    ]
   }
 }

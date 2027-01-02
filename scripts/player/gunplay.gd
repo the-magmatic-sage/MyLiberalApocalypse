@@ -30,6 +30,18 @@ static func aim(player: Player, by_stick: bool) -> bool:
 	return false
 
 
+## The gun asked for by this key, D-pad direction or turn of the wheel, or the one already in hand.
+static func chosen(event: InputEvent, now: int, amount: int) -> int:
+	for i in amount:
+		if event.is_action_pressed("weapon_%d" % (i + 1)):
+			return i
+	if event.is_action_pressed("next_weapon"):
+		return (now + 1) % amount
+	if event.is_action_pressed("last_weapon"):
+		return posmod(now - 1, amount)
+	return now
+
+
 static func fire(player: Player) -> void:
 	var stats := player.weapon().stats
 	var marksman: Dictionary = player.character.get("marksman", {})
@@ -54,12 +66,22 @@ static func fire(player: Player) -> void:
 	player.shot.emit(ends)
 
 
-## Puts a gun that is ready made into one of the two slots during a fight, and brings it up, fully loaded.
+## A grenade lands: everyone near it is hit once.
+static func blast(player: Player, at: Vector2, stats: Dictionary) -> int:
+	return player.swarm.damage_arc(at, player.aim, 360.0, player.boosts.raised(float(stats["blast"]), "area"),
+		player.rolled(float(stats["damage"]), float(stats["crit"])), float(stats["knockback"]), Wounds.Kind.BLAST)
+
+
+## Puts a gun that is ready made into a slot during a fight, the next empty one or in place of another, and brings it up fully loaded.
 static func hand_over(player: Player, slot: int, rig: GunRig) -> void:
-	var old := player.rigs[slot]
+	var old: GunRig = player.rigs[slot] if slot < player.rigs.size() else null
+	if old == null:
+		player.weapons.resize(slot + 1)
+		player.rigs.resize(slot + 1)
 	player.weapons[slot] = Weapon.new(rig.id, player.boosts)
 	player.rigs[slot] = rig
 	rig.sounded.connect(player.gun_sounded.emit)
 	player.draw_gun(slot)
-	old.queue_free()
+	if old:
+		old.queue_free()
 	player.guns_changed.emit()

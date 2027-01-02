@@ -16,6 +16,20 @@ var _wait := 0.0
 var _turn := 0.0
 
 
+## Everyone who helps this hero.
+static func crew(hero: Player) -> Array[Companion]:
+	var all: Array[Companion] = []
+	var row: Dictionary = hero.character.get("companions", {})
+	for i in int(row.get("count", 0)):
+		var companion := Companion.new(row, TAU * i / float(row["count"]))
+		companion.swarm = hero.swarm
+		companion.boosts = hero.boosts
+		companion.fired.connect(hero.companion_fired.emit)
+		all.append(companion)
+		hero.add_child(companion)
+	return all
+
+
 func _init(row: Dictionary, start_turn := 0.0) -> void:
 	_row = row
 	_turn = start_turn

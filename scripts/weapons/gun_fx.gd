@@ -1,6 +1,6 @@
 class_name GunFx
 extends Node3D
-## Everything a gun shows: flash, smoke, tracers, cases, falling magazines, the laser sight and grenades.
+## Everything a gun or a fire skill shows: flash, smoke, tracers, cases, falling magazines, the laser sight and grenades.
 ## It only watches the player. The one thing it decides is when a grenade lands.
 
 signal shaken(amount: float)
@@ -36,6 +36,7 @@ func _ready() -> void:
 	_light(_dot, Smoke.soft_disc(0.17, Color.WHITE), LASER, true)
 	_player.shot.connect(_on_shot)
 	_player.lobbed.connect(_grenades.lob)
+	_player.flared.connect(_on_flared)
 	_player.guns_changed.connect(_follow_guns)
 	_spent.landed.connect(sounded.emit)
 	_grenades.passed.connect(func(at: Vector3) -> void: _smoke.puff(at, Vector3.ZERO, 0.16, 0.4))
@@ -84,7 +85,7 @@ func _on_shot(ends: PackedVector2Array) -> void:
 
 
 func _on_burst(at: Vector2, stats: Dictionary) -> void:
-	_player.blast(at, stats)
+	Gunplay.blast(_player, at, stats)
 	var middle := Vector3(at.x, 0.5, at.y)
 	var radius := _player.boosts.raised(float(stats["blast"]), "area")
 	_fx.ring(at, radius, Color(1.0, 0.65, 0.25))
@@ -100,6 +101,19 @@ func _on_burst(at: Vector2, stats: Dictionary) -> void:
 	_smoke.light_ground(at, radius * 1.3, 0.12)
 	shaken.emit(0.38)
 	sounded.emit("explosion", at)
+
+
+## A lick of fire: forwards from the hero, or all over a patch of ground.
+func _on_flared(at: Vector2, along: Vector2, reach: float) -> void:
+	for i in 12:
+		var fire := Color(1.0, randf_range(0.4, 0.8), 0.12, 0.8 if Settings.flashes else 0.45)
+		if along == Vector2.ZERO:
+			var spot := at + Vector2.from_angle(TAU * i / 12.0 + randf()) * reach * sqrt(randf())
+			_smoke.puff(Vector3(spot.x, 0.15, spot.y), Vector3(0, 1.6, 0), randf_range(0.7, 1.3), 0.5, fire)
+		else:
+			var way := along.rotated(randf_range(-0.6, 0.6)) * reach / 0.4
+			_smoke.puff(Vector3(at.x + along.x * 0.7, 1.0, at.y + along.y * 0.7), Vector3(way.x, 0.3, way.y), randf_range(0.9, 1.7), 0.4, fire)
+	_smoke.light_ground(at + along * reach * 0.5, reach, 0.15)
 
 
 func _process(_delta: float) -> void:
