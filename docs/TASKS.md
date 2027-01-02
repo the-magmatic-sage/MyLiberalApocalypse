@@ -12,6 +12,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 - [ ] Propane Launcher and Leaf Blower Flamer
 - [x] Brain Cells, levels, eleven Gains (stat boosts)
 - [x] Character select with all six heroes, as box figures
+- [x] Three skills per hero on Q, E and R, four weapon slots, F to pick up
 - [x] Citizens to rescue, paid in Brain Cells
 - [x] Every menu and the fight display in one style: title, hero select, level-up, break, settings, results, credits
 - [x] Aura Coins, the mall, and 28 pieces of clothing

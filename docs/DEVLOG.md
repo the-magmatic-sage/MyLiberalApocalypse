@@ -48,3 +48,7 @@ Dated record of the work. Never change the date of an entry.
 - Engelbert asked for music and background sound. Written in code with Claude: a title theme, Mission 1 in Texas with a calm and a fight layer, a boss track, the van hold, the ending, four stings and a dusk ambience. In a real browser the first version froze the game and did not loop, so music now streams.
 - Engelbert approved merging all open work. Claude joined pull requests 10 to 21 into one game: route, sounds, music, menus, guns and crates, movement and gore, the mall, Mission 1, ground and light, props, vehicles, houses, size savings and Chad's new look. The parts were made to work together and the menus moved to the front road, where nothing hides the hero.
 - The camera now stops short of the map edge, so the bare land outside the walls no longer fills half the screen at the armadillo and the cactus.
+
+## 2027-01-02
+
+- Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.
