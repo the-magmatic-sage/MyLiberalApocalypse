@@ -24,5 +24,7 @@ tools/setup_godot.sh          install Godot and the web template (Linux)
 tools/test.sh [test_rules]    all tests, or one file
 tools/build.sh                browser ZIP, checked against the limits
 tools/serve.sh                play it at http://localhost:8000
+python3 tools/one_file.py builds/web builds/play.html   one file to double-click
+godot --headless --fixed-fps 60 res://tools/playbot/play.tscn -- 1   a bot plays Mission 1 and prints the times
 python3 tools/map_code.py     refresh the Graphify map after adding files
 ```

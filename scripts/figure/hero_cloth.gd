@@ -25,6 +25,8 @@ const THICKNESS := 0.014
 ## Further than this in one step is a jump, not a move, so the cloth starts again.
 const JUMP := 1.5
 var rig: Skeleton3D
+## Extra room for bought trousers under the cloth, in metres.
+var padding := 0.0
 var _cut: Dictionary
 ## Bone at one end, its offset, bone at the other end, its offset, radius.
 var _body: Array[Array] = []
@@ -195,7 +197,7 @@ func _push_out(size: float, turned: Basis) -> void:
 		var a := _ends[k * 2]
 		var line := _ends[k * 2 + 1] - a
 		var squared := maxf(line.length_squared(), 0.0001)
-		var radius := _radii[k] * size
+		var radius := (_radii[k] + padding) * size
 		for i in _now.size():
 			var at := _now[i]
 			var out := at - a - line * clampf((at - a).dot(line) / squared, 0.0, 1.0)

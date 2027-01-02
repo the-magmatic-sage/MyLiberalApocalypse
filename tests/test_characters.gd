@@ -11,7 +11,11 @@ func test_every_character_is_complete(t: Node) -> void:
 		var player := Player.new()
 		player.become(id)
 		t.check(player.health == player.max_health(), "%s should start with full health" % id)
-		t.check(player.weapons.size() == Db.table("weapons").size(), "%s should be able to use every weapon" % id)
+		for gun: String in Armoury.ids():
+			Armoury.carry(0, gun)
+			player.take_guns()
+			t.check(player.weapon().id == gun, "%s should be able to use every weapon" % id)
+		Armoury.reset()
 		player.free()
 
 
@@ -45,7 +49,7 @@ func test_crits_follow_their_chance(t: Node) -> void:
 	player.become("dot")
 	var crits := 0
 	for i in 4000:
-		if player._rolled(10.0) > 15.0:
+		if player.rolled(10.0) > 15.0:
 			crits += 1
 	t.check(absf(crits / 4000.0 - 0.15) < 0.03, "Dot should crit about 15%% of the time, got %d" % crits)
 	player.free()
@@ -122,6 +126,7 @@ func test_marksmen_shoot_further(t: Node) -> void:
 
 func test_select_screen_starts_the_picked_hero(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game._open_roster()
 	game._roster.pick(1)
@@ -138,6 +143,7 @@ func test_select_screen_starts_the_picked_hero(t: Node) -> void:
 
 func _game(t: Node, id: String) -> Main:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game.start(id)
 	await _frames(t, 2)

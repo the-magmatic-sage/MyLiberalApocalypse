@@ -18,8 +18,8 @@ const LOOKS := {
 	"dot": {"melanin": 0.27, "iris": "5a3a20", "inner": "8a5a2c", "lips": Vector2(0.12, 0.17), "width": 0.50, "lid": 0.10, "lashes": 0.8},
 	"mark": {"melanin": 0.36, "iris": "3a2416", "inner": "5e3c20", "lips": Vector2(0.09, 0.14), "width": 0.54, "lid": 0.36, "lashes": 0.35},
 	"roxy": {"melanin": 0.58, "iris": "3a2114", "inner": "5c3820", "lips": Vector2(0.15, 0.20), "width": 0.56, "lid": 0.12, "lashes": 0.8},
-	"aleika": {"melanin": 0.22, "iris": "4c5a30", "inner": "8c6a34", "lips": Vector2(0.11, 0.16), "width": 0.50, "lid": 0.16, "lashes": 0.8},
-	"red": {"melanin": 0.21, "iris": "2e1c12", "inner": "4a2e1a", "lips": Vector2(0.085, 0.13), "width": 0.54, "lid": 0.24, "lashes": 0.15},
+	"aleika": {"melanin": 0.16, "iris": "4c5a30", "inner": "8c6a34", "lips": Vector2(0.11, 0.16), "width": 0.50, "lid": 0.16, "lashes": 0.8},
+	"red": {"melanin": 0.18, "iris": "2e1c12", "inner": "4a2e1a", "lips": Vector2(0.085, 0.13), "width": 0.54, "lid": 0.24, "lashes": 0.15},
 }
 
 var skin := ShaderMaterial.new()
@@ -41,8 +41,10 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 	eye.set_shader_parameter("lashes", look["lashes"])
 	tint(look["melanin"], 0.6)
 	for body: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		if body.skin == null:
+			continue  # Not part of the body: the trail of the melee weapon
 		var old := body.mesh.surface_get_material(0) as BaseMaterial3D
-		if body.skin == null or old == null:
+		if old == null:
 			continue
 		skin.set_shader_parameter("colour_map", old.albedo_texture)
 		skin.set_shader_parameter("normal_map", old.normal_texture)

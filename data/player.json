@@ -4,6 +4,7 @@
   "move_speed": 6.0,
   "pickup_radius": 2.5,
   "hurt_invulnerable": 0.4,
+  "regen": {"delay": 4, "per_second": 4},
   "dodge": {"distance": 4.0, "time": 0.25, "invulnerable": 0.2, "recovery": 1.2},
   "swing": {"windup": 0.35, "damage": 60, "arc_degrees": 150, "range": 3.0, "knockback": 14.0, "recovery": 0.5},
   "heat": {"capacity": 100, "cool_per_second": 40, "cool_delay": 0.4, "overheat_lock": 1.5},

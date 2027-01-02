@@ -7,6 +7,8 @@ signal started(cause: Dictionary)
 
 var next_in := 0.0
 var current_id := ""
+## How many causes have come and gone.
+var seen := 0
 
 var _pending_id := ""
 var _timing: Dictionary = Db.table("causes")["timing"]
@@ -31,6 +33,7 @@ func tick(delta: float) -> void:
 		announced.emit(row(_pending_id))
 	if next_in <= 0.0:
 		current_id = _pending_id
+		seen += 1
 		_pending_id = ""
 		next_in += float(_timing["interval"])
 		started.emit(row(current_id))

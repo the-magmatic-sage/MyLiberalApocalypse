@@ -1,0 +1,10 @@
+{
+  "silencer": {"name": "Inside Voice", "kind": "Silencer", "slot": "muzzle", "text": "Crits 10% more often. Shorter range. No flash.", "crit": 0.1, "change": {"range": -0.12}},
+  "brake": {"name": "Anger Management", "kind": "Muzzle brake", "slot": "muzzle", "text": "20% tighter and hits push harder. Big flash.", "change": {"spread_degrees": -0.2, "knockback": 0.35}},
+  "dot": {"name": "Red Flag", "kind": "Red dot", "slot": "sight", "text": "30% tighter aim.", "change": {"spread_degrees": -0.3}},
+  "scope": {"name": "Background Check", "kind": "Scope", "slot": "sight", "text": "25% more range. A little slower on your feet.", "change": {"range": 0.25, "carry": -0.04}},
+  "grip": {"name": "Coping Mechanism", "kind": "Foregrip", "slot": "under", "text": "25% tighter aim, 8% faster reload.", "change": {"spread_degrees": -0.25, "reload": -0.08}},
+  "laser": {"name": "Passive Aggression", "kind": "Laser sight", "slot": "under", "text": "Shows the line of fire. Crits 6% more often.", "crit": 0.06, "change": {}},
+  "big_mag": {"name": "Second Helping", "kind": "Bigger magazine", "slot": "magazine", "text": "40% more rounds. Reload takes 15% longer.", "change": {"magazine": 0.4, "reload": 0.15}},
+  "fast_mag": {"name": "Short Attention Span", "kind": "Quick magazine", "slot": "magazine", "text": "Reload is 30% faster. 15% fewer rounds.", "change": {"magazine": -0.15, "reload": -0.3}}
+}

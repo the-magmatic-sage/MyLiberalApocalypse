@@ -4,6 +4,7 @@ extends RefCounted
 
 func test_full_loop(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	await _frames(t, 3)
 	t.check(game.state == Main.State.TITLE, "it should open on the title")
@@ -29,6 +30,7 @@ func test_full_loop(t: Node) -> void:
 
 func test_saving_a_citizen_pays(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game.start()
 	game.player.invincible = true
@@ -45,6 +47,7 @@ func test_saving_a_citizen_pays(t: Node) -> void:
 
 func test_dodge_distance(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game.start()
 	await _frames(t, 2)
@@ -60,6 +63,7 @@ func test_dodge_distance(t: Node) -> void:
 
 func test_speed_test_reaches_300(t: Node) -> void:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
+	game.mission_id = "test_arena"
 	t.add_child(game)
 	game.start()
 	game.set_stress(3)

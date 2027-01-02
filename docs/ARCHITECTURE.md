@@ -5,16 +5,31 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | Path | Holds |
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
-| `scripts/core/` | `main` (title, play, death, ending), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (test ground), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
-| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `hero_body` (a playable hero's movement), `hero_look` (skin, eyes, and hats or packs as models of their own; each hero sets their own melanin and iris), `hero_face` (blinks, glances, habits, and faces for shooting, shouting and pain), `hero_cloth` (loose cloth that collides with hips and legs; each hero has a cut), `forearm_twist` (shares a wrist's turn with the forearm) |
-| `scripts/player/` | `player` (movement, dodge, swing, aim), `weapon` (fire timing and heat), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
-| `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours) |
+| `scripts/core/` | `main` (moves between title, hero select, fight, break and results), `showcase` (light, and the live picture behind the title), `settings` (saved options), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (the grey test ground the tests use), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
+| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `figure` (what the player script may ask of any hero), `hero_body` (the sculpted kind), `box_body` (the placeholder kind), `hero_look` (skin, eyes, and hats or packs as models of their own; each hero sets their own melanin and iris), `hero_face` (blinks, glances, habits, and faces for shooting, shouting and pain), `hero_cloth` (loose cloth that collides with hips and legs; each hero has a cut), `forearm_twist` (shares a wrist's turn with the forearm) |
+| `scripts/motion/` | `footwork` (gait, foot locking, stride warping), `body_weight` (lean, crouch, hang time, landing), `spring`, `ragdoll`, `ground` (height and slope, flat until a map calls `Ground.set_heights()`) |
+| `scripts/weapons/` | `armoury` (which guns, attachments and paint), `gun_model` and `gun_rig` (the gun in the hands), `reload_moves` (when the hand is where), `gun_fx`, `smoke`, `spent`, `grenades` (what shots show) |
+| `scripts/player/` | `player` (movement, dodge, swing, aim), `gunplay` (aiming and firing), `weapon` (fire timing, heat, rounds and reloads), `levels` (Brain Cells and the cards on offer), `skill` (the R skill), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
+| `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours), `crowd_motion` (lean, flinch, blends, step length), `casualties` (what a blow does to a body), `wounds` (which parts a hit tears off), `gore` (blood pools, two draw calls), `fallen` (bodies and pieces, 8 moving at once), `crowd_joints` (joints in every baked frame) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
-| `scripts/mission/` | `mission` (objectives), `cause_director` (the Current Thing) |
-| `scripts/ui/` | `hud`, `citizen_markers` (badges over citizens), `choice` (level-up cards), `roster` (character select) |
+| `scripts/swarm/nav.gd` | Blocked ground in 1 m cells, and the way to the hero around it |
+| `scripts/level/` | `level` (builds a place from `data/maps.json`), `mason` (boxes and balls merged into one mesh), `warnings` (red ground shapes, used by every boss attack) |
+| `scripts/level/props.gd`, `clutter.gd` | `props` (loads the 32 props and 24 vehicles and merges them per 30 m tile, one mesh for each of the two picture sheets; says which ones block, which stop shots, and which take a paint colour), `clutter` (where they stand in each place) |
+| `scripts/level/houses.gd` | The six houses, built with Mason: shingle or metal roofs, garages, awnings, dormers. Each fills its block in `maps.json` exactly. `scenery.gdshader` opens a hole in any roof or tree that stands between the camera and the hero; it counts on `Main.CAMERA_OFFSET` |
+| `scripts/level/plants.gd` | Grass, garden plants, flowers and fir trees, made from bent leaves in code, so there is no file to download. Merged per 30 m tile, one material (`shaders/plants.gdshader`, wind included). All but the firs stay under hip height |
+| `tools/props/` | `make_props.py` builds and paints every prop into `assets/models/props.glb` and its two pictures. A new prop is one function there and a row in `clutter.gd`. `make_vehicles.py` does the same for cars, bikes, construction and service vehicles and garden tools (`garden.py`), all in `vehicles.glb`. Its colour picture stays at 2048, because at 1024 the lettering on the trucks cannot be read |
+| `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board` |
+| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `mascot`, `van`, `cause_director` (the Current Thing) |
+| `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
+| `assets/fonts/` | Passion One and Barlow Condensed, with their licences |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/`. `anatomy.py` holds the body and each hero's measurements, `heroes.py` their faces and clothes, `make_hero.py` bakes them, `check_shape.py` measures them |
-| `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet |
+| `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet, and `motion_room.tscn` (F6) to watch movement up close on bumpy ground |
+| `scripts/audio/` | `sfx` (plays effects, autoload `Sfx`), `sound_table` (loudness and limits), `game_sounds` (listens to the fight), `music` (crossfades, fight layer, stings, ducking), `conductor` (listens to `main` and picks the track) |
+| `assets/audio/` | Music, stings and ambience, made by `tools/music/` |
+| `assets/audio/sfx/` | Sound effects, made by `tools/sound/` |
+| `assets/ground/` | Ground pictures, made by `tools/textures/make_ground.py` |
 | `shaders/` | `swarm` (moves, clothes, signs and hit flash of the crowd) |
+| `tools/playbot/` | `play` (a bot that plays a whole mission and prints the times), `tour` (pictures of every part), `clock` (work per tick) |
 | `tests/` | `runner` and `test_*.gd` |
 | `graphify-out/` | Code map for `graphify query "..."`. Graphify cannot read GDScript, so `tools/map_code.py` builds it |
 
@@ -26,9 +41,17 @@ Only the public functions touch the arrays: `spawn`, `step`, `clear`, `damage_ra
 
 Citizens are not in the swarm, so nothing that damages the swarm can hurt them. Each tick `Citizens` writes their positions into `swarm.prey`, and a zombie with a citizen closer than the hero chases that instead. They are drawn in a second call.
 
+A zombie that is knocked out leaves the arrays at once, so it cannot hurt or block anyone. `killed` fires then, and its body tumbles as a ragdoll and lies there for 7 seconds. With `Settings.gore` off it stays whole and `popped` fires when it bursts like a toy. Callers of `damage_ray` and `damage_arc` say what kind of blow it was (`Wounds.Kind`), and the swarm works out the rest. Ragdolls are in the same draw call: `fallen` writes their transforms to a small picture that the shader reads. After rebuilding the crowd mesh with `pack_crowd.gd`, run `tools/sculpt/pack_joints.gd` too.
+
 A cause is a row in `data/causes.json` that changes shared movement numbers. Three are built: BAN RUNNING, END PERSONAL SPACE and ABOLISH LEFT TURNS. The rest have `"built": false` and are never picked.
 
-Elites and bosses will be normal scenes, at most 12 alive.
+Bosses and mascots are `Foe` nodes in `swarm.foes`. Every weapon, skill and helper hits them through the swarm, so none needs its own boss code. Elites will be the same, at most 12 alive.
+
+Walls are `TALL` (stop feet and shots) or `LOW` (stop feet only). The way to the hero is flooded out from the hero, 400 cells a tick.
+
+## A new mission
+
+A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint.
 
 ## Stat bonuses
 
@@ -37,6 +60,83 @@ Gains and, later, gear call `player.boosts.add(stat, amount)`. Anything that use
 ## Heroes
 
 One `Player` script for all. `become(id)` reads a row of `data/characters.json`: bonuses, an always-on perk (`swing`, `companions`, `dodge_hit`, `meal`, `prepared`, `marksman`) and a `skill`. A skill is one of four kinds: `blast`, `freeze`, `buff`, `summon`. A new hero is a new row plus a figure in `shapes.gd`.
+
+## Weapons
+
+Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The others have a magazine and reload; spare rounds never run out. Every hero can use all of them.
+
+- `data/weapons.json` has the numbers, `data/attachments.json` what bolts on, `data/gun_looks.json` the model, sounds, recoil, colours and slots.
+- `Armoury` keeps the two carried guns, attachments and paint in `user://weapons.cfg`. Add up attachments only in `Armoury.stats()`.
+- `GunRig` is the only thing that moves a gun. A figure asks it where the hands go (`grip`), how the gun tips (`gun_offset`) and how the spine turns (`spine`). To change a reload, edit the tables in `reload_moves.gd`; a test checks that no hand is more than 3.5 cm off.
+- The player's rigs are replaced whenever the guns change. Listen to `guns_changed` and connect to the new ones, as `GunFx` does.
+- A gun's model has nodes for its moving parts and `at_` markers for the grip, muzzle, sight and so on. Make them with `python3 tools/guns/make_guns.py FOLDER_WITH_THE_PACK`, then `tools/guns/silhouettes.py` for the small pictures. The pack itself stays out of the repo.
+- Paint: the alpha of each corner's colour says who paints it (see `shaders/gun.gdshader`).
+- `Melee` is what the right hand swings on a heavy swing, while the left takes the gun along. It is looks and sound only: all seven hit by the `swing` numbers in `data/player.json`. Its list, and what each hero brings, is at the top of `melee.gd`; `Armoury.swung` keeps the player's choice. Remake the models with `python3 tools/guns/make_melee.py FOLDER_WITH_THE_PACKS`.
+- Compare the melee models with the packs they came from: `python3 tools/guns/compare.py FOLDER_WITH_THE_PACKS SHEET.png` (needs OpenCV, which stays out of the game).
+- Look at a gun up close with `tools/rigs/gun_room.tscn`.
+
+## Supply crates
+
+`Chests` drops up to four crates in a run: after 20 kills, after each objective, and every 70 kills more. Going back to a checkpoint does not bring new ones. Standing next to one opens it. `Finds` decides what is inside as the run starts, so that `Chests` can build those guns before the fight. `Progress` keeps what was found and the Aura Coins; always go through it. The two starter guns and each hero's own melee weapon are free, everything else has to be found. Anything can be tried at the bench, but `Armoury.drop_locked()` keeps what was not found from coming along. The crate model comes from `tools/guns/make_crate.py`.
+
+`Figure.looking` is the place the hero's head turns to. `Gunplay.aim()` sets it to the point under the cursor.
+
+## Money, unlocks and clothes
+
+- `Progress` is the only owner of `user://progress.cfg`: Aura Coins and every unlock. Use `Progress.owns(kind, id)`, `unlock(kind, id)`, `buy(kind, id, price)` and `earn(coins)`. Kinds so far: `clothes`, and `gun`, `attachment`, `melee` for weapon chests.
+- Coins on the ground are `AuraCoins`. `Main.purse` counts one run and is saved whenever the fight stops. Prices and pay are in `data/mall.json`.
+- `Wardrobe` keeps what each hero wears. Clothes never change a stat.
+- `Dresser` puts an outfit on a figure, sculpted or boxes. Items with a `model` hang on a bone and are measured from the body at rest. Items with a `cloth` are cut by `Tailor` from the hero's own mesh, with the same bones, so they fit any hero with humanoid bone names. Skin under a garment is left out, and hair is pressed flat under a hat.
+- A built-in hat or backpack that should hide is a mesh called `OwnHead` or `OwnBack` under the skeleton.
+- Remake the items with `python3 tools/clothes/make_clothes.py`. See them on any hero in `tools/rigs/fitting_room.tscn`; run it with `-- icons assets/ui/clothes` to redraw the mall's pictures.
+- A new piece: a row in `data/mall.json`, its model or pattern, and its picture. A store holds six at most.
+
+## Sound effects
+
+`Sfx.play("explosion", at)` from anywhere. Leave `at` out for sounds without a place. `Sfx.loop("van_loop", true)` starts a repeating one. At most 24 effects sound at once, and each has its own limit in `sound_table`, so 300 zombies stay readable. Important sounds take a voice from chatter.
+
+`GameSounds` connects to signals and watches the run, so fight code has no audio in it. Every button clicks by itself. Effects use the `Sfx` bus, or `Master` while that bus does not exist. Big moments call `duck(seconds)` on the group `music`.
+
+Names ending in a number are versions of one sound, picked at random. To add a sound: a recipe in `tools/sound/`, then a row in `sound_table`. Gun, reload, casing, crate and melee sounds are cut from CC0 recordings by `tools/sound/recorded.py`; it needs a folder with the recordings, which are not in the repository.
+
+## Menus and display
+
+The look is a hardware-store clearance flyer: ink, cream paper, price stickers and hazard tape. Take colours, fonts and shapes from `Look`, never from a new number. Panels draw themselves and redraw only when what they show has changed.
+
+`Main._enter(state)` closes every screen and shows what the state needs. A new menu extends `GameScreen`, builds itself in `_build()` and sets `first` to the button that Enter or A should press. Menus send signals up; only `Main` changes the state. Settings show a volume slider for each audio bus that exists.
+
+When a source is added to `CREDITS_AND_DISCLOSURES.md`, add it to `credits_screen.gd` too, without a link.
+
+## Ground, light and water
+
+Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` paints one picture of the map from above: sun blocked, dark corners, worn edges, lamp light. `shaders/air.gdshaderinc` shares it with the ground, scenery, water and crowd. `SoftShadows` draws the shadows of everything that moves in one call. The playing field is flat; only the hills outside the walls have height.
+
+| Effect | How it works in the Compatibility renderer |
+| --- | --- |
+| Noise, normal and roughness maps, ambient occlusion | Five 2 m tiles in two texture arrays, never the same spot twice (see Size), plus dark corners in the map picture |
+| Soft shadows | Painted for what stands still, worked out per pixel for what moves |
+| ACES, bloom | Built into Godot's `Environment`. Anything brighter than 1.1 blooms |
+| Volumetric fog | Needs Forward+. Instead `mist_over()` takes three steps through the lowest 2.6 m of air, with shafts from the map picture |
+| Subsurface scattering | Needs Forward+. Instead leaves and the crowd let sun through from behind. Hero skin is separate work |
+| Planar reflection | `Pond` draws the scene from under the water at a third of the size, only while the pond is on screen |
+| Caustics | Two sliding noise nets on the pond's floor |
+
+`Atmosphere.set_pretty(false)` drops bloom, mist and the reflection. G does it by hand, and five seconds under 42 fps does it automatically. If it is still slow, the 3D picture is drawn at 80% and then 65% size and stretched; a step that does not help is undone. The HUD stays sharp. `Mason` colours say what a thing is made of in their alpha: `METAL`, `LEAF`, `BRICK`, or 1 for plain paint.
+
+## Size
+
+`tools/build.sh` ends with `tools/size_report.py`: the heaviest files, zipped and in graphics memory, and any file packed twice.
+
+- **Ground:** `shaders/tiling.gdshaderinc` hides repeats, so a 256-pixel tile covers 2 m. `scatter()` is stochastic tiling for grass, dirt and asphalt, 1.5 reads per picture on average. `shuffle_bricks()` and `turn_slabs()` swap whole stones for one read. New ground types should use one of the three, not a larger picture
+- **Crowd:** `CrowdFrames` stores each point's movement once and copies it out at load, because the mesh repeats points at paint seams
+- **Pictures:** the camera shows about 65 pixels per metre at 1080p. A prop sheet needs no more than twice that; set `process/size_limit` in its `.import` and keep the large original in Git
+- **Mirror:** the crowd is on layer 2, so the pond does not draw it a second time
+
+## Music
+
+`Main` owns `music`. `Conductor.scene_for` picks the mission track: the boss track while `mission.fighting` is true, the last stand from the final hold onwards, Texas otherwise. Anything loud calls `get_tree().call_group("music", "duck", seconds)`. Volume settings belong on the buses Music, Ambience, Sfx and Voice; `music` only fades its own players.
+
+Music streams instead of using the browser's sample playback, which unpacks whole songs at once and does not loop them cleanly. The 200 ms web audio buffer covers slow frames. Sound effects keep sample playback, so the buffer does not delay them.
 
 ## Rules
 

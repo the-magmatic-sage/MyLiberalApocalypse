@@ -4,7 +4,7 @@ shader_type spatial;
 
 uniform sampler2D colour_map : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
-// Red: how thin. Green: roughness. Blue: 0 not skin, 0.4 skin, 1 a vein. Made by tools/sculpt/make_chad.py.
+// Red: how thin. Green: roughness. Blue: 0 not skin, 0.4 skin, 1 a vein. Made by tools/sculpt/make_hero.py.
 uniform sampler2D surface_map : hint_default_black, filter_linear_mipmap;
 // The skin colour painted in colour_map, as linear light, so that it can be swapped for the one worked out below.
 const vec3 PAINTED = vec3(0.680, 0.328, 0.171);
