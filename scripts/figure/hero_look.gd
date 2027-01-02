@@ -24,7 +24,7 @@ const LOOKS := {
 	"dot": {"melanin": 0.27, "iris": "5a3a20", "inner": "8a5a2c", "lips": Vector2(0.12, 0.17), "width": 0.50, "lid": 0.10, "lashes": 0.8, "eye": Vector2(1.16, 1.24), "tilt": 3.0},
 	"mark": {"melanin": 0.30, "iris": "3a2416", "inner": "5e3c20", "lips": Vector2(0.09, 0.14), "width": 0.54, "lid": 0.36, "lashes": 0.35, "eye": Vector2(1.0, 0.90), "tilt": -4.0},
 	"roxy": {"melanin": 0.58, "iris": "3a2114", "inner": "5c3820", "lips": Vector2(0.15, 0.20), "width": 0.56, "lid": 0.12, "lashes": 0.8, "eye": Vector2(1.14, 1.0), "tilt": 8.0},
-	"aleika": {"melanin": 0.16, "iris": "4c5a30", "inner": "8c6a34", "lips": Vector2(0.11, 0.16), "width": 0.50, "lid": 0.16, "lashes": 0.8, "eye": Vector2(1.18, 1.12), "tilt": 5.0},
+	"aleika": {"melanin": 0.25, "iris": "4a2c18", "inner": "7a4c28", "lips": Vector2(0.11, 0.16), "width": 0.50, "lid": 0.16, "lashes": 0.8, "eye": Vector2(1.18, 1.12), "tilt": 5.0},
 	"red": {"melanin": 0.18, "iris": "2e1c12", "inner": "4a2e1a", "lips": Vector2(0.085, 0.13), "width": 0.54, "lid": 0.24, "lashes": 0.15, "eye": Vector2(1.02, 0.84), "tilt": 3.0},
 }
 
