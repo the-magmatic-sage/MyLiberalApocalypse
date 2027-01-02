@@ -1,15 +1,15 @@
 extends Node3D
-## Chad up close, with sliders for his skin, eyes and light. Drag to look round, wheel to zoom.
+## Every hero up close, with sliders for skin, eyes and light. Drag to look round, wheel to zoom.
 ## Run it in the editor with F6, or in a browser with tools/build_viewer.sh.
 
-const VIEWS := {"Body": [Vector3(0, 1.0, 0), 4.2], "Face": [Vector3(0, 1.82, 0.08), 0.85], "Eye": [Vector3(0.045, 1.81, 0.14), 0.3], "Arm": [Vector3(0.3, 1.3, 0.25), 1.3], "Vest": [Vector3(0, 1.0, 0), 1.9], "Skin range": [Vector3(0, 1.0, -6), 3.6]}
+const VIEWS := {"Body": [Vector3(0, 1.0, 0), 4.2], "Face": [Vector3(0, 0, 0.06), 0.8], "Eye": [Vector3(0.04, 0.005, 0.1), 0.3], "Arm": [Vector3(0.3, 1.3, 0.25), 1.3], "Vest": [Vector3(0, 1.0, 0), 1.9], "Skin range": [Vector3(0, 1.0, -6), 3.6]}
 const SLIDERS: Array[Array] = [  # name, parameter, lowest, highest, start, whose
 	["Melanin", "melanin", 0.05, 0.45, 0.2, "skin"], ["Blood", "blood", 0.0, 1.5, 0.6, "skin"],
 	["Veins", "veins", 0.0, 2.0, 1.0, "skin"], ["Soft light (scattering)", "scatter", 0.0, 2.0, 1.0, "skin"],
 	["Light shining through", "transmission", 0.0, 2.0, 1.0, "skin"], ["Pupil size", "pupil", 0.15, 0.7, 0.36, "eye"],
 ]
 
-var chad := HeroBody.new()
+var hero: HeroBody
 var _balls := Node3D.new()
 var _camera := Camera3D.new()
 var _sun := DirectionalLight3D.new()
@@ -17,6 +17,7 @@ var _speed := Label.new()
 var _turn := Vector2(0.35, 0.12)
 var _middle := Vector3(0, 1.0, 0)
 var _far := 4.2
+var _view := "Body"
 var _running := false
 var _spinning := false
 var _time := 0.0
@@ -36,30 +37,36 @@ func _ready() -> void:
 	_sun.light_color = Color("ffbd82")
 	_sun.light_energy = 1.55
 	_camera.near = 0.02
-	for node: Node in [holder, _sun, _camera, chad]:
+	for node: Node in [holder, _sun, _camera]:
 		add_child(node)
 	_light(20.0)
 	_skin_range()
+	show_hero("chad")
 	var panel := VBoxContainer.new()
 	panel.position = Vector2(16, 16)
 	panel.custom_minimum_size.x = 300
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(panel)
+	var heroes := HBoxContainer.new()
+	panel.add_child(heroes)
+	for id: String in HeroLook.LOOKS:
+		_button(heroes, id.capitalize(), func() -> void: show_hero(id))
 	var views := HBoxContainer.new()
 	panel.add_child(views)
 	for title: String in VIEWS:
 		_button(views, title, func() -> void: show_view(title))
 	for row in SLIDERS:
-		var paint: ShaderMaterial = chad.look.skin if row[5] == "skin" else chad.look.eye
-		_slider(panel, row[0], row[2], row[3], row[4], func(value: float) -> void: paint.set_shader_parameter(row[1], value))
-	_slider(panel, "Eye colour", 0.0, 1.0, 0.42, func(value: float) -> void: chad.look.eye.set_shader_parameter("iris", Color.from_hsv(value, 0.4, 0.5)))
+		_slider(panel, row[0], row[2], row[3], row[4], func(value: float) -> void: _change(row[1], value, row[5]))
+	_slider(panel, "Eye colour", 0.0, 1.0, 0.42, func(value: float) -> void: hero.look.eye.set_shader_parameter("iris", Color.from_hsv(value, 0.4, 0.5)))
 	_slider(panel, "Sun direction", 0.0, 360.0, 20.0, _light)
 	var moves := HBoxContainer.new()
 	panel.add_child(moves)
 	_button(moves, "Run", func() -> void: _running = not _running)
 	_button(moves, "Turn", func() -> void: _spinning = not _spinning)
-	_button(moves, "Swing", func() -> void: chad.swing())
+	_button(moves, "Swing", func() -> void: hero.swing())
+	_button(moves, "Habit", func() -> void: hero.face.habit())
+	_button(moves, "Hurt", func() -> void: hero.face.show_face(HeroFace.PAIN, 0.8))
 	panel.add_child(_speed)
 
 
@@ -89,17 +96,35 @@ func _skin_range() -> void:
 	add_child(_balls)
 
 
+func show_hero(id: String) -> void:
+	if hero:
+		hero.queue_free()
+	hero = HeroBody.new()
+	hero.model = "res://assets/models/%s.glb" % id
+	add_child(hero)
+	show_view(_view)
+
+
+func _change(number: String, value: float, whose: String) -> void:
+	(hero.look.skin if whose == "skin" else hero.look.eye).set_shader_parameter(number, value)
+	if number in ["melanin", "blood"]:
+		hero.look.eye.set_shader_parameter(number, value)
+
+
 func show_view(title: String) -> void:
+	_view = title
 	_middle = VIEWS[title][0]
+	if title in ["Face", "Eye"]:
+		_middle.y += (hero.ik.skeleton.get_bone_global_rest(hero.ik.skeleton.find_bone("Head")).origin.y + 0.02) * HeroBody.SIZE
 	_far = VIEWS[title][1]
 	_balls.visible = title == "Skin range"
-	chad.visible = not _balls.visible
+	hero.visible = not _balls.visible
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	chad.velocity = Vector2.from_angle(PI * 0.5 - chad.rotation.y) * (5.0 if _running else 0.0)
-	chad.rotation.y = sin(_time * 1.6) * 1.1 if _spinning else 0.0
+	hero.velocity = Vector2.from_angle(PI * 0.5 - hero.rotation.y) * (5.0 if _running else 0.0)
+	hero.rotation.y = sin(_time * 1.6) * 1.1 if _spinning else 0.0
 	var way := Vector3(sin(_turn.x) * cos(_turn.y), sin(_turn.y), cos(_turn.x) * cos(_turn.y))
 	_camera.fov = 34.0
 	_camera.position = _middle + way * _far

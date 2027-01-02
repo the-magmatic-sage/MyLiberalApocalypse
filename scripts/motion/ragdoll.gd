@@ -136,6 +136,8 @@ func stump_out(part: int, on_body: bool) -> Vector3:
 
 
 func step(delta: float) -> void:
+	if delta <= 0.0:
+		return  # The next step would divide by it.
 	delta = minf(delta, 0.05)
 	age += delta
 	var rise := (at[Joint.NECK].y - _before[Joint.NECK].y) / _last_step

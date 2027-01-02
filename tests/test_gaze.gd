@@ -24,7 +24,7 @@ func _try(t: Node, hero: String) -> void:
 	for target: Vector3 in [Vector3(0, 0.9, 2), Vector3(1.5, 0.9, 3), Vector3(-4, 0.9, 6), Vector3(0, 0.9, 12)]:
 		body.looking = player.to_global(target)
 		var eyes := await _eyes(t, head)
-		var line := (target - Vector3(0, Figure.EYES, 0)).normalized()
+		var line := (target - Vector3(0, body.eyes, 0)).normalized()
 		t.check(eyes.angle_to(line) < 0.12, "looking at %s is %.2f radians off" % [target, eyes.angle_to(line)])
 		t.check(eyes.y < level.y, "the head should tip down to %s" % target)
 	body.looking = player.to_global(Vector3(-5, 0.9, -5))

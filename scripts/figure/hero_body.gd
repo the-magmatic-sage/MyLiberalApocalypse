@@ -15,8 +15,8 @@ const CHEST_SWING := 0.07
 const CHAIN := 0.09
 ## Furthest the hips drop so that both feet reach the ground.
 const MOST_DROP := 0.3
-## Every hero is right-handed: the gun sits this far to the right of its sculpted place.
-const RIGHT_SIDE := Vector3(-0.2, 0, 0)
+## Every hero is right-handed: the gun sits this far to the right of and above its sculpted place.
+const RIGHT_SIDE := Vector3(-0.2, 0.03, 0)
 ## Shoulder to wrist.
 const ARM := 0.6
 ## Ragdoll parts that place bones, and those whose far end a hand or foot follows.
@@ -50,6 +50,7 @@ var _push := Vector3.ZERO
 var _hands: Dictionary[String, Basis] = {}
 var _rest: Dictionary[String, Transform3D] = {}
 var look: HeroLook
+var face: HeroFace
 
 
 func _ready() -> void:
@@ -59,6 +60,7 @@ func _ready() -> void:
 	var skeleton: Skeleton3D = figure.find_children("*", "Skeleton3D", true, false)[0]
 	for bone in skeleton.get_bone_count():
 		_rest[skeleton.get_bone_name(bone)] = skeleton.get_bone_global_rest(bone)
+	eyes = (_rest["Head"].origin.y + HeroLook.EYE_AT.y) * SIZE
 	_grip = _holder(skeleton, "Weapon")
 	_rig = _rig if _rig else GunRig.new("nail_gun")
 	_grip.add_child(_rig)
@@ -78,8 +80,12 @@ func _ready() -> void:
 	ik = FullBodyIK.attach(skeleton)
 	ik.posing.connect(_pose)
 	skeleton.add_child(ForearmTwist.new())
-	look = HeroLook.new(skeleton, load(model.trim_suffix(".glb") + "_surface.png"))
-	add_child(HeroCloth.new(skeleton))
+	var hero := model.get_file().trim_suffix(".glb")
+	look = HeroLook.new(skeleton, model.trim_suffix(".glb"))
+	face = HeroFace.new(skeleton, look, hero)
+	add_child(face)
+	if HeroCloth.CUTS.has(hero):
+		add_child(HeroCloth.new(skeleton, hero))
 
 
 func _holder(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:
@@ -104,6 +110,7 @@ func hold(rig: GunRig) -> void:
 func kick() -> void:
 	_kick = 1.0
 	weight.shove(-Vector2(global_basis.z.x, global_basis.z.z) * 0.55)
+	face.show_face(HeroFace.SHOOT, 0.3)
 
 
 func arm(with: Melee) -> void:
@@ -123,6 +130,7 @@ func swing() -> void:
 	super()
 	_windup = 0.0
 	_swing = 1.0
+	face.show_face(HeroFace.SHOUT, 0.45)
 
 
 func fall(push: Vector2) -> void:
