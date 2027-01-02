@@ -124,3 +124,13 @@ def paint(S, p, n, colour, kinds, group, skin):
     out = out * (1 + edge[:, None] * np.where(skin[:, None], .10, .30)) + edge[:, None] * np.where(skin[:, None], .0, .035)
     out = out * (1 - np.where(skin, .5, .30) * line)[:, None]
     return out * (.86 + .14 * np.clip(n[:, 1], -1, 1))[:, None]
+
+
+def spot(q, x, y, rx, ry):
+    """1 in the middle of a soft patch on both sides of the face, 0 outside."""
+    return np.exp(-((abs(q[:, 0]) - x) / rx) ** 2 - ((q[:, 1] - y) / ry) ** 2) * (q[:, 2] > .02)
+
+
+def tone(amount, colour):
+    """What to multiply skin with, to get this colour as far as amount says."""
+    return 1 + amount[:, None] * (np.array(colour) - 1)

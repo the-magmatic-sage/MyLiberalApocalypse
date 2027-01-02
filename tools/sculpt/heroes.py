@@ -2,6 +2,7 @@
 import numpy as np
 import chars, detail
 from anatomy import *
+from detail import spot, tone
 from sdf import *
 
 
@@ -43,16 +44,6 @@ def head(jaw=.07, chin=.03, cheek=.07, nose=(.012, .016), bridge=.02, lips=1., e
     t, rise = brow
     S.add('brows', brows(q, t, rise, far), browcol, k=.008, disp=lambda p: .0016 * abs(np.sin(p[:, 0] * 420 + 260 * p[:, 1] * np.sign(p[:, 0]))))
     return S
-
-
-def spot(q, x, y, rx, ry):
-    """1 in the middle of a soft patch on both sides of the face, 0 outside."""
-    return np.exp(-((abs(q[:, 0]) - x) / rx) ** 2 - ((q[:, 1] - y) / ry) ** 2) * (q[:, 2] > .02)
-
-
-def tone(amount, colour):
-    """What to multiply skin with, to get this colour as far as amount says."""
-    return 1 + amount[:, None] * (np.array(colour) - 1)
 
 
 def brows(q, t, rise, far=.069):
