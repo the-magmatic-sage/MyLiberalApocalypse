@@ -1,0 +1,575 @@
+{
+ "areas": {
+  "Level-up cards": {
+   "words": "slot machine, cabinet, jackpot, Gains, upgrades, rarity, MID SOLID GOATED, reroll, stat boosts",
+   "start": [
+    "scripts/ui/choice.gd",
+    "scripts/ui/cabinet.gd",
+    "scripts/ui/gain_card.gd",
+    "scripts/ui/gain_symbol.gd",
+    "scripts/player/levels.gd",
+    "scripts/player/boosts.gd",
+    "data/boosts.json",
+    "tools/ui/slot_art.js",
+    "tools/rigs/jackpot_room.gd",
+    "tests/test_jackpot.gd",
+    "tests/test_boosts.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Stat bonuses",
+    "docs/ARCHITECTURE.md#Menus and display"
+   ],
+   "prs": [
+    5,
+    30,
+    41
+   ]
+  },
+  "Menus and fight display": {
+   "words": "UI, UX, HUD, title, hero select, pause, results, settings, credits screen, buttons, fonts, icons, radar, health bar",
+   "start": [
+    "scripts/ui/look.gd",
+    "scripts/ui/game_screen.gd",
+    "scripts/ui/hud.gd",
+    "scripts/ui/menus.gd",
+    "scripts/ui/roster.gd",
+    "scripts/ui/icons.gd",
+    "scripts/ui/zombie_marks.gd",
+    "scripts/ui/foe_tags.gd",
+    "tools/rigs/icon_room.gd",
+    "tests/test_menus.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Menus and display"
+   ],
+   "prs": [
+    11,
+    29,
+    38
+   ]
+  },
+  "Crowd of zombies": {
+   "words": "swarm, Follower, horde, spawn, speed, separation, pathfinding, flow field, multimesh, zombie look",
+   "start": [
+    "scripts/swarm/swarm.gd",
+    "scripts/swarm/swarm_view.gd",
+    "scripts/swarm/nav.gd",
+    "scripts/swarm/crowd_look.gd",
+    "scripts/swarm/crowd_motion.gd",
+    "shaders/swarm.gdshader",
+    "data/enemies.json",
+    "tools/sculpt/make_crowd.py",
+    "tests/test_rules.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Swarm",
+    "docs/DESIGN.md#8. Enemies"
+   ],
+   "prs": [
+    4,
+    16,
+    34
+   ]
+  },
+  "Crowd size and computer speed": {
+   "words": "fps, performance, slow laptop, presets, SLOW PC NORMAL FAST PC, 150 zombies, ease off",
+   "start": [
+    "scripts/mission/crowd_size.gd",
+    "scripts/core/settings.gd",
+    "scripts/core/atmosphere.gd",
+    "scripts/core/speed_meter.gd",
+    "tests/test_crowd_size.gd",
+    "tools/playbot/clock.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Crowd size",
+    "docs/ARCHITECTURE.md#Ground, light and water"
+   ],
+   "prs": [
+    29,
+    15
+   ]
+  },
+  "Special zombies": {
+   "words": "elites, Lantern Bearer, Fact Checker, Student Union, Petitioner, Screecher, Hall Monitor, Doomposter",
+   "start": [
+    "scripts/swarm/elites.gd",
+    "data/enemies.json",
+    "scripts/swarm/swarm.gd"
+   ],
+   "docs": [
+    "docs/DESIGN.md#8. Enemies",
+    "docs/ARCHITECTURE.md#Swarm"
+   ],
+   "prs": [
+    2,
+    33
+   ]
+  },
+  "Blood and ragdolls": {
+   "words": "gore, limbs, decapitate, wounds, bodies, knockback, hit reaction",
+   "start": [
+    "scripts/swarm/casualties.gd",
+    "scripts/swarm/wounds.gd",
+    "scripts/swarm/gore.gd",
+    "scripts/swarm/fallen.gd",
+    "scripts/motion/ragdoll.gd",
+    "tests/test_gore.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Swarm"
+   ],
+   "prs": [
+    16,
+    25
+   ]
+  },
+  "Hero movement and animation": {
+   "words": "gait, walk, run, dodge, footwork, lean, act, kick, punch, IK, pose",
+   "start": [
+    "scripts/motion/footwork.gd",
+    "scripts/motion/body_weight.gd",
+    "scripts/motion/act.gd",
+    "scripts/figure/hero_style.gd",
+    "scripts/figure/hero_body.gd",
+    "scripts/figure/full_body_ik.gd",
+    "tools/rigs/motion_room.gd",
+    "tests/test_motion.gd",
+    "tests/test_figures.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Heroes"
+   ],
+   "prs": [
+    16,
+    34
+   ]
+  },
+  "Hero models and faces": {
+   "words": "Chad, Dot, Mark, Roxy, Aleika, Red, Blender, sculpt, mesh, skin, hair, beard, cloth, portrait",
+   "start": [
+    "scripts/figure/hero_look.gd",
+    "scripts/figure/hero_face.gd",
+    "scripts/figure/hero_cloth.gd",
+    "scripts/figure/hero_body.gd",
+    "scripts/figure/swinging.gd",
+    "tools/characters/README.md",
+    "tools/characters/chad.py",
+    "tools/sculpt/heroes.py",
+    "tools/sculpt/anatomy.py",
+    "tools/sculpt/make_hero.py",
+    "tools/sculpt/check_shape.py",
+    "tools/rigs/character_room.gd",
+    "tools/rigs/portraits.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Heroes"
+   ],
+   "prs": [
+    4,
+    9,
+    17,
+    23,
+    35,
+    42
+   ]
+  },
+  "Heroes and skills": {
+   "words": "classes, characters, Q E R skills, perks, companion, controls, keys, stats per hero",
+   "start": [
+    "data/characters.json",
+    "scripts/player/player.gd",
+    "scripts/player/skill.gd",
+    "scripts/player/rush.gd",
+    "scripts/player/companion.gd",
+    "scripts/motion/act.gd",
+    "tests/test_characters.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Heroes",
+    "docs/LORE.md#The other heroes"
+   ],
+   "prs": [
+    5,
+    7,
+    27
+   ]
+  },
+  "Guns and melee weapons": {
+   "words": "weapons, reload, attachments, silencer, laser sight, paint, recoil, heat, weapon bench, hammer",
+   "start": [
+    "scripts/weapons/armoury.gd",
+    "scripts/weapons/gun_rig.gd",
+    "scripts/weapons/reload_moves.gd",
+    "scripts/weapons/melee.gd",
+    "scripts/player/gunplay.gd",
+    "scripts/player/weapon.gd",
+    "scripts/ui/bench_screen.gd",
+    "data/weapons.json",
+    "data/attachments.json",
+    "data/gun_looks.json",
+    "tools/guns/make_guns.py",
+    "tools/rigs/gun_room.gd",
+    "tests/test_weapons.gd",
+    "tests/test_melee.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Weapons"
+   ],
+   "prs": [
+    18
+   ]
+  },
+  "Supply crates": {
+   "words": "chests, loot, unlock weapons, finds, pick up",
+   "start": [
+    "scripts/loot/chests.gd",
+    "scripts/loot/finds.gd",
+    "scripts/core/progress.gd",
+    "tests/test_chests.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Supply crates"
+   ],
+   "prs": [
+    18
+   ]
+  },
+  "Mall, clothes and Aura Coins": {
+   "words": "shop, currency, outfits, lockers, dye, hats, unlocks, save file",
+   "start": [
+    "scripts/core/progress.gd",
+    "scripts/core/aura_coins.gd",
+    "scripts/clothes/wardrobe.gd",
+    "scripts/clothes/dresser.gd",
+    "scripts/clothes/tailor.gd",
+    "scripts/ui/mall_screen.gd",
+    "data/mall.json",
+    "data/lockers.json",
+    "tools/clothes/make_clothes.py",
+    "tools/clothes/make_lockers.py",
+    "tools/clothes/make_dyes.py",
+    "tools/rigs/fitting_room.gd",
+    "tests/test_mall.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Money, unlocks and clothes"
+   ],
+   "prs": [
+    20,
+    32
+   ]
+  },
+  "Citizens to rescue": {
+   "words": "people, civilians, bite, infection, saving",
+   "start": [
+    "scripts/citizens/citizens.gd",
+    "scripts/ui/citizen_markers.gd",
+    "data/citizens.json",
+    "tools/sculpt/make_citizens.py",
+    "tests/test_citizens.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Swarm"
+   ],
+   "prs": [
+    8
+   ]
+  },
+  "Mission 1: Pleasant Acres, Texas": {
+   "words": "suburb, mascots, Lawnmower Larry, The Board, extraction, checkpoint, van, balance, boss health",
+   "start": [
+    "scripts/mission/mission.gd",
+    "scripts/mission/stage.gd",
+    "scripts/mission/mascot.gd",
+    "scripts/mission/van.gd",
+    "scripts/boss/larry.gd",
+    "scripts/boss/board.gd",
+    "scripts/level/level.gd",
+    "data/missions.json",
+    "data/maps.json",
+    "data/bosses.json",
+    "tools/playbot/play.gd",
+    "tests/test_mission_one.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#A new mission",
+    "docs/DESIGN.md#9. Missions"
+   ],
+   "prs": [
+    13,
+    31,
+    24
+   ]
+  },
+  "Mission 2: Unlearning University, Tennessee": {
+   "words": "campus, scanner, Professor Tenure, The Occupation, Protester, boss health",
+   "start": [
+    "scripts/level/campus.gd",
+    "scripts/mission/scanner.gd",
+    "scripts/boss/tenure.gd",
+    "scripts/boss/occupation.gd",
+    "scripts/boss/protester.gd",
+    "scripts/swarm/elites.gd",
+    "data/missions.json",
+    "data/bosses.json",
+    "tools/sculpt/make_boss.py",
+    "tests/test_mission_two.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#A new mission",
+    "docs/DESIGN.md#9. Missions"
+   ],
+   "prs": [
+    33,
+    37
+   ]
+  },
+  "Mission 3: Influencer Hills, New Jersey": {
+   "words": "not built, Industry Plant Streamer, inner circle, cyborg dog, ring lights",
+   "start": [
+    "scripts/mission/stage.gd",
+    "scripts/boss/boss.gd",
+    "data/missions.json",
+    "data/maps.json"
+   ],
+   "docs": [
+    "docs/bosses/industry-plant-streamer.md#The fight at a glance",
+    "docs/ARCHITECTURE.md#A new mission",
+    "docs/DESIGN.md#9. Missions"
+   ],
+   "prs": [
+    1,
+    14
+   ]
+  },
+  "Prologue, Premium Plaza and the ending": {
+   "words": "not built, warehouse, New York, Supervisor, Chip Premium, New World Odor, final boss, Overtime, story cards, radio",
+   "start": [
+    "scripts/level/city.gd",
+    "scripts/boss/boss.gd",
+    "tools/playbot/city.gd"
+   ],
+   "docs": [
+    "docs/DESIGN.md#9. Missions",
+    "docs/LORE.md#The villains",
+    "docs/LORE.md#How the player learns it"
+   ],
+   "prs": [
+    2,
+    6,
+    14,
+    28
+   ]
+  },
+  "Story and satire rules": {
+   "words": "lore, Free Thinkers, causes, slogans, signs, jokes, radio lines, names to avoid, Twitch",
+   "start": [
+    "data/causes.json",
+    "scripts/mission/cause_director.gd"
+   ],
+   "docs": [
+    "docs/LORE.md#What happened",
+    "docs/LORE.md#Keep it satire",
+    "docs/LORE.md#Chad, and why he is immune"
+   ],
+   "prs": [
+    2,
+    3,
+    6,
+    25
+   ]
+  },
+  "The Current Thing": {
+   "words": "causes, BAN RUNNING, banner, changing rules",
+   "start": [
+    "scripts/mission/cause_director.gd",
+    "scripts/ui/thing_panel.gd",
+    "data/causes.json"
+   ],
+   "docs": [
+    "docs/DESIGN.md#2. The Current Thing",
+    "docs/ARCHITECTURE.md#Swarm"
+   ],
+   "prs": []
+  },
+  "Loot packs, Bad Ideas and call-ins": {
+   "words": "not built, gear, affixes, fusion, orbital, Forklift Drop, Cursed Gamer Chair",
+   "start": [
+    "scripts/player/boosts.gd",
+    "scripts/loot/finds.gd",
+    "scripts/player/levels.gd"
+   ],
+   "docs": [
+    "docs/DESIGN.md#5. Loot",
+    "docs/DESIGN.md#6. Bad Ideas",
+    "docs/DESIGN.md#7. Call-ins",
+    "docs/ARCHITECTURE.md#Stat bonuses"
+   ],
+   "prs": []
+  },
+  "Ground, light and water": {
+   "words": "terrain, roads, paths, puddles, grass, fog, shadows, pond, bloom, sun",
+   "start": [
+    "scripts/level/ground_plan.gd",
+    "scripts/level/terrain.gd",
+    "scripts/level/pond.gd",
+    "scripts/core/atmosphere.gd",
+    "scripts/core/soft_shadows.gd",
+    "shaders/ground.gdshader",
+    "shaders/ground_details.gdshader",
+    "shaders/water.gdshader",
+    "tools/textures/make_ground.py",
+    "tests/test_terrain.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Ground, light and water"
+   ],
+   "prs": [
+    15,
+    39
+   ]
+  },
+  "Buildings and materials": {
+   "words": "houses, walls, roofs, windows, brick, Mason, curves, city kit, trees",
+   "start": [
+    "scripts/level/mason.gd",
+    "scripts/level/houses.gd",
+    "scripts/level/campus.gd",
+    "scripts/level/city.gd",
+    "shaders/scenery.gdshader",
+    "tools/textures/make_walls.py",
+    "tests/test_mason.gd",
+    "tests/test_city.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Ground, light and water"
+   ],
+   "prs": [
+    19,
+    28,
+    40
+   ]
+  },
+  "Props, vehicles and plants": {
+   "words": "cars, trucks, bins, signs, clutter, garden, flowers, map dressing",
+   "start": [
+    "scripts/level/props.gd",
+    "scripts/level/clutter.gd",
+    "scripts/level/plants.gd",
+    "tools/props/make_props.py",
+    "tools/props/make_vehicles.py",
+    "tools/props/garden.py",
+    "tests/test_props.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Size"
+   ],
+   "prs": [
+    19
+   ]
+  },
+  "Sound effects": {
+   "words": "sfx, shots, hits, volume, buses, loudness",
+   "start": [
+    "scripts/audio/sfx.gd",
+    "scripts/audio/sound_table.gd",
+    "scripts/audio/game_sounds.gd",
+    "scripts/audio/gun_sounds.gd",
+    "tools/sound/make_sounds.py",
+    "tools/sound/recorded.py",
+    "tests/test_sounds.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Sound effects"
+   ],
+   "prs": [
+    10,
+    18
+   ]
+  },
+  "Music and ambience": {
+   "words": "soundtrack, ost, bgm, stings, ducking, boss track",
+   "start": [
+    "scripts/audio/music.gd",
+    "scripts/audio/conductor.gd",
+    "tools/music/songs.py",
+    "tools/music/studio.py",
+    "tests/test_music.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Music"
+   ],
+   "prs": [
+    12
+   ]
+  },
+  "Build, size and release": {
+   "words": "zip, itch.io, export, browser, play file, tests, file size, graphics memory, credits, disclosures, jam rules, trailer",
+   "start": [
+    "tools/one_file.py",
+    "tools/check_zip.py",
+    "tools/size_report.py",
+    "tests/runner.gd",
+    "tools/playbot/play.gd",
+    "tools/playbot/tour.gd"
+   ],
+   "docs": [
+    "docs/ARCHITECTURE.md#Size",
+    "docs/TASKS.md#M5: polish and submit (January 22 to 29)"
+   ],
+   "prs": [
+    21,
+    22,
+    26,
+    36,
+    43
+   ]
+  }
+ },
+ "prs": {
+  "1": "Design the Industry Plant Streamer boss",
+  "2": "Set the outbreak story, add the Screecher, rework three bosses",
+  "3": "Cut The Apology Tour and plan ten boss fights",
+  "4": "Use a re-edited zombie crowd and move Chad with full-body IK",
+  "5": "Add six heroes and stat boosts, and rename Gus to Chad",
+  "6": "Plan ten boss fights, with Gus renamed to Chad",
+  "7": "Rename Kevin to Red and John to Mark, with new backgrounds",
+  "8": "Add citizens to rescue",
+  "9": "Make every hero right-handed",
+  "10": "Add sound effects",
+  "11": "Redesign every menu and the fight display",
+  "12": "Add the original soundtrack",
+  "13": "Build Mission 1, Pleasant Acres, Texas",
+  "14": "Set the Texas to New York route in the design doc",
+  "15": "Improve the terrain, light and water",
+  "16": "Full body movement, blood, torn limbs and ragdolls",
+  "17": "Give Chad living skin, eyes and a vest that moves",
+  "18": "Add guns, melee weapons, real gun sounds and supply crates",
+  "19": "Dress Mission 1: props, vehicles, garden and houses",
+  "20": "Add Aura Coins, the mall and 28 pieces of clothing",
+  "21": "Cut the game's data by more than half and hide the ground's repeats",
+  "22": "Merge pull requests 10 to 21 into one game",
+  "23": "Sculpt all six heroes with moving faces and cloth",
+  "24": "Hold the camera back at the map edge",
+  "25": "Story: fallen zombies stay down",
+  "26": "Log the research tools used on the reference videos",
+  "27": "Three skills per hero on Q, E and R, four weapon slots, F to pick up",
+  "28": "Add a city kit for Texas and New York",
+  "29": "Clearer fight display, zombie display, and presets for slow and fast computers",
+  "30": "Bring the best upgrades out of a slot machine",
+  "31": "Bring Mission 1 back to about 11 minutes",
+  "32": "A locker for every hero: outfits, hair and items only they can wear",
+  "33": "Mission 2: Unlearning University, Tennessee",
+  "34": "Give every hero their own movement and every zombie its own gait",
+  "35": "Sharpen all six heroes and the crowd, with a face of their own for each hero",
+  "36": "Join the display, slot machine, lockers, Mission 2, animations and sharper models",
+  "37": "Fix shots through a falling boss, and a banner over boss hints",
+  "38": "Round shapes and a clearer design for every menu and the fight display",
+  "39": "Curved paths, kerbs, trails and puddles on both maps",
+  "40": "Real surfaces, curves and lit rooms for the buildings of Missions 1 and 2",
+  "41": "Roll, land and pick the level-up cards inside one slot machine",
+  "42": "Chad rebuilt in Blender from his reference sheets",
+  "43": "Merge the round menus, curved ground, real surfaces and slot machine"
+ }
+}

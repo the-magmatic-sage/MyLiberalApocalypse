@@ -1,8 +1,18 @@
 """Builds graphify-out/graph.json. Graphify cannot read GDScript, so this finds
 the scripts, functions, signals, data files and doc sections for it.
 
-Needs: pip install graphifyy. Then: graphify query "what damages zombies?"
+Needs: pip install graphifyy. Then:
+    graphify query x --seed "area:Level-up cards" --depth 1     one part of the game: files, docs, pull requests
+    graphify query "what damages zombies?"                      anything else
+    graphify section "docs/ARCHITECTURE.md#Weapons"             one section instead of the whole document
+
+The areas are listed in tools/map_areas.json: add a row for a new part of the game.
+Notes that do not belong in a public repository can be added to a copy kept elsewhere:
+    python3 tools/map_code.py --notes NOTES.json --out GRAPH.json
+NOTES.json maps an area's name to lists such as "decided", "open" and "threads".
 """
+import argparse
+import json
 import pathlib
 import re
 
@@ -11,12 +21,16 @@ from graphify.cluster import cluster
 from graphify.export import to_json
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+options = argparse.ArgumentParser()
+options.add_argument("--notes", type=pathlib.Path)
+options.add_argument("--out", type=pathlib.Path, default=ROOT / "graphify-out/graph.json")
+options = options.parse_args()
 nodes, edges = {}, []
 
 
-def add(node_id, label, path, line, kind):
+def add(node_id, label, path, line, kind, **more):
     nodes[node_id] = {"id": node_id, "label": label, "file_type": kind,
-                      "source_file": path, "source_location": f"L{line}"}
+                      "source_file": path, "source_location": f"L{line}", **more}
 
 
 def link(source, target, relation, path):
@@ -64,21 +78,45 @@ for owner, path, line in bodies:
             if target != owner:
                 link(owner, target, "calls", path)
 
-for file in [ROOT / "CLAUDE.md", *sorted(ROOT.glob("docs/*.md"))]:
+for file in [ROOT / "CLAUDE.md", *sorted(ROOT.glob("docs/**/*.md"))]:
     path = file.relative_to(ROOT).as_posix()
-    add(path, file.name, path, 1, "document")
+    add(path, file.name, path, 1, "document", node_kind="page")
     section = path
     for number, line in enumerate(file.read_text().splitlines(), 1):
         if found := re.match(r"##+ (.+)", line):
             section = f"{path}#{found.group(1)}"
-            add(section, f"{file.stem}: {found.group(1)}", path, number, "document")
+            add(section, found.group(1), path, number, "document", node_kind="heading")
             link(path, section, "contains", path)
         for name in set(re.findall(r"`(\w+)`", line)):
             for script in scripts:
                 if pathlib.Path(script).stem == name:
                     link(section, script, "references", path)
 
+here = "tools/map_areas.json"
+table = json.loads((ROOT / here).read_text())
+notes = json.loads(options.notes.read_text()) if options.notes else {}
+for name in [*table["areas"], *(n for n in notes if n not in table["areas"])]:
+    area = f"area:{name}"
+    row = table["areas"].get(name, {})
+    add(area, f"AREA {name}", here if row else options.notes.name, 1, "document")
+    if row:
+        add(f"words:{name}", f"{name}: {row['words']}", here, 1, "document")
+        link(f"words:{name}", area, "words_for", here)
+    for target in row.get("start", []) + row.get("docs", []):
+        if target not in nodes and (ROOT / target).is_file():
+            add(target, pathlib.Path(target).name, target, 1, "code")
+        if target not in nodes:
+            raise SystemExit(f"{here}: {name} points to {target}, which is gone")
+        link(area, target, "start_here" if target in row["start"] else "explained_in", here)
+    for number in row.get("prs", []):
+        add(f"pr:{number}", f"PR {number} {table['prs'][str(number)]}", here, 1, "document")
+        link(area, f"pr:{number}", "built_in", here)
+    for kind, lines in notes.get(name, {}).items():
+        for line in lines:
+            add(f"note:{line}", f"{kind.upper()}: {line}", options.notes.name, 1, "document")
+            link(area, f"note:{line}", kind, options.notes.name)
+
 graph = build_from_json({"nodes": list(nodes.values()), "edges": edges, "hyperedges": []}, root=str(ROOT))
-(ROOT / "graphify-out").mkdir(exist_ok=True)
-to_json(graph, cluster(graph), str(ROOT / "graphify-out/graph.json"), force=True)
+options.out.parent.mkdir(exist_ok=True)
+to_json(graph, cluster(graph), str(options.out), force=True)
 print(f"Mapped {graph.number_of_nodes()} items and {graph.number_of_edges()} links")

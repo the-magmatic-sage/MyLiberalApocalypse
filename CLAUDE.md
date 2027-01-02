@@ -2,7 +2,16 @@
 
 Top-down 3D horde looter shooter in Godot 4.7.2 for AI Game Jam 2027. Solo developer: Engelbert. Plays in the browser.
 
-Read this, `docs/ARCHITECTURE.md` and `docs/TASKS.md` first. Open anything else only when the task needs it: `docs/DESIGN.md` for the design, `docs/LORE.md` for the story and its limits, `docs/FLAGS.md` for open conflicts. Use `graphify query "..."` to find code.
+Read this first. Then get the map card of the part you will work on, and read only the files and doc sections it names:
+
+```
+pip install -q graphifyy
+graphify query x --seed "area:Level-up cards" --depth 1 | grep ^NODE    files, docs and pull requests
+graphify section "docs/ARCHITECTURE.md#Weapons"                         one section, not the whole document
+graphify query "what damages zombies?"                                  anything else in the code
+```
+
+The names of the parts are in `tools/map_areas.json`. `docs/TASKS.md` has the plan, `docs/DESIGN.md` the design, `docs/LORE.md` the story and its limits, `docs/FLAGS.md` open conflicts.
 
 ## Rules
 
