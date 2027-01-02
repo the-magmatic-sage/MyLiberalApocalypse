@@ -1,10 +1,11 @@
 """Draws the ground's surfaces with maths: no photos, nothing downloaded. Needs numpy, scipy and Pillow.
 
-Writes two pictures to assets/ground/. Every tile repeats without a seam.
+Writes three pictures to assets/ground/. Every tile repeats without a seam.
   surface.png  five tiles on top of each other: RGB = colour multiplier (128 = unchanged), A = height
   relief.png   the same five tiles: RG = normal map, B = roughness, A = ambient occlusion of the cracks
   noise.png    only with the word "noise" after the command, because a new one moves every worn patch
                and stain on the map: R = large patches, G = mist, B = caustics (the light net in water), A = fine noise
+  details.png  eight flat things that lie on the ground: manhole, drain, tar, oil, skid marks, leaves, a patch, papers
 Tiles, top to bottom: grass, dirt, asphalt, one concrete slab, brick paving. Each covers 2 x 2 metres.
 They can be this small because shaders/tiling.gdshaderinc never shows the same spot twice in a row.
 """
@@ -12,7 +13,7 @@ import pathlib
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, zoom
 from scipy.spatial import cKDTree
 
@@ -134,5 +135,103 @@ if "noise" in sys.argv:
     d, _ = cells(26, S)
     net = np.clip(1 - (d[..., 1] - d[..., 0]) * 1.6, 0, 1) ** 3
     save("noise.png", np.stack([fbm(3, 5, S), fbm(4, 3, S, 0.4), gaussian_filter(net, 1, mode="wrap"), fbm(24, 3, S)], -1))
-for name in ("surface", "relief"):
+
+
+def details():
+    """Each drawing is made four times too large and then shrunk, which smooths its edges."""
+    dice = np.random.default_rng(7)
+    size = 512
+    dust = np.asarray(Image.fromarray((dice.random((64, 64)) * 255).astype(np.uint8)).resize((size, size), Image.BICUBIC)) / 255.0
+    sheet = Image.new("RGBA", (512, 256))
+
+    def put(cell, picture, fade=None):
+        rgba = np.asarray(picture).astype(float)
+        rgba[..., :3] *= (0.8 + 0.4 * dust)[..., None]
+        if fade is not None:
+            rgba[..., 3] *= fade
+        small = Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA").resize((128, 128), Image.BOX)
+        sheet.paste(small, (cell % 4 * 128, cell // 4 * 128))
+
+    def blank(colour):
+        picture = Image.new("RGBA", (size, size), colour + (0,))
+        return picture, ImageDraw.Draw(picture)
+
+    v, u = np.mgrid[0:size, 0:size] / size - 0.5
+    from_middle = np.hypot(u, v) * 2
+
+    picture, pen = blank((52, 50, 50))  # A manhole: a ring, a lid and its raised studs.
+    pen.ellipse((16, 16, 496, 496), fill=(38, 36, 37, 255))
+    pen.ellipse((40, 40, 472, 472), fill=(98, 92, 88, 255))
+    pen.ellipse((58, 58, 454, 454), fill=(40, 38, 39, 255))
+    pen.ellipse((68, 68, 444, 444), fill=(82, 77, 74, 255))
+    for gx in range(-4, 5):
+        for gy in range(-4, 5):
+            x, y = 256 + gx * 42 + (gy % 2) * 21, 256 + gy * 40
+            if np.hypot(x - 256, y - 256) < 165:
+                pen.rounded_rectangle((x - 14, y - 10, x + 14, y + 10), 6, fill=(122, 114, 106, 255))
+    pen.ellipse((90, 244, 114, 268), fill=(18, 17, 18, 255))
+    pen.ellipse((398, 244, 422, 268), fill=(18, 17, 18, 255))
+    put(0, picture)
+
+    picture, pen = blank((40, 40, 40))  # A drain beside the kerb.
+    pen.rounded_rectangle((20, 110, 492, 402), 22, fill=(104, 97, 90, 255))
+    pen.rounded_rectangle((44, 134, 468, 378), 14, fill=(14, 13, 15, 255))
+    for i in range(9):
+        pen.rounded_rectangle((58 + i * 46, 134, 76 + i * 46, 378), 5, fill=(92, 86, 82, 255))
+    pen.rectangle((44, 246, 468, 264), fill=(92, 86, 82, 255))
+    put(1, picture)
+
+    picture, pen = blank((20, 19, 22))  # Tar poured along cracks.
+    for start in (60, 210, 380):
+        x, y, way = 10.0, float(start), 0.0
+        while x < 502:
+            way = np.clip(way + dice.normal(0, 0.35), -0.9, 0.9)
+            x, y = x + 9 * np.cos(way), y + 9 * np.sin(way) + (start - y) * 0.03
+            r = 7 + 4 * dice.random()
+            pen.ellipse((x - r, y - r, x + r, y + r), fill=(20, 19, 22, 225))
+    put(2, picture, np.clip((0.5 - np.abs(u)) * 12, 0, 1))
+
+    picture, pen = blank((16, 14, 18))  # Oil: a soft blot with drops around it.
+    for i in range(60):
+        r = dice.uniform(6, 20)
+        x, y = dice.normal(256, 105, 2)
+        pen.ellipse((x - r, y - r, x + r, y + r), fill=(16, 14, 18, 150))
+    pen.ellipse((130, 150, 370, 360), fill=(16, 14, 18, 190))
+    put(3, picture.resize((32, 32), Image.BOX).resize((size, size), Image.BICUBIC), np.clip((1 - from_middle) * 3, 0, 1))
+
+    lanes = np.exp(-((np.abs(v - 0.12 * np.sin(u * 2.5)) - 0.3) / 0.045) ** 2)  # Two tyres that locked.
+    tread = 0.75 + 0.25 * np.sin((v + u * 0.05) * 420)
+    fade = lanes * tread * np.clip((0.5 - np.abs(u)) * 5, 0, 1) * (0.55 + 0.45 * dust)
+    put(4, Image.new("RGBA", (size, size), (16, 15, 17, 205)), fade)
+
+    picture, pen = blank((140, 90, 50))
+    for i in range(46):  # Leaves, each its own colour.
+        x, y = dice.normal(256, 105, 2)
+        turn, long = dice.uniform(0, np.pi * 2), dice.uniform(15, 27)
+        colour = [(168, 104, 46), (134, 74, 38), (186, 140, 62), (112, 104, 54)][dice.integers(4)]
+        ring = [(np.cos(a) * long, np.sin(a) * long * 0.42 * (1 - 0.3 * np.cos(a))) for a in np.linspace(0, np.pi * 2, 12)]
+        pen.polygon([(x + a * np.cos(turn) - b * np.sin(turn), y + a * np.sin(turn) + b * np.cos(turn)) for a, b in ring], fill=colour + (255,))
+    put(5, picture)
+
+    picture, pen = blank((58, 57, 62))  # A newer patch of road, sealed around the edge.
+    pen.rounded_rectangle((24, 60, 488, 452), 60, fill=(17, 16, 19, 235))
+    pen.rounded_rectangle((42, 78, 470, 434), 46, fill=(47, 46, 51, 235))
+    put(6, picture)
+
+    picture, pen = blank((225, 216, 196))
+    for i in range(7):  # Flyers nobody read.
+        x, y = dice.uniform(90, 420, 2)
+        turn = dice.uniform(0, np.pi)
+        box = lambda w, h, dx=0, dy=0: [(x + (a + dx) * np.cos(turn) - (b + dy) * np.sin(turn), y + (a + dx) * np.sin(turn) + (b + dy) * np.cos(turn))
+                                        for a, b in ((-w, -h), (w, -h), (w, h), (-w, h))]
+        pen.polygon(box(30, 41), fill=(222, 212, 190, 255))
+        pen.polygon(box(22, 8, 0, -24), fill=[(190, 70, 50, 255), (50, 120, 130, 255)][i % 2])
+        for line in range(4):
+            pen.polygon(box(22, 2, 0, -4 + line * 10), fill=(120, 112, 104, 255))
+    put(7, picture)
+    sheet.save(OUT / "details.png", optimize=True)
+
+
+details()
+for name in ("surface", "relief", "details"):
     print(name, (OUT / f"{name}.png").stat().st_size // 1024, "KB")

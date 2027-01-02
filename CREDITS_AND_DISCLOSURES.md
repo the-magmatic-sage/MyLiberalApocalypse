@@ -25,6 +25,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-02 | Claude Opus 5.6 | Studying five reference videos Engelbert sent and writing up the lessons. No picture, sound or text from the videos is in the game or this repository | No, research only |
 | 2027-01-02 | faster-whisper with OpenAI's Whisper small.en model | Turning the speech in those videos into text, on our own machine | No, research only |
 | 2027-01-02 | Claude Opus 5.6 | Mission 2: the campus, its enemies and objectives, and sculpting Professor Tenure and the Protesters in Python code (`tools/sculpt/make_boss.py`) | Yes |
+| 2027-01-02 | Claude Opus 5.6 | Curved paths, kerbs, trails and puddles on both maps, and eight drawings of flat things on the ground, made in Python (`tools/textures/make_ground.py`) | Yes |
 
 ## Engine, add-ons and assets
 
@@ -113,4 +114,4 @@ All music and ambience is original, written for this game on January 1, 2027.
 | 2027-01-01 | "Low poly plants pack" by assetfactory (Sketchfab) | Under the Sketchfab Standard licence, not Creative Commons. Nothing of it may go into a public repository. Not used |
 | 2027-01-01 | "Zombie" by DJMaesen (Sketchfab) | CC BY. Not needed: one clip, no clothes, and the pxltiger model moves better |
 | 2027-01-01 | Polyart Zombies by Denys Almaral (Sketchfab) | Engelbert sent it as a reference. Its licence bans sharing the files, and it is tagged "noai". Looked at only; nothing copied |
-| 2027-01-01 | Terrain3D | Its docs say the Compatibility renderer is not fully supported |
+| 2027-01-01 | Terrain3D | Its docs say the Compatibility renderer is not fully supported. Tried again on 2027-01-02 with version 1.1.0 (MIT): it runs in the browser, but is larger and much slower than our own ground. Nothing from it is in the game |

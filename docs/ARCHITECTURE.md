@@ -125,6 +125,8 @@ When a source is added to `CREDITS_AND_DISCLOSURES.md`, add it to `credits_scree
 
 Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` paints one picture of the map from above: sun blocked, dark corners, worn edges, lamp light. `shaders/air.gdshaderinc` shares it with the ground, scenery, water and crowd. `SoftShadows` draws the shadows of everything that moves in one call. The playing field is flat; only the hills outside the walls have height.
 
+`GroundPlan` holds the roads, paving, brick paths and beds of a place. `_lay_ground` paints them as plain rectangles and circles, and one blur turns every corner into a curve. `ground.gdshader` looks up the outline and lays kerbs, edging stones, trodden grass and puddles along it, all in one flat quad. So a new path is one `terrain.plan.pave(area, layer)`, never a mesh with an edge. `terrain.trail(points, width)` wears a curved short cut into the lawn, and `terrain.detail(...)` puts down a manhole, drain, stain, leaves or papers from `details.png`, all in one draw call.
+
 | Effect | How it works in the Compatibility renderer |
 | --- | --- |
 | Noise, normal and roughness maps, ambient occlusion | Five 2 m tiles in two texture arrays, never the same spot twice (see Size), plus dark corners in the map picture |
@@ -157,4 +159,4 @@ Music streams instead of using the browser's sample playback, which unpacks whol
 - Target on a weak laptop, in the browser: 60 fps with 80 zombies, at least 45 with 150
 - No `instantiate()` during a fight. Use pools, as in `fx.gd`
 - Files under 300 lines. Signals up, calls down
-- Terrain: 2 m modular pieces. Terrain3D is rejected because its docs say Compatibility is not fully supported
+- Terrain: 2 m modular pieces. Terrain3D 1.1.0 was tried on 2027-01-02 in a browser build and rejected: it runs, but it adds 1.7 MB, needs the larger engine with extensions, and took about nine times as long as our ground to draw the same view without a graphics card. Our maps are flat and 108 m wide, so they would not use what it is good at
