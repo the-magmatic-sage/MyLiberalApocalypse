@@ -6,7 +6,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 import studio
 from kit import mix, normals, rgb, smooth, step, tidy, tri
-from shape import NB, anatomy, part  # also puts tools/sculpt on the path
+from shape import NB, bones, part  # also puts tools/sculpt on the path
 import glb
 
 MODELS = pathlib.Path(__file__).resolve().parents[2] / "assets/models"
@@ -230,7 +230,7 @@ def make(name):
     T = time.time(); hero = importlib.import_module(name); studio.reset(); P, v, names, W, B = hero.build(); faces = hero.faces(v); print("built", round(time.time() - T), flush=True)
     head = (v[:NB][W[:NB, names.index("Head")] > 0.9].min(0) + v[:NB][W[:NB, names.index("Head")] > 0.9].max(0)) / 2; face = head + [0, -0.01, 0.09]
     parts = [p for p in P.all if p["name"] in BUDGET]; s = solid(parts, BUDGET, [(head, 0.16, 0.75), (face, 0.07, 0.6), (B["LeftHand"] + [0.06, -0.07, 0.03], 0.12, 0.2), (B["RightHand"] + [-0.06, -0.07, 0.03], 0.12, 0.2)], SIZE, hero.STRANDS)
-    joints = anatomy.joints(name); eye = (v[hero.EYES].max(0) + v[hero.EYES].min(0)) / 2; lift = {"LeftBrow": hero.brow(v), "RightBrow": hero.brow(v) * [-1, 1, 1], "Jaw": hero.jaw(v)}
+    joints = bones(name); eye = (v[hero.EYES].max(0) + v[hero.EYES].min(0)) / 2; lift = {"LeftBrow": hero.brow(v), "RightBrow": hero.brow(v) * [-1, 1, 1], "Jaw": hero.jaw(v)}
     order = list(joints); at = {k: np.array(lift.get(k, q), float) for k, (_, q) in joints.items()}; rest = []
     for k in order:
         m = np.eye(4); m[:3, 3] = at[k]; rest.append(m)

@@ -234,7 +234,7 @@ func _hold_gun(skeleton: Skeleton3D) -> void:
 	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))
 	for hand in FullBodyIK.HANDS:
 		ik.targets[hand].transform = weapon * _wrist(hand)
-		var elbow := Vector3(0.75 if hand == "LeftHand" else -0.75, -0.45, -0.15)
+		var elbow := Vector3(0.6 if hand == "LeftHand" else -0.6, -0.75, -0.2)
 		ik.poles[hand].position = chest * elbow
 	var shoulder := chest.translated_local(_rest["RightUpperArm"].origin - _rest["UpperChest"].origin)
 	if _act.hand.w > 0.0:
