@@ -19,6 +19,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Claude Opus 5.6 | Rebuilding 32 props, 24 vehicles, 9 garden things and 13 plants after the packs below: shapes, paint and lettering written in Python (`tools/props/`) and GDScript (`scripts/level/plants.gd`) | Yes |
 | 2027-01-02 | Claude Opus 5.6 | The city kit: 34 buildings, street things and rubble made in code (`scripts/level/city.gd`), and the jokes on their signs | Yes |
 | 2027-01-02 | Claude Opus 5.6 | The slot machine for the best upgrades: code, eleven drawn pictures, and its sounds made from maths (`tools/sound/jackpot.py`) | Yes |
+| 2027-01-02 | Claude Opus 5.6 | The slot machine's second look: cabinet, card frames and lever drawn as vector shapes in code (`tools/ui/slot_art.js`), after a picture Engelbert supplied. That picture is not in the game | Yes |
 | 2027-01-02 | Claude Opus 5.6 | Size and speed work: stochastic ground tiling, smaller crowd and prop files, automatic resolution, size report. The tiling follows published methods by Heitz and Neyret (2018) and Mikkelsen (2022); the code is our own | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Writing the music, stings and ambience as notes and sound code (`tools/music/`). No AI music generator was used | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
@@ -35,6 +36,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Godot Engine 4.7.2 | godotengine.org | MIT. Show its licence text in the credits | Engine, web template, default font |
 | 2027-01-01 | Passion One Black, by Fontstage | Google Fonts, through npm: @fontsource/passion-one | SIL Open Font License 1.1. Its licence ships in the ZIP | Headings and numbers in every menu |
 | 2027-01-01 | Barlow Condensed Bold and ExtraBold Italic, by The Barlow Project Authors | Google Fonts, through npm: @fontsource/barlow-condensed | SIL Open Font License 1.1. Its licence ships in the ZIP | All other text |
+| 2027-01-02 | Vollkorn ExtraBold, by The Vollkorn Project Authors | Google Fonts repository: ofl/vollkorn. Cut down to Western letters | SIL Open Font License 1.1. Its licence ships in the ZIP | The sign and the card names on the slot machine |
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
 | 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting, ground and wall texture, gun and sound effect tools only. Not in the ZIP |
 | 2027-01-01 | OpenCV (`opencv-python-headless`) | PyPI | Apache 2.0 | Asked for by Engelbert. Compares our melee models with their references (`tools/guns/compare.py`) and measures the heroes' outlines (`tools/sculpt/check_shape.py`). Not in the ZIP |

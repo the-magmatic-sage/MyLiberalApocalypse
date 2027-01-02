@@ -15,6 +15,8 @@ const CELL := Color("ff73b8")
 const LOUD: Font = preload("res://assets/fonts/passion_one_black.woff2")
 const PLAIN: Font = preload("res://assets/fonts/barlow_condensed_bold.woff2")
 const SLANT: Font = preload("res://assets/fonts/barlow_condensed_slant.woff2")
+## For the slot machine only.
+const SERIF: Font = preload("res://assets/fonts/vollkorn_extrabold.woff2")
 
 static var _slabs: Dictionary[String, StyleBoxFlat] = {}
 
