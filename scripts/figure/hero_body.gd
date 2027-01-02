@@ -89,7 +89,7 @@ func _ready() -> void:
 	look = HeroLook.new(skeleton, model.trim_suffix(".glb"))
 	face = HeroFace.new(skeleton, look, hero)
 	add_child(face)
-	if HeroCloth.CUTS.has(hero):
+	if HeroCloth.CUTS.has(hero) and not look.fit:  # Loose cloth of the newer heroes hangs on bones: see Swinging.
 		add_child(HeroCloth.new(skeleton, hero))
 
 
