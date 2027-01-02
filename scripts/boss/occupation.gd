@@ -67,6 +67,19 @@ func shadow_spots() -> Array[Vector2]:
 	return [twins[0].at, twins[1].at]
 
 
+func hint() -> String:
+	var all := up()
+	if all.any(func(twin: Protester) -> bool: return twin.move == Protester.Move.FIGHT):
+		return "THEY ARE FIGHTING! HIT THEM NOW"
+	if phase > 1 and all.any(func(twin: Protester) -> bool: return twin.move == Protester.Move.HELD):
+		return "STUCK! HIT NOW"
+	if all.any(func(twin: Protester) -> bool: return twin.move == Protester.Move.SIT):
+		return "Sitting in. Hit from behind."
+	if united():
+		return "Armoured together. Lure both to one barricade."
+	return "Lure both to one barricade." if phase == 1 else "Lure it into a barricade."
+
+
 ## Close together they feel like a movement.
 func united() -> bool:
 	return up().size() == 2 and twins[0].at.distance_to(twins[1].at) < float(row["solidarity"]["radius"]) \

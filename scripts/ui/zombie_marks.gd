@@ -21,6 +21,9 @@ const JOBS: Array[String] = ["podcast guest", "unpaid intern", "slam poet", "hal
 	"comment section", "sticker collector", "petition holder", "assistant to the assistant", "ukulele owner", "bike lane expert",
 	"webinar host", "font critic", "group project leader", "houseplant parent", "email signature"]
 
+## The ones to know about say what they do instead of a name.
+const TIPS := {"lantern_bearer": "shields the others", "fact_checker": "halves one gun's damage", "student": "smash a board to free some"}
+
 
 class Number:
 	var at := Vector2.ZERO
@@ -144,7 +147,8 @@ func _draw_aimed(camera: Camera3D) -> void:
 	draw_style_box(Look.slab(Look.INK, 0.2), bar.grow(3))
 	draw_style_box(Look.slab(Look.RED, 0.2), Rect2(bar.position, Vector2(maxf(3.0, bar.size.x * share), bar.size.y)))
 	if _aimed_for > SETTLE:
-		var who := name_of(_aimed)
+		var id := _game.swarm.id_of(_aimed_row)
+		var who := name_of(_aimed) if id == "follower" else "%s, %s" % [Db.row("enemies", id)["name"], TIPS[id]]
 		var wide := maxf(112.0, Look.PLAIN.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 20)
 		var tag := Rect2(head.x - wide * 0.5, head.y - 84, wide, 48)
 		draw_rect(tag.grow(3), Look.INK)

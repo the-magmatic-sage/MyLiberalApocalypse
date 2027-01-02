@@ -8,7 +8,7 @@ func test_the_setting_is_the_crowd_at_its_fullest(t: Node) -> void:
 		Settings.crowd = size
 		t.check(CrowdSize.scaled(int(CrowdSize.PLANNED)) == size, "the last stand should have %d zombies" % size)
 		t.check(CrowdSize.scaled(18) < CrowdSize.scaled(38), "a mission should still grow")
-	t.check(size_ok(), "no mission should plan more than PLANNED")
+		t.check(CrowdSize.scaled(66) == size, "a mission that plans more should still keep to the setting")
 	Settings.crowd = 300
 	t.check(CrowdSize.scaled(70) <= Swarm.MAX, "the biggest crowd should fit")
 	Settings.crowd = 80
@@ -18,14 +18,6 @@ func test_the_setting_is_the_crowd_at_its_fullest(t: Node) -> void:
 	for i in 3:
 		t.check(small[i] > big[i], "one of few zombies should count for more than one of many")
 	Settings.crowd = old
-
-
-func size_ok() -> bool:
-	for id: String in Db.table("missions"):
-		for goal: Dictionary in Db.row("missions", id)["objectives"]:
-			if int(goal.get("alive", 0)) > CrowdSize.PLANNED:
-				return false
-	return true
 
 
 func test_presets(t: Node) -> void:

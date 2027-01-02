@@ -139,6 +139,12 @@ func position_of(index: int) -> Vector2:
 	return _pos[index]
 
 
+## Its row in data/enemies.json.
+func id_of(index: int) -> String:
+	var id: Variant = KINDS.find_key(_kind[index])
+	return id if id else "follower"
+
+
 ## Stays the same as long as the zombie stands, unlike its row.
 func seed_of(index: int) -> float:
 	return _seed[index]

@@ -16,12 +16,12 @@ sys.path.insert(0, str(ROOT / "tools/sculpt"))
 import heroes, sdf
 
 SIZE = 512
-HAIR = ["hair", "sides", "beard", "brows", "tail", "fringe", "bun", "knot", "crop"]
+HAIR = ["hair", "sides", "beard", "brows", "tail", "fringe", "bun", "knot", "crop", "locks", "sweep"]
 # Part names from tools/sculpt/heroes.py. Names a hero does not have are skipped.
 PARTS = {
     "chad": (["vest"], ["pants"]),
     "dot": (["top", "sleeves"], ["pants"]),
-    "mark": (["top", "sleeves", "hood", "pocket"], ["pants"]),
+    "mark": (["top", "sleeves", "hood", "pocket", "belt"], ["pants"]),
     "roxy": (["top", "sleeves", "pants", "collar"], ["belt", "band"]),
     "aleika": (["top", "sleeves"], ["belt", "scarf", "cuffs", "apron"]),
     "red": (["top", "sleeves", "cuffs", "collar"], ["pants"]),

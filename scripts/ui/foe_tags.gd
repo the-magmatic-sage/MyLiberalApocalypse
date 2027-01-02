@@ -25,13 +25,18 @@ func _draw() -> void:
 		return
 	for foe in _game.swarm.foes:
 		if foe.title() != "" and foe.at.distance_to(_game.player.flat()) < FAR:
-			var tall := 2.5 if foe is Board.Seat else 5.2
+			var tall := 2.5 if _is_small(foe) else 5.2
 			_tag(foe, camera.unproject_position(foe.global_position + Vector3(0, tall, 0)))
 	_objective(camera)
 
 
+## Parts of a boss get a bar and no name.
+static func _is_small(foe: Foe) -> bool:
+	return foe is Board.Seat or foe is Tenure.Slate
+
+
 func _tag(foe: Foe, at: Vector2) -> void:
-	var seat := foe is Board.Seat
+	var seat := _is_small(foe)
 	var wide := 84.0 if seat else WIDE
 	var left := at.x - wide * 0.5
 	var open := foe.open

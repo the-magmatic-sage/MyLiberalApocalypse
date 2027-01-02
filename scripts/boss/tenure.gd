@@ -21,6 +21,12 @@ class Slate:
 	var broken := Node3D.new()
 	var body := Foe.solid(Vector3(3.0, 2.2, 0.8))
 
+	func title() -> String:
+		return "BOARD" if standing else ""
+
+	func share() -> float:
+		return health / most
+
 
 var move := Move.TEACH
 var slates: Array[Slate] = []
@@ -64,6 +70,12 @@ func leave() -> void:
 		for tag: int in group:
 			swarm.release(tag)
 		group.clear()
+
+
+func hint() -> String:
+	if move == Move.STUNNED:
+		return "STUNNED! HIT HIM NOW"
+	return "He is losing the debate. Wait for it." if move == Move.STARE else "Armoured. Smash all three boards."
 
 
 func standing() -> Array[Slate]:

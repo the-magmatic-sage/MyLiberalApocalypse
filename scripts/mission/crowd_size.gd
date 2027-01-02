@@ -21,8 +21,9 @@ static func most() -> int:
 	return clampi(roundi(Settings.crowd * eased), LEAST, MOST)
 
 
+## Never more than the setting: that is the most this computer was said to manage.
 static func scaled(planned: int) -> int:
-	return roundi(planned * most() / PLANNED)
+	return mini(roundi(planned * most() / PLANNED), most())
 
 
 ## Smaller crowds are a little tougher, so that a weak computer does not mean an easy game.

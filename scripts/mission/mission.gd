@@ -47,13 +47,18 @@ func arena() -> Rect2:
 	return Rect2(sides[0], sides[1], sides[2] - sides[0], sides[3] - sides[1])
 
 
+## What to do now, without the numbers.
+func job() -> String:
+	if note != "":
+		return note
+	if scanning:
+		return objective()["scanning"]
+	return objective()["fight"] if fighting else objective()["text"]
+
+
 ## One line for the screen, ready to show.
 func status() -> String:
-	var line: String = objective()["fight"] if fighting else objective()["text"]
-	if scanning:
-		line = objective()["scanning"]
-	if note != "":
-		line = note
+	var line := job()
 	if goal() > 1.0 and (objective()["kind"] != "scan" or scanning):
 		line += "  %d / %d" % [int(progress), int(goal())]
 	return line

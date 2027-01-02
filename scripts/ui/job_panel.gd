@@ -19,9 +19,9 @@ var _seen := ""
 
 
 func refresh(mission: Mission, saved: int, citizens_near: bool, delta: float) -> void:
-	var row := mission.objective()
-	_title = (row["fight"] if mission.fighting else row["text"]).to_upper()
-	_goal = int(mission.goal())
+	_title = mission.job().to_upper()
+	# The seconds of a scan only count once it runs.
+	_goal = int(mission.goal()) if mission.objective()["kind"] != "scan" or mission.scanning else 1
 	_done = int(mission.progress)
 	# A few parts are shown as boxes to tick. Seconds and kills are a bar.
 	_counts = _goal > 1 and _goal <= 8
