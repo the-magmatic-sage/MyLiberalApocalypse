@@ -53,3 +53,4 @@ Dated record of the work. Never change the date of an entry.
 
 - Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.
 - Engelbert decided that the ending does not put zombies back together: torn limbs stay off, and some gritty realism balances the satire. The line in `LORE.md` that said nobody dies on screen was changed to match, worded by Claude.
+- Engelbert asked for better animations. Built with Claude: each of the six heroes now has their own walk, stance and dodge, seventeen whole-body moves for skills and dodges, a gun that swings up when it is drawn, and a stronger reaction to being hit. Zombies limp, hunch, hang their heads and arms each in their own way, turn round instead of snapping, and lunge when they strike. Speeds, distances and damage did not change.
