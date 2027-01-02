@@ -218,8 +218,10 @@ func _process(delta: float) -> void:
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
 		_speed_wait = 0.5
-		if state == State.PLAY and _air.watch(_meter.average(), 0.5):
+		var eased := _air.watch(_meter.average(), 0.5) if state == State.PLAY else ""
+		if eased != "":
 			_meter.reset()
+			_hud.notice(eased, "To keep the game fast. Change it in Settings.")
 		_hud.show_speed(_meter.describe(swarm.count, STRESS_COUNTS[stress]) + _air.describe(), stress > 0)
 
 
@@ -285,9 +287,9 @@ func _spawn() -> void:
 func _on_killed(at: Vector2) -> void:
 	kills += 1
 	if stress == 0 and state == State.PLAY:
-		if randf() < float(mission.row.get("cell_chance", 1.0)):
+		if randf() < float(mission.row.get("cell_chance", 1.0)) * CrowdSize.pay():
 			cells.drop(at)
-		if randf() < float(Db.table("mall")["pay"]["drop_chance"]):
+		if randf() < float(Db.table("mall")["pay"]["drop_chance"]) * CrowdSize.pay():
 			coins.drop(at, int(Db.table("mall")["pay"]["coin"]))
 		mission.add_kill()
 		var healed := Skill.meal(player, kills)

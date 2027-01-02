@@ -105,11 +105,11 @@ func lay_shadows(shadows: SoftShadows) -> void:
 ## How many zombies should be alive now.
 func wanted_alive() -> int:
 	if boss:
-		return int(mission.objective()["boss_alive"]) + boss.extra_alive
+		return CrowdSize.scaled(int(mission.objective()["boss_alive"]) + boss.extra_alive)
 	var extra := 0
 	if mascot and mascot.phase == Mascot.Phase.SHIELD:
 		extra = int(mission.row["mascots"]["shield_extra_alive"])
-	return mission.wanted_alive() + extra
+	return CrowdSize.scaled(mission.wanted_alive() + extra)
 
 
 func _open(_text: String) -> void:

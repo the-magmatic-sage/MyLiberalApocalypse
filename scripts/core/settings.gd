@@ -12,6 +12,24 @@ static var shake := 1.0
 static var flashes := true
 static var gore := Blood.RED
 static var show_speed := false
+## The little numbers over a zombie that is hit, and the health bars of the wounded.
+static var hit_numbers := true
+static var radar := true
+
+## What a computer has to work for. See PRESETS.
+static var crowd := 150  # The most zombies alive at once
+static var sharpness := 1.0  # Size of the 3D picture against the screen. Menus and text are always sharp.
+static var effects := true  # Bloom, mist and the reflection in the pond
+static var smooth := false  # Smooth edges
+## Let the game switch things off by itself while it runs too slowly.
+static var ease_off := true
+
+const PRESETS: Dictionary[String, Dictionary] = {
+	"SLOW PC": {"crowd": 80, "sharpness": 0.7, "effects": false, "smooth": false},
+	"NORMAL": {"crowd": 150, "sharpness": 1.0, "effects": true, "smooth": false},
+	"FAST PC": {"crowd": 250, "sharpness": 1.0, "effects": true, "smooth": true},
+}
+const LEAST_SHARP := 0.5
 
 
 static func load_saved() -> void:
@@ -23,6 +41,13 @@ static func load_saved() -> void:
 		flashes = bool(file.get_value("view", "flashes", flashes))
 		gore = clampi(int(file.get_value("view", "gore", gore)), 0, Blood.size() - 1) as Blood
 		show_speed = bool(file.get_value("view", "show_speed", show_speed))
+		hit_numbers = bool(file.get_value("view", "hit_numbers", hit_numbers))
+		radar = bool(file.get_value("view", "radar", radar))
+		crowd = clampi(int(file.get_value("computer", "crowd", crowd)), CrowdSize.LEAST, CrowdSize.MOST)
+		sharpness = clampf(float(file.get_value("computer", "sharpness", sharpness)), LEAST_SHARP, 1.0)
+		effects = bool(file.get_value("computer", "effects", effects))
+		smooth = bool(file.get_value("computer", "smooth", smooth))
+		ease_off = bool(file.get_value("computer", "ease_off", ease_off))
 	apply()
 
 
@@ -34,7 +59,31 @@ static func save() -> void:
 	file.set_value("view", "flashes", flashes)
 	file.set_value("view", "gore", gore)
 	file.set_value("view", "show_speed", show_speed)
+	file.set_value("view", "hit_numbers", hit_numbers)
+	file.set_value("view", "radar", radar)
+	file.set_value("computer", "crowd", crowd)
+	file.set_value("computer", "sharpness", sharpness)
+	file.set_value("computer", "effects", effects)
+	file.set_value("computer", "smooth", smooth)
+	file.set_value("computer", "ease_off", ease_off)
 	file.save(PATH)
+
+
+static func use_preset(id: String) -> void:
+	var row := PRESETS[id]
+	crowd = row["crowd"]
+	sharpness = row["sharpness"]
+	effects = row["effects"]
+	smooth = row["smooth"]
+
+
+## The preset these settings belong to, or "" for the player's own mix.
+static func preset() -> String:
+	for id in PRESETS:
+		var row := PRESETS[id]
+		if crowd == row["crowd"] and is_equal_approx(sharpness, row["sharpness"]) and effects == row["effects"] and smooth == row["smooth"]:
+			return id
+	return ""
 
 
 static func set_volume(bus: String, share: float) -> void:

@@ -26,6 +26,14 @@ func _ready() -> void:
 			hero = word.trim_prefix("hero=")
 		elif word.begins_with("minutes="):
 			_minutes = float(word.trim_prefix("minutes="))
+		elif word.begins_with("crowd="):
+			Settings.crowd = int(word.trim_prefix("crowd="))
+		elif word.begins_with("tough="):
+			CrowdSize.tough_power = float(word.trim_prefix("tough="))
+		elif word.begins_with("harm="):
+			CrowdSize.harm_power = float(word.trim_prefix("harm="))
+		elif word.begins_with("pay="):
+			CrowdSize.pay_power = float(word.trim_prefix("pay="))
 	game = load("res://scenes/main.tscn").instantiate()
 	add_child(game)
 	game.start(hero)
@@ -48,7 +56,7 @@ func _physics_process(delta: float) -> void:
 		Main.State.DEAD:
 			deaths += 1
 			_say("DIED in %d" % _index)
-			if deaths >= 12:
+			if deaths >= 40:
 				get_tree().quit(1)
 			game.start()
 			return

@@ -87,9 +87,9 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 	for column: Variant in [_vel, _push, _kick]:
 		column[count] = Vector2.ZERO
 	_facing[count] = Vector2(0, 1)
-	_hp[count] = float(row["health"])
+	_hp[count] = float(row["health"]) * CrowdSize.toughness()
 	_speed[count] = float(row["speed"]) * _rng.randf_range(0.85, 1.15)
-	_damage[count] = float(row["damage"])
+	_damage[count] = float(row["damage"]) * CrowdSize.harm()
 	_flash[count] = 0.0
 	_phase[count] = _rng.randf()
 	_clip[count] = CrowdLook.Clip.IDLE
