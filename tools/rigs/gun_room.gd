@@ -1,6 +1,6 @@
 extends Node3D
 ## Every gun in a hero's hands, up close, to judge grips and reloads. Open gun_room.tscn and press F6.
-## Left and right: gun. H: hero. Click: shoot. E: reload. Mouse wheel: turn.
+## Left and right: gun. H: hero. Click: shoot. C: reload. Mouse wheel: turn.
 ## With "-- sheet FOLDER [gun ...]" it saves one picture per gun with the moments of its reload.
 
 const MOMENTS: Array[float] = [-1.0, 0.1, 0.25, 0.4, 0.55, 0.65, 0.75, 0.86]

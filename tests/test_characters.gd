@@ -6,7 +6,12 @@ func test_every_character_is_complete(t: Node) -> void:
 	var caps: Dictionary = Db.table("boosts")["caps"]
 	for id: String in Db.table("characters"):
 		var row := Db.row("characters", id)
-		for stat: String in (row["bonuses"] as Dictionary).keys() + row["favours"]:
+		t.check((row["skills"] as Array).size() == Player.SKILL_KEYS.size(), "%s should have a skill on each key" % id)
+		var used: Array = (row["bonuses"] as Dictionary).keys() + row["favours"]
+		for skill: Dictionary in row["skills"]:
+			used += (skill.get("bonuses", {}) as Dictionary).keys()
+			t.check(GameSounds.SKILLS.has(skill["kind"]), "%s has no sound" % skill["name"])
+		for stat: String in used:
 			t.check(caps.has(stat), "%s uses an unknown stat, %s" % [id, stat])
 		var player := Player.new()
 		player.become(id)
@@ -85,8 +90,8 @@ func test_skills_do_their_job_once_per_cooldown(t: Node) -> void:
 			game.swarm.spawn("follower", Vector2(x, 0))
 		var damage := game.player.boosts.bonus("damage")
 		var speed := game.player.boosts.bonus("move_speed")
-		t.check(game.player.skill.use(), "%s should be able to use the skill" % id)
-		t.check(not game.player.skill.use(), "%s should have to wait for the next one" % id)
+		t.check(game.player.skills[2].use(), "%s should be able to use the skill" % id)
+		t.check(not game.player.skills[2].use(), "%s should have to wait for the next one" % id)
 		match id:
 			"chad", "roxy":
 				t.check(game.swarm.count == 0, "%s should clear the zombies close by" % id)
@@ -102,12 +107,74 @@ func test_skills_do_their_job_once_per_cooldown(t: Node) -> void:
 				t.check(game.player.companions.size() == 2 and game.player.companions[0].active, "two temps should report")
 				t.check(game.player.boosts.bonus("damage") > damage, "leading should make Red stronger")
 		for i in 60 * 11:
-			game.player.skill.tick(1.0 / 60.0)
+			game.player.skills[2].tick(1.0 / 60.0)
 		t.check(is_equal_approx(game.player.boosts.bonus("damage"), damage), "%s's boost should end" % id)
 		t.check(is_equal_approx(game.player.boosts.bonus("move_speed"), speed), "%s's speed should end" % id)
 		if id == "red":
 			t.check(not game.player.companions[0].active, "the temps should clock out")
 		await _close(t, game)
+
+
+## Every new skill by its effect: what happens to a zombie 3 m ahead, and to the hero.
+func test_skills_on_q_and_e(t: Node) -> void:
+	for id: String in Db.table("characters"):
+		for which: int in 2:
+			var game := await _game(t, id)
+			game.levels.waiting = 0
+			game._choice.close()
+			game._enter(Main.State.PLAY)
+			game.set_physics_process(false)
+			var hero := game.player
+			hero.invincible = true
+			hero.set_physics_process(false)
+			game.swarm.clear()
+			hero.health = 20.0
+			hero.aim = Vector2(0, 1)
+			game.swarm.spawn("follower", hero.flat() + Vector2(0, 3))
+			hero.weapon().heat = 50.0
+			var from := hero.flat()
+			var skill := hero.skills[which]
+			var title: String = skill.row["name"]
+			var before := game.kills
+			t.check(skill.use() and not skill.use(), "%s should work once, then wait" % title)
+			for i in 70:
+				skill.tick(1.0 / 60.0)
+				if hero._rush.is_on():
+					hero._update_move(1.0 / 60.0)
+				await _frames(t, 1)
+			match skill.row["kind"]:
+				"rush":
+					t.check(absf(hero.flat().distance_to(from) - float(skill.row["distance"])) < 0.3, "%s should go the whole way, got %.2f" % [title, hero.flat().distance_to(from)])
+					t.check(game.kills > before or game.swarm.position_of(0).y > 4.0, "%s should knock the zombie out or away" % title)
+				"shot", "throw", "burn":
+					t.check(game.kills > before, "%s should pop the zombie" % title)
+				"pull", "freeze":
+					t.check(game.swarm.count == 1 and game.swarm._stun[0] > 0.0, "%s should leave it standing and dazed" % title)
+				"buff":
+					t.check(skill.share_left() > 0.5, "%s should still be on" % title)
+					t.check(is_equal_approx(hero.health, 20.0 + float(skill.row.get("heal", 0.0))), "%s should heal what it says" % title)
+					t.check((hero.weapon().heat == 0.0) == bool(skill.row.get("refill", false)), "%s and the guns" % title)
+			for i in 60 * 6:
+				skill.tick(1.0 / 60.0)
+			t.check(skill.share_left() == 0.0, "%s should end" % title)
+			for stat: String in skill.row.get("bonuses", {}):
+				t.check(is_equal_approx(hero.boosts.bonus(stat), float(hero.character["bonuses"].get(stat, 0.0))), "%s should give %s back" % [title, stat])
+			await _close(t, game)
+
+
+func test_a_magnet_gathers_the_crowd(t: Node) -> void:
+	var swarm := Swarm.new(30.0)
+	t.add_child(swarm)
+	for i in 8:
+		swarm.spawn("follower", Vector2.from_angle(TAU * i / 8.0) * 7.0)
+	swarm.pull(Vector2.ZERO, 8.0, 2.0)
+	swarm.stun(Vector2.ZERO, 8.0, 1.5)
+	for i in 60:
+		swarm.step(1.0 / 60.0, Vector2.ZERO)
+	for i in swarm.count:
+		t.check(absf(swarm.position_of(i).length() - 2.0) < 0.6, "it should stop about 2 m away, got %.1f" % swarm.position_of(i).length())
+	swarm.queue_free()
+	await _frames(t, 1)
 
 
 func test_marksmen_shoot_further(t: Node) -> void:

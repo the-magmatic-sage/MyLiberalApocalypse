@@ -1,6 +1,6 @@
 class_name BenchScreen
 extends GameScreen
-## The weapon bench: choose two guns, bolt things on, paint them, and try them on the spot.
+## The weapon bench: choose up to four guns, bolt things on, paint them, and try them on the spot.
 ## The hero on screen is the real one, holding the real gun.
 
 const ROW := 66.0
@@ -58,8 +58,10 @@ func _build() -> void:
 		_refresh(false), 28)
 	Look.place(root, _factory, Vector2(1, 0.5), Rect2(-690, 392, 290, 46))
 	for slot in Armoury.CARRIED:
-		var button := menu_button("CARRY AS %d" % (slot + 1), _carry_as.bind(slot), 36)
-		Look.place(root, button, Vector2(0.5, 1), Rect2(-450 + slot * 262, -168, 250, 56))
+		var button := menu_button("KEY %d" % (slot + 1), _carry_as.bind(slot), 32)
+		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.mouse_entered.connect(func() -> void: _hint.text = "Take this gun along on key %d." % (slot + 1))
+		Look.place(root, button, Vector2(0.5, 1), Rect2(-450 + slot * 130, -168, 122, 56))
 		_carry.append(button)
 	_melee = menu_button("", turn_melee, 32)
 	Look.place(root, _melee, Vector2(0.5, 1), Rect2(-450, -236, 512, 56))
@@ -198,5 +200,4 @@ func _refresh(rebuild: bool) -> void:
 	if not rebuild and _factory.visible:
 		_player.rig().repaint(paint)
 	for slot in _carry.size():
-		_carry[slot].modulate.a = 1.0 if Finds.owns("gun", gun) else 0.45
-		_carry[slot].text = "%s %d" % ["CARRIED AS" if Armoury.carried[slot] == gun else "CARRY AS", slot + 1]
+		_carry[slot].modulate = Look.TAPE if Armoury.carried.find(gun) == slot else Color(1, 1, 1, 1.0 if Finds.owns("gun", gun) else 0.45)
