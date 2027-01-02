@@ -102,15 +102,15 @@ def hero_face(S,h,sk):
     pr.append(ell(q(.001,-.083,.099),(.036,.0135,.027)))
     def mouth(p,c):         # a painted smirk: tilted, one corner up
         u=p[:,0]-x-.002; v=p[:,1]-y+.083-.16*u-5*u*u*(u>0); f=(p[:,2]-z>.1)*np.clip((.034-abs(u))*300,0,1); w=np.clip(1-(u/.035)**2,0,1)
-        lip=f*np.clip((.0045+.0055*w-abs(v+.0005))*500,0,1)*.75; seam=f*np.clip((.0023-abs(v))*700,0,1)*.85
-        c=c*(1-lip[:,None])+np.array([.62,.33,.27])*lip[:,None]; return c*(1-seam[:,None])+np.array([.2,.07,.06])*seam[:,None]
-    S.add('skin',pr,sk,k=.017,cut=cut,kc=.012,rough=.5,pat=mouth)
+        lip=f*np.clip((.006+.0085*w-abs(v+.0005))*260,0,1)*.8; seam=f*np.clip((.0023-abs(v))*700,0,1)*.85
+        c=c*(1-lip[:,None])+np.array([.66,.37,.30])*lip[:,None]; return c*(1-seam[:,None])+np.array([.2,.07,.06])*seam[:,None]
+    S.add('skin',pr,sk,k=.022,cut=cut,kc=.012,rough=.55,pat=mouth,soft=True)
     bd=[box(q(0,-.137,.088),(.096,.056,.078),rd=.022),cone(q(-.03,-.118,.1),q(.03,-.118,.1),.017,.017),cone(q(0,-.053,.123),q(.04,-.064,.11),.0095,.0085),cone(q(0,-.055,.123),q(-.04,-.074,.11),.0095,.0085)]
     for m in(1,-1): bd+=[cone(q(m*.098,.01,.008),q(m*.091,-.045,.004),.0095,.019),cone(q(m*.091,-.045,.004),q(m*.087,-.094,.01),.019,.026),cone(q(m*.087,-.094,.01),q(m*.034,-.138,.092),.026,.026),ell(q(m*.064,-.1,.058),(.027,.03,.045)),cone(q(m*.043,-.068,.108),q(m*.046,-.112,.094),.01,.016)]
     S.add('beard',bd,'4a2b19',k=.014,disp=lambda p:-.003*noise(p*V(1,.45,1),170,5)-.002*noise(p,60,6),rough=.75,pat=mouth)
     S.add('eyes',[ell(q(m*.042,.003,.099),(.019,.0118,.0145)) for m in(1,-1)],'efe7d8',k=0,rough=.3)
     S.add('pupils',[ell(q(m*.041,.002,.1118),(.0078,.0092,.004)) for m in(1,-1)],'2f4a3a',k=0,rough=.2)
-    S.add('brows',[cone(q(.015,.034,.127),q(.046,.06,.119),.0105,.0105),cone(q(.046,.06,.119),q(.082,.047,.094),.0105,.006),cone(q(-.015,.026,.127),q(-.05,.03,.12),.0105,.0105),cone(q(-.05,.03,.12),q(-.082,.021,.094),.0105,.006)],'3d2213',k=.006,disp=lambda p:-.002*noise(p,190,8))
+    S.add('brows',[cone(q(.015,.034,.127),q(.046,.06,.119),.0105,.0105),cone(q(.046,.06,.114),q(.078,.046,.071),.0105,.006),cone(q(-.015,.026,.127),q(-.05,.03,.12),.0105,.0105),cone(q(-.05,.03,.116),q(-.079,.02,.073),.0105,.006)],'3d2213',k=.012,disp=lambda p:-.002*noise(p,190,8))
     S.add('sides',[ell(q(0,.05,-.028),(.1045,.112,.122)),ell(q(0,.0,-.085),(.088,.09,.055))],'4a2b19',k=.03,cut=[box(q(0,0,.12),(.34,.34,.2),rd=.01),box(q(0,-.11,.04),(.3,.2,.14),rd=.02)],kc=.006,disp=lambda p:-.0015*noise(p,200,9),rough=.8)
     qf=[]
     for i in range(7):      # locks rise off the hairline, then sweep back over the crown
@@ -132,10 +132,10 @@ def polyline(p,pts,w,seed=0):
     for a,b in zip(pts[:-1],pts[1:]):
         a,b=V(*a),V(*b); h=np.clip((q-a)@(b-a)/((b-a)@(b-a)),0,1); d=np.minimum(d,np.linalg.norm(q-a-h[:,None]*(b-a),axis=1))
     return d
-def arm_veins(p):
+def arm_veins(p,arm=((.285,1.50,0),(.50,1.25,-.01),(.72,.98,.05))):
     """Veins under the skin of both arms in the rest pose: down the biceps, across the elbow, branching to the knuckles."""
     m=np.where(p[:,:1]<0,-1,1); q=(p*np.concatenate([m,np.ones((len(p),2))],1)).astype(np.float32); o=np.zeros(len(p))
-    a,b,c=V(.285,1.50,0),V(.50,1.25,-.01),V(.72,.98,.05); u=(b-a)/np.linalg.norm(b-a); f=(c-b)/np.linalg.norm(c-b); front=V(0,0,1)
+    a,b,c=[V(*i) for i in arm]; u=(b-a)/np.linalg.norm(b-a); f=(c-b)/np.linalg.norm(c-b); front=V(0,0,1)
     for base,ax,length,lines in((a,u,np.linalg.norm(b-a),[(.15,1.0,[1.5,1.25,1.0],.0042),(.45,1.0,[2.3,2.0,1.9],.003)]),(b,f,np.linalg.norm(c-b),[(0,1.25,[1.0,1.5,1.2,.9],.0042),(0,.95,[1.9,2.5,2.2],.0034),(.3,1.3,[1.4,.4,.2],.003),(.45,1.3,[1.2,1.9,1.7],.0028)])):
         side=np.cross(ax,front); side/=np.linalg.norm(side); fr=np.cross(side,ax); r=q-base; t=r@ax/length; x,y=r@side,r@fr; rad=np.hypot(x,y); ph=np.arctan2(y,x)
         for k,(t0,t1,an,w) in enumerate(lines):
@@ -146,13 +146,17 @@ def head_veins(p,H):
     """One at each temple and two down the neck."""
     x,y,z=H; q=p.copy(); q[:,0]=x+abs(q[:,0]-x); k=lambda a,b,c:(x+a,y+b,z+c)
     d=np.minimum(polyline(q,[k(.07,.05,.08),k(.088,.075,.05),k(.085,.1,.03)],0,1),polyline(q,[k(.062,-.13,.02),k(.075,-.18,.01),k(.07,-.24,.02)],0,4)); return np.exp(-(d/.0032)**2)*.8
+def jeans(p,c): return c*(.9+.16*noise(p*V(1,.5,1),90,2))[:,None]*(1+.3*np.clip(fbm(p,8,4)-.5,0,1))[:,None]
 def chad(pose='gun'):
     S,H,A=human(sk='d79b73',top='a4a79f',pants='3f5273',shoes='7d5634',arms=pose,sleeve=False,wide=1.28,bulk=1.4,zombie=False,eye='efe7d8',glow=0.); x,y,z=H
     S.g=[i for i in S.g if i['name'] not in('skin','eyes')]; y+=.045; H=(x,y,z); hero_face(S,H,'d79b73')
+    [i for i in S.g if i['name']=='pants'][0].update(pat=jeans,disp=folds(.006,12,1))
     top=[i for i in S.g if i['name']=='top'][0]; del top['prims'][4:6]; top['prims']+=[ell((.1,1.40,.075),(.12,.095,.075)),ell((-.1,1.40,.075),(.12,.095,.075)),ell((0,1.42,-.03),(.23,.15,.13))]
     hh=[i for i in S.g if i['name']=='hands'][0]
     if pose=='rest':        # arms out and loose fists, so a skeleton can take them anywhere
         half=len(hh['prims'])//2; hh['prims']=[q for k,(a,b,c) in enumerate(A) for q in hh['prims'][k*half:k*half+4]+point_hand(c,V(*c)-V(*b),(0,1,0),1.45,True,k==1)]
+        gl=[q for k,(a,b,c) in enumerate(A) for q in point_hand(c,V(*c)-V(*b),(0,1,0),1.52,True,k==1)+[cone(tuple(V(*c)-(V(*c)-V(*b))*.12),c,.062,.056)]]
+        S.add('gloves',[(lambda f:lambda p:f(p)-.0035)(f) for f in gl],'c99a55',k=.014,disp=folds(.003,24,5),rough=.85)
     hh['prims']+=[ell((m*.3,1.475,.0),(.1,.1,.1)) for m in(1,-1)]
     if pose=='rest':
         for m in(1,-1): hh['prims']+=[ell((m*.335,1.455,.012),(.082,.09,.08),(0,0,m*40)),ell((m*.41,1.33,-.052),(.05,.105,.045),(0,0,m*41)),ell((m*.545,1.215,.028),(.043,.095,.04),(0,0,m*41)),ell((m*.56,1.165,-.035),(.04,.085,.038),(0,0,m*41))]   # shoulder, triceps, two forearm muscles
@@ -162,15 +166,20 @@ def chad(pose='gun'):
     top['disp']=lambda p:np.where((p[:,2]>.03)&(p[:,1]<1.34)&(p[:,1]>1.0),.013*np.exp(-(p[:,0]/.012)**2)+.011*sum(np.exp(-((p[:,1]-v)/.011)**2) for v in(1.07,1.15,1.23))*(abs(p[:,0])<.1),0)+np.where(p[:,2]>.05,.016*np.exp(-((p[:,0]/.013)**2))*(p[:,1]>1.33),0)-.003*noise(p,16,2)
     if pose=='point':
         a,b,c=A[1]; half=(len(hh['prims'])-2)//2; hh['prims'][half+4:2*half]=point_hand(c,(.42,.16,1),(-1,.0,.42),1.5,right=True)
-    S.add('vest',[ell((0,1.36,.01),(.288,.22,.19)),ell((0,1.10,0),(.212,.2,.155)),cone((.17,1.52,-.01),(-.17,1.52,-.01),.08,.08)],'ff7410',k=.05,cut=[box((0,1.3,.2),(.19,.8,.3),rd=.03),cone((0,1.5,.05),(0,1.7,.05),.075,.1)],disp=folds(.005,13,3),rough=.6,
+    S.add('vest',[ell((0,1.36,.01),(.300,.225,.200)),ell((0,1.10,0),(.226,.21,.168)),ell((0,1.44,-.045),(.22,.13,.155)),cone((.17,1.52,-.01),(-.17,1.52,-.01),.08,.08)],'ff7410',k=.05,cut=[box((0,1.3,.2),(.19,.8,.3),rd=.03),cone((0,1.5,.05),(0,1.7,.05),.075,.1)],disp=folds(.005,13,3),rough=.6,
       pat=lambda p,c:np.where(((abs(p[:,1]-1.12)<.02)|((abs(abs(p[:,0])-.165)<.017)&(p[:,1]>1.12)))[:,None],np.array([.95,.97,.72]),c))
-    S.add('belt',[tor((0,.99,0),.214,.026,(0,0,0),(1.04,.66)),box((-.17,.95,.03),(.06,.14,.1),rd=.02)],'5b3d26',k=.01)
+    S.add('belt',[tor((0,.99,0),.216,.026,(0,0,0),(1.05,.68)),box((-.196,.94,.085),(.05,.12,.085),(0,-35,0),.016),box((-.202,.985,.09),(.056,.045,.092),(0,-35,0),.012)],'5b3d26',k=.006)
+    S.add('metal',[box((0,.99,.158),(.07,.058,.022),rd=.008),cyl((-.222,.968,.128),(-.232,.968,.136),.009,.002)],'c9a13c',k=0,rough=.3)
+    S.add('radio',[box((.165,1.37,.185),(.062,.105,.034),(-6,22,0),.01),cone((.187,1.42,.168),(.192,1.52,.150),.008,.006),cyl((.15,1.425,.19),(.15,1.445,.187),.009,.002)],'2c3138',k=.003,rough=.45)
     # Construction gear: a hard hat clipped to his left hip (his hair is too good to cover) and a hammer on the right, for his right hand.
-    S.add('hardhat',[ell((.262,.90,-.05),(.085,.115,.135)),ell((.335,.90,-.05),(.022,.02,.125))],'f3efe2',k=.012,cut=[box((.17,.90,-.05),(.15,.4,.4))],kc=.004,rough=.4)
-    S.add('brim',[box((.25,.895,-.045),(.016,.262,.305),rd=.007),box((.25,.89,.12),(.014,.17,.08),rd=.006)],'f3efe2',k=.02,rough=.4)
+    S.add('hardhat',[ell((.262,.90,-.05),(.085,.115,.135)),tor((.262,.90,-.05),.1,.011,(0,0,0),(.84,1.34))],'f3efe2',k=.012,cut=[box((.17,.90,-.05),(.15,.4,.4))],kc=.004,rough=.4)
+    S.add('brim',[ell((.252,.90,-.05),(.011,.132,.153)),ell((.250,.90,.075),(.011,.088,.085))],'f3efe2',k=.02,rough=.4)
+    S.add('strap',[cone((.215,.99,-.05),(.262,.985,-.05),.012,.012)],'2c3138',k=0)
     S.add('hammer',[cone((-.262,1.03,.03),(-.285,.72,.03),.016,.019)],'a8763f',k=0); S.add('hammerhead',[cyl((-.262,1.045,-.045),(-.262,1.045,.1),.027,.006),box((-.262,1.05,-.075),(.02,.035,.08),(12,0,0),.006)],'59616a',k=.008,rough=.3)
     if pose!='gun': return S
     S.add('gun',[box((.075,1.27,.45),(.085,.13,.34),(0,-5,0),.02),cone((.1,1.2,.3),(.1,1.08,.24),.028,.03),cyl((.06,1.29,.6),(.035,1.29,1.02),.03),box((.05,1.17,.58),(.07,.14,.09),(0,-5,0),.015)],'3b4046',k=.01,rough=.35)
+    S.add('gunshell',[box((.078,1.322,.44),(.098,.05,.30),(0,-5,0),.018),box((.082,1.275,.34),(.1,.09,.10),(0,-5,0),.02),cyl((.0385,1.29,.93),(.0355,1.29,1.0),.041,.008)],'f2b01e',k=.012,rough=.45)
+    S.add('gunsteel',[box((.053,1.205,.755),(.03,.17,.065),(18,0,0),.008),cyl((.0355,1.29,1.0),(.0345,1.29,1.045),.022,.004),tor((.095,1.195,.345),.034,.007,(0,0,90))]+[tor((.0585-.06*t,1.29,.64+.24*t),.031,.008,(90,0,0)) for t in(0,.28,.56,.84)]+[cone((.078,1.375,.3),(.135,1.35,.25),.011,.011),cone((.135,1.35,.25),(.125,1.28,.29),.011,.011)],'9aa3aa',k=.004,rough=.3)
     S.add('tank',[cyl((.075,1.37,.3),(.055,1.37,.6),.038,.02),tor((.036,1.29,1.0),.03,.011,(90,0,0))],'d9d5c4',k=0,rough=.3); return S
 def tank():
     S=Sculpt(); sk='86a06f'; pc='5a4a72'

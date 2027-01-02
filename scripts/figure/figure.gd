@@ -13,6 +13,8 @@ var velocity := Vector2.ZERO
 var weight := BodyWeight.new()
 var fallen := false
 var melee: Melee
+## How high this hero's eyes are.
+var eyes := EYES
 ## The place the hero looks at, in world space. Infinite: straight ahead.
 var looking := Vector3.INF
 
@@ -46,7 +48,7 @@ func kick() -> void:
 func gaze(delta: float, free: bool) -> Basis:
 	var wanted := Vector2.ZERO
 	if free and looking.is_finite():
-		var to := to_local(looking) - Vector3(0, EYES, 0)
+		var to := to_local(looking) - Vector3(0, eyes, 0)
 		wanted = Vector2(atan2(to.x, to.z), atan2(-to.y, Vector2(to.x, to.z).length())).clamp(-MOST_GAZE, MOST_GAZE)
 	_gaze = _gaze.lerp(wanted, 1.0 - exp(-GAZE_SPEED * delta))
 	return Basis(Vector3.UP, _gaze.x) * Basis(Vector3.RIGHT, _gaze.y)

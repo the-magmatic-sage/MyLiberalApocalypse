@@ -2,13 +2,13 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c64rm7nq7gpwa"
+uid="uid://bqhlv07gi7utx"
 path="res://.godot/imported/nail_gun_1.png-bcf2a75624118572f3245095cfefb9c9.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b36dcc739ee5923e727678aad29702e9"
+"md5": "5e80beb4556552e812dfe9e5afc1f447"
 }
 
 [deps]
@@ -18,9 +18,9 @@ dest_files=["res://.godot/imported/nail_gun_1.png-bcf2a75624118572f3245095cfefb9
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
