@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dxlolgcs2t4no"
-path="res://.godot/imported/red_back.glb-1f7363a9d51879ac7fe253bfb40e57b8.scn"
+uid="uid://7hticxa1gfqt"
+path="res://.godot/imported/red_chest.glb-8e1b7f7fa6ffb0a194d4b3d044618ee8.scn"
 
 [deps]
 
-source_file="res://assets/models/red_back.glb"
-dest_files=["res://.godot/imported/red_back.glb-1f7363a9d51879ac7fe253bfb40e57b8.scn"]
+source_file="res://assets/models/red_chest.glb"
+dest_files=["res://.godot/imported/red_chest.glb-8e1b7f7fa6ffb0a194d4b3d044618ee8.scn"]
 
 [params]
 
