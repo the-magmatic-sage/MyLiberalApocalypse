@@ -138,6 +138,23 @@ func test_death_goes_back_to_the_checkpoint(t: Node) -> void:
 
 
 ## The real scene, on the given objective with the hero standing at it.
+func test_the_view_stays_inside_the_walls(t: Node) -> void:
+	var game := await _game(t)
+	for at: Vector2 in [Vector2(-53, 34), Vector2(53, 0), Vector2(-47, -53), Vector2(-12, 53)]:
+		game.player.position = Vector3(at.x, 0, at.y)
+		var middle := game.view_middle()
+		t.check(absf(middle.x) <= 44.0 and middle.y >= -46.0 and middle.y <= 48.0, "the camera should hold back from the wall")
+		t.check(middle.distance_to(at) < 11.0, "the hero should stay on screen")
+		game.swarm.clear()
+		for i in 40:
+			game._spawn()
+		for i in game.swarm.count:
+			t.check(game.swarm.position_of(i).distance_to(middle) > 14.0, "nobody should appear on screen")
+	game.player.position = Vector3(5, 0, 5)
+	t.check(game.view_middle() == Vector2(5, 5), "away from the walls the hero is in the middle")
+	game.free()
+
+
 func _game(t: Node, index := 0) -> Main:
 	var game: Main = load("res://scenes/main.tscn").instantiate()
 	t.add_child(game)

@@ -13,8 +13,8 @@ const CHEST_TO_NECK := 0.19
 const HIPS_UP := 0.97
 const ARMS: Array[String] = ["UpperArm", "LowerArm", "LowerArmTwist", "Hand"]
 ## The skull that hair is pressed onto, around the middle of the head.
-const SKULL := Vector3(0.108, 0.108, 0.13)
-const HAT_LINE := 0.035
+const SKULL := Vector3(0.095, 0.095, 0.114)
+const HAT_LINE := 0.031
 
 ## Cutting takes a moment, so each garment is kept.
 static var _cut: Dictionary[String, ArrayMesh] = {}

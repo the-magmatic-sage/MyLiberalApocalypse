@@ -7,7 +7,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | Date (Manila) | Tool | Used for | In the final game? |
 | --- | --- | --- | --- |
 | 2027-01-01 | Claude Opus 5.6 | Code, placeholder shapes, tests, build scripts, documents | Yes |
-| 2027-01-01 | Claude Opus 5.6 | Sculpting Chad and his nail gun in Python code (`tools/sculpt/`), his skeleton and his full-body IK movement, and the skin, eye and cloth code | Yes |
+| 2027-01-01 | Claude Opus 5.6 | Sculpting the six heroes and the nail gun in Python code (`tools/sculpt/`), their skeletons, faces and full-body IK movement, and the skin, eye and cloth code | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Movement code: footsteps, body weight, hit reactions, ragdolls, blood and torn limbs (`scripts/motion/`, `scripts/swarm/`) | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Changing the zombie model below into our crowd: clothes, hair, hats, signs, shape, colours | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Writing the code in `tools/sound/` that makes the sound effects from maths, except the recorded ones listed below. No sound-generating AI model | Yes |
@@ -29,7 +29,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-01 | Barlow Condensed Bold and ExtraBold Italic, by The Barlow Project Authors | Google Fonts, through npm: @fontsource/barlow-condensed | SIL Open Font License 1.1. Its licence ships in the ZIP | All other text |
 | 2027-01-01 | Graphify | PyPI: graphifyy | Apache-2.0 | Code map for development. Not in the ZIP |
 | 2027-01-01 | numpy, scipy, scikit-image | PyPI | BSD | Sculpting, ground texture, gun and sound effect tools only. Not in the ZIP |
-| 2027-01-01 | OpenCV (`opencv-python-headless`) | PyPI | Apache 2.0 | Asked for by Engelbert. Compares our melee models with their references (`tools/guns/compare.py`). Not in the ZIP |
+| 2027-01-01 | OpenCV (`opencv-python-headless`) | PyPI | Apache 2.0 | Asked for by Engelbert. Compares our melee models with their references (`tools/guns/compare.py`) and measures the heroes' outlines (`tools/sculpt/check_shape.py`). Not in the ZIP |
 | 2027-01-01 | xatlas, fast-simplification, trimesh | PyPI | MIT | Sculpting and gun tools only. Not in the ZIP |
 | 2027-01-01 | Pillow | PyPI | MIT-CMU | Sculpting, ground texture and gun tools only. Not in the ZIP |
 
@@ -94,6 +94,9 @@ All music and ambience is original, written for this game on January 1, 2027.
 | --- | --- | --- |
 | 2027-01-01 | "Zombie Scream" by Juangamer (Sketchfab) | Marked CC BY, but its own page compares it to Call of Duty, and its material is called "WorldWar_zombie_material". We can't trust that the uploader owns it |
 | 2027-01-01 | Citizen NPC Pack 1 by 00amza (Sketchfab) | Marked CC BY, but the author's profile lists "Ripping and Sorting" as a service and another upload offers "assets of any game". The faces are also photo-like, and the jam bars real people's likenesses |
+| 2027-01-01 | Vest Armor Holster LowPoly GameReady Pack by 00amza (Sketchfab) | Engelbert sent it as a reference. Marked CC BY, but by the same author as the Citizen NPC Pack. The seven pieces look like they come from different games, and the material names read like in-game gear tiers. This is strong suspicion, not proof. Nothing copied; Chad's gear is our own design |
+| 2027-01-01 | GarmentCode by Maria Korosteleva | Suggested by Engelbert. MIT. It drapes sewing patterns on a desktop graphics card and has no code that runs in a browser game. Our own cloth does the physics. Nothing copied |
+| 2027-01-01 | UniRig by VAST-AI-Research | Suggested by Engelbert. Needs an NVIDIA graphics card with 8 GB, and would name and place bones its own way, which our movement, guns and ragdolls can't use. Nothing copied |
 | 2027-01-01 | "City Construction Vehicle Pack" by EnvisionArts (Sketchfab) | Marked CC BY, but its materials are named after real truck makers and come in game-file formats from several places, so it does not look like the uploader's own work. Our construction vehicles are our own designs |
 | 2027-01-01 | "Stylized Plant Pack" by Marbles studio (Sketchfab) | Marked CC BY, but its own description says "Free for Personal Projects". The two do not agree, so we made our daisies, poppies and roses without it |
 | 2027-01-01 | "Low poly plants pack" by assetfactory (Sketchfab) | Under the Sketchfab Standard licence, not Creative Commons. Nothing of it may go into a public repository. Not used |

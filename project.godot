@@ -137,6 +137,10 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 [shader_globals]
 
+hero_at={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 ground_map={
 "type": "sampler2D",
 "value": ""

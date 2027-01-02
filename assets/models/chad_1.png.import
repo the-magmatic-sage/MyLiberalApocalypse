@@ -2,13 +2,13 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmde6qrrmxvh4"
+uid="uid://d1aa2xog7nw4o"
 path="res://.godot/imported/chad_1.png-283e3e19b1ac3a1639959635775675c4.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "043c0aa113aa998f0fd8129e06126af5"
+"md5": "0c45b6e51721437e468b5582b5bf42a0"
 }
 
 [deps]
@@ -18,9 +18,9 @@ dest_files=["res://.godot/imported/chad_1.png-283e3e19b1ac3a1639959635775675c4.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

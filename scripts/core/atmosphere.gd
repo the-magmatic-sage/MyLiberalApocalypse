@@ -64,9 +64,9 @@ func daylight() -> void:
 
 ## The studio light of the menus: the hero lit from the front, and everything behind sinking into `air`.
 func studio(sunlight: Color, air: Color) -> void:
-	sun.rotation_degrees = Vector3(-55, 35, 0)
+	sun.rotation_degrees = Vector3(-18, 14, 0)  # Low, so that brows and hats leave the face lit.
 	sun.light_color = sunlight
-	sun.light_energy = 1.0
+	sun.light_energy = 1.5
 	world.ambient_light_energy = 0.55
 	world.background_color = air
 	world.fog_mode = Environment.FOG_MODE_DEPTH
