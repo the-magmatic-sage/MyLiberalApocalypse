@@ -18,6 +18,8 @@ signal dodged
 signal healed
 signal crit(at: Vector2, amount: float)
 signal companion_fired(from: Vector2, to: Vector2)
+## Shoot was pressed while both hands were full.
+signal threw(from: Vector2, direction: Vector2)
 ## A skill did something here. A radius of 0 has nothing to draw on the ground.
 signal skill_shown(skill: Skill, at: Vector2, radius: float)
 ## Fire: from here, along this direction (zero: all around), this far.
@@ -46,6 +48,12 @@ var rigs: Array[GunRig] = []
 var dodge_wait := 0.0
 ## At the weapon bench, where the gun works but the hero stands still.
 var practising := false
+## Carrying something heavy: shooting throws it, and walking is slower.
+var hands_full := false
+var burden := 1.0
+## The gun a Fact Checker disputes, or -1. It does `disputed_power` of its harm.
+var disputed := -1
+var disputed_power := 1.0
 
 ## The sculpted hero, or null while this hero is still a box figure.
 var body: HeroBody
@@ -57,6 +65,7 @@ var _safe_for := 0.0
 var _since_hurt := 0.0
 var figure: Figure
 var dresser: Dresser
+var _shoved := Vector2.ZERO
 var _swing_windup := 0.0
 var _swing_wait := 0.0
 var rng := RandomNumberGenerator.new()
@@ -194,7 +203,11 @@ func _physics_process(delta: float) -> void:
 		companion.step(delta, flat())
 	if Input.is_action_just_pressed("reload"):
 		weapon().reload()
-	if Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and not _rush.is_on():
+	figure.carrying = hands_full
+	if hands_full:
+		if Input.is_action_just_pressed("shoot"):
+			threw.emit(flat(), aim)
+	elif Input.is_action_pressed("shoot") and _swing_windup <= 0.0 and not _rush.is_on():
 		if weapon().try_fire():
 			_fire()
 		elif Input.is_action_just_pressed("shoot") and weapon().has_magazine() and weapon().rounds == 0:
@@ -220,6 +233,17 @@ func practise(delta: float, firing: bool) -> void:
 	if firing and weapon().try_fire():
 		_fire()
 	rig().step(delta, weapon())
+
+
+func gun_power() -> float:
+	return disputed_power if weapon_index == disputed else 1.0
+
+
+## Something big pushes the hero this way, in metres per second. It wears off fast.
+func shove(push: Vector2) -> void:
+	if _safe_for <= 0.0 or not _rush.is_on():
+		_shoved = push
+		figure.flinch(push * 0.3)
 
 
 func take_damage(amount: float) -> void:
@@ -260,12 +284,14 @@ func _update_move(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if Input.is_action_just_pressed("dodge"):
 		start_dodge(input if input.length() > 0.1 else aim)
-	var carry := float(weapon().stats.get("carry", 1.0))
+	var carry := burden if hands_full else float(weapon().stats.get("carry", 1.0))
 	var flat_velocity := input * boosts.raised(float(_stats["move_speed"]), "move_speed") * carry
 	if _rush.is_on():
 		flat_velocity = _rush.step(delta, self)
 	elif _swing_windup > 0.0:
 		flat_velocity *= 0.35
+	flat_velocity += _shoved
+	_shoved = _shoved.lerp(Vector2.ZERO, minf(1.0, 7.0 * delta)) if _shoved.length() > 0.3 else Vector2.ZERO
 	velocity = Vector3(flat_velocity.x, 0.0, flat_velocity.y)
 	move_and_slide()
 	global_position.y = Ground.height(flat())

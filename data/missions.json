@@ -28,6 +28,27 @@
       {"kind": "hold", "text": "Hold the gate until the van comes", "seconds": 90, "at": [0, 36], "radius": 9, "alive": 62},
       {"kind": "reach", "text": "Get in the van!", "at": [0, 44], "radius": 3.5, "alive": 62}
     ],
-    "mascots": {"layers": 3, "layer_health": 300, "shield_seconds": 15, "signal_radius": 14, "shield_extra_alive": 8}
+    "mascots": {"layers": 3, "layer_health": 850, "shield_seconds": 15, "signal_radius": 14, "shield_extra_alive": 8}
+  },
+  "unlearning": {
+    "name": "Unlearning University, Tennessee",
+    "map": "unlearning",
+    "start": [0, 41],
+    "checkpoint_heal": 50,
+    "ramp_seconds": 30,
+    "start_alive": 12,
+    "cell_chance": 0.4,
+    "ending": "SCHOOL IS OUT",
+    "ending_line": "%s has been awarded an honorary degree in leaving.",
+    "objectives": [
+      {"kind": "scan", "text": "Take the scanner to the canteen", "scanning": "Scanning the canteen", "found": "THOUGHTS FOUND: 0", "seconds": 45, "at": [-36.5, 14], "radius": 3.2, "stay": 11, "alive": 16, "elites": {"lantern_bearer": 1}},
+      {"kind": "scan", "text": "Take the scanner to the lecture hall", "scanning": "Scanning the lecture hall", "found": "THOUGHTS FOUND: 1. IT WAS A SLOGAN", "seconds": 45, "at": [36.5, 3], "radius": 3.2, "stay": 11, "alive": 22, "elites": {"lantern_bearer": 1, "fact_checker": 1}},
+      {"kind": "boss", "text": "Somebody wants to see you after class", "fight": "Dismiss Professor Tenure", "boss": "tenure", "at": [36.5, 3], "arena": [26, -10, 47, 14], "alive": 34, "boss_alive": 6},
+      {"kind": "scan", "text": "Take the scanner to the library", "scanning": "Scanning the library", "found": "BOOKS OPENED SINCE 2040: 0", "seconds": 50, "at": [0, -31], "radius": 3.2, "stay": 11, "alive": 30, "elites": {"lantern_bearer": 2, "fact_checker": 1}},
+      {"kind": "boss", "text": "Go to the library square", "fight": "Break up The Occupation", "boss": "occupation", "at": [0, -25], "arena": [-20, -37, 20, -14], "alive": 44, "boss_alive": 12},
+      {"kind": "hold", "text": "Hold the gate until the van comes", "seconds": 90, "at": [0, 36], "radius": 9, "alive": 66, "elites": {"lantern_bearer": 2, "fact_checker": 2}},
+      {"kind": "reach", "text": "Get in the van!", "at": [0, 44], "radius": 3.5, "alive": 66}
+    ],
+    "scanner": {"start": [3, 38], "throw": 9, "damage": 60, "blast": 2.4, "knockback": 12, "carry_speed": 0.9, "scan_extra_alive": 18, "elite_every": 7}
   }
 }

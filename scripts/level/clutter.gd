@@ -55,4 +55,29 @@ const PLACES := {
 		["gnome", 46.0, 31.6, -10], ["gnome", 46.5, 31.9, 25], ["gnome", 45.5, 31.9, -35],
 		["flower_pot", -31.6, -37.4, 0], ["flower_pot", -31.6, 2.4, 0], ["flower_pot", 31.6, 2.2, 40], ["flower_pot", 31.6, 36.4, 0], ["gnome", 31.6, -36.6, -60],
 	],
+	"unlearning": [
+		# Chad's planning corner, beside the gate.
+		["spool", -7.0, 44.6, 20], ["map_board", -7.0, 44.6, 12, 0.765], ["oil_drum", -8.8, 45.6, 15], ["carton", -8.9, 43.4, 35], ["bottles", -6.4, 43.0, 10],
+		["jersey", -6.2, 50.8, 82], ["jersey", 6.4, 50.8, -84], ["cone", -4.7, 48.4, 0], ["cone", 4.7, 47.6, 40], ["traffic_drum", 7.6, 46.9, 0],
+		["school_bus", 28.0, 50.6, 90], ["cone", 22.6, 50.9, 0], ["police", -28.0, 50.9, -86],
+		# The camp. Most of it was delivered this morning.
+		["spool", -5.6, 20.6, 30], ["pizza", -5.6, 20.6, 20, 0.765], ["carton", -9.9, 20.3, 15], ["carton", -10.6, 21.2, -30], ["bottles", -6.3, 24.9, 0], ["bin_bag", -14.9, 23.6, 40],
+		["keg", 5.4, 20.8, 0], ["computer", 9.6, 21.6, -20], ["carton", 14.6, 19.3, 50], ["bin_bag", 10.9, 26.6, 0], ["pizza", 6.0, 27.6, 30], ["tapes", 12.4, 17.1, 0],
+		["scooter", -16.6, 12.6, 30], ["scooter", -16.9, 13.5, 24, 0.0, Color("c4572f")], ["hoverboard", 16.5, 14.3, 70], ["bicycle", 17.3, 21.5, 4], ["bicycle", 17.2, 24.3, -6, 0.0, Color("7a4a78")],
+		["oil_drum", -5.4, -2.4, 0], ["blocks", -6.0, -5.9, 20], ["carton", 6.6, -4.9, 10], ["bin_bag", 5.3, -6.3, 60], ["bottles", 9.9, 1.4, 0], ["first_aid", -9.9, 1.6, 20],
+		["barricade", -9.2, -8.6, 6], ["barricade", 9.2, -8.4, -8], ["rubble", 13.6, -8.6, 0], ["tv", -14.2, -7.6, 20], ["cone", -5.7, -9.6, 0], ["cone", 6.1, -9.5, 30],
+		# The canteen kept its bins. The food left.
+		["litter_bin", -28.6, 22.9, 0], ["litter_bin", -43.9, 22.8, 0], ["carton", -43.6, 7.9, 20], ["carton", -42.9, 7.4, -20], ["keg", -33.1, 5.2, 0], ["bin_bag", -28.2, 22.0, 50], ["bottles", -34.0, 16.9, 0], ["bucket", -39.3, 11.3, 0],
+		["skip", -41.0, 27.6, 3], ["bin_bag", -38.5, 27.4, 0], ["bin_bag", -43.4, 27.8, 80], ["bicycle", -24.9, 21.5, 2], ["bicycle", -24.8, 23.4, 184, 0.0, Color("c9a832")],
+		# The lecture hall. Nobody was marked absent, because nobody checked.
+		["tv", 28.0, 15.6, 30], ["computer", 45.6, 15.9, -30], ["litter_bin", 26.3, 20.5, 0], ["litter_bin", 47.0, 20.4, 0], ["tapes", 36.4, 17.3, 40], ["carton", 37.0, 19.8, 0], ["bin_bag", 30.6, 23.0, 0],
+		# Round the library square. Loose things only, because the fight is here.
+		["litter_bin", -21.4, -38.9, 0], ["litter_bin", 21.4, -38.9, 0], ["carton", -12.6, -34.6, 15], ["carton", -11.6, -35.3, 50], ["bin_bag", 12.4, -35.0, 0], ["bin_bag", 17.4, -17.4, 30], ["pizza", -16.4, -18.2, 10],
+		["bottles", 9.3, -33.6, 0], ["cone", -18.7, -24.0, 0], ["cone", 18.6, -27.0, 30], ["rubble", -17.6, -33.6, 0], ["tapes", 16.9, -22.6, 0],
+		["rails", -11.5, -39.9, 2], ["rails", 11.5, -39.9, -3], ["barricade", -16.4, -40.0, 5], ["barricade", 16.2, -40.0, -5],
+		# Side paths.
+		["hydrant", -25.3, 31.0, 90], ["hydrant", 25.6, -14.6, -90], ["power_box", -26.6, -28.4, 0], ["power_box", 27.2, 41.6, 0], ["raised_bed", -36.0, 31.6, 0], ["raised_bed", -33.4, 31.6, 0],
+		["raised_bed", 33.6, -19.4, 0], ["raised_bed", 31.0, -19.4, 0], ["watering_can", 29.3, -19.0, 0], ["spade", -31.7, 31.4, 20], ["gnome", 35.4, -19.2, -20],
+		["excavator", -36.4, -4.4, 40], ["rubble", -33.0, -2.4, 0], ["cone", -38.9, -1.8, 0], ["cone", -32.4, -6.6, 0], ["blocks", -41.4, -4.0, 90],
+	],
 }

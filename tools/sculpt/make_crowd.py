@@ -16,6 +16,7 @@ from skimage.measure import marching_cubes
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import rig, sdf
+from detail import near as about, ridge
 from sdf import V, box, cone, ell, fbm, noise, tor
 
 OUT = HERE.parents[1] / "assets/models"
@@ -171,8 +172,12 @@ def skin_colour(faces):
         light = c @ V(0.35, 0.45, 0.2)
         red = np.clip((c[:, 0] - c[:, 1] * 1.25) * 5, 0, 1)[:, None]
         cavity = np.clip(texel(relief, uv_here)[:, 2], 0, 1) ** 2
-        tone = np.clip(0.46 + light * 1.8, 0, 1.15) * (0.55 + 0.45 * cavity)
-        green = tone[:, None] * np.array([0.63, 0.68, 0.52])
+        tone = np.clip(0.44 + light * 2.3, 0, 1.25) * (0.34 + 0.66 * cavity)
+        green = tone[:, None] * np.array([0.66, 0.72, 0.52])
+        # Sunken eyes and cheeks, so that a face still reads as a skull from the game's distance.
+        socket = np.exp(-(((np.abs(p[:, 0]) - 0.047) / 0.030) ** 2 + ((p[:, 1] - 1.892) / 0.024) ** 2)) * (p[:, 2] > 0.02)
+        cheek = np.exp(-(((np.abs(p[:, 0]) - 0.075) / 0.024) ** 2 + ((p[:, 1] - 1.825) / 0.030) ** 2)) * (p[:, 2] > 0.0)
+        green = green * (1 - (0.55 * socket + 0.42 * cheek)[:, None] * np.array([0.75, 1.0, 0.85]))
         # The original has a dark upper lip that reads as a moustache from above.
         lip = np.clip(1 - np.hypot(p[:, 0] / 0.06, (p[:, 1] - 1.815) / 0.024), 0, 1) * (p[:, 2] > 0.03)
         if clean:
@@ -201,10 +206,45 @@ for s in "LR":
 
 
 # ---- clothes: loose shells over the body, in grey so the shader can dye them
-def cloth(p, strength, seed):
-    wrinkle = np.sin(p[:, 1] * 46 + 10 * noise(p.astype(np.float32), 6, seed) + p[:, 0] * 14)
-    dirt = np.clip(fbm(p.astype(np.float32), 6, seed + 3) - 0.52, 0, 1) * (0 if clean else 1.6)
-    return (0.86 + strength * wrinkle - dirt * 0.5 + 0.1 * (noise(p.astype(np.float32), 70, seed) - 0.5))
+def lit(p, height):
+    """Paints light from above on a surface that stands out by height(p) metres, and shade into its creases."""
+    p = p.astype(np.float32)
+    here, over = height(p), height(p + V(0, 0.004, 0))
+    return 1 + np.clip((here - over) / 0.004 * 0.42, -0.34, 0.24) + np.clip(here * 18, -0.30, 0.10)
+
+
+def cloth(p, strength, seed, height=None):
+    """Plain cloth, a little worn. strength: how much the small wrinkles show."""
+    q = p.astype(np.float32)
+    dirt = np.clip(fbm(q, 6, seed + 3) - 0.52, 0, 1) * (0 if clean else 1.1)
+    small = ridge(q[:, 1] * 46 + 5 * noise(q, 6, seed) + q[:, 0] * 14)
+    tone = 0.84 + strength * small - dirt * 0.5 + 0.06 * (noise(q, 70, seed) - 0.5)
+    return tone * (lit(q, height) if height else 1)
+
+
+def shirt_height(p):
+    """Creases fan out of the armpits and gather at the hips. A placket, two pockets and a hem are sewn on."""
+    w = noise(p, 8, 3) * 2.2
+    x, y = np.abs(p[:, 0]), p[:, 1]
+    d = 0.010 * about(np.hypot(x - 0.20, y - 1.46), 0.13, 0.07) * ridge(np.arctan2(y - 1.46, 0.20 - x) * 5 + w * 0.6)
+    d += 0.005 * about(y, 1.02, 0.07) * ridge(np.pi * y / 0.045 + 1.4 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 2) + w)
+    d += 0.006 * about(y, 1.20, 0.08) * ridge(np.pi * y / 0.075 + 8 * x + w)
+    d += 0.010 * about(x, 0.34, 0.07) * ridge(np.pi * x / 0.040 + 2 * p[:, 2] + w)
+    front = p[:, 2] > 0
+    d -= 0.008 * about(x, 0.020, 0.0035) * front
+    pocket = np.maximum(np.abs(x - 0.095) - 0.042, np.abs(y - 1.36) - 0.048)
+    d -= 0.008 * about(pocket, 0, 0.0035) * front
+    return d - 0.008 * about(y, 0.975, 0.004)
+
+
+def trouser_height(p):
+    """Creases from the crotch, behind the knee and piled up over the shoe, with side seams."""
+    w = noise(p, 9, 5) * 2.4
+    x, y = np.abs(p[:, 0]), p[:, 1]
+    d = 0.007 * about(y, 0.20, 0.08) * ridge(np.pi * y / 0.040 + np.sin(p[:, 2] * 30) + w)
+    d += 0.006 * about(y, 0.53, 0.08) * ridge(np.pi * y / 0.042 + 14 * p[:, 2] + w)
+    d += 0.009 * about(np.hypot(x, y - 0.92), 0.13, 0.07) * ridge(np.arctan2(y - 0.92, x) * 5 + w * 0.5)
+    return d + 0.004 * about(y, 0.74, 0.08) * ridge(np.pi * y / 0.085 + 10 * x + w)
 
 
 def grey(tone):
@@ -223,7 +263,7 @@ v, f = simplify(v, f, 330)
 
 
 def shirt_colour(p):
-    tone = cloth(p, 0.07, 1)
+    tone = cloth(p, 0.05, 1, shirt_height)
     tone -= 0.45 * np.exp(-((np.abs(p[:, 0]) - 0.0) / 0.006) ** 2) * (p[:, 2] > 0) * (p[:, 1] < 1.6)
     tone -= 0.3 * np.clip((0.97 - p[:, 1]) / 0.03, 0, 1)
     under = np.clip((1.5 - np.abs(p[:, 0]) * 1.2 - p[:, 1]) / 0.2, 0, 1) * np.clip((np.abs(p[:, 0]) - 0.15) / 0.05, 0, 1)
@@ -237,7 +277,7 @@ legs = legs[(body[legs].mean(1)[:, 1] < 1.04) & (body[legs].mean(1)[:, 1] > 0.1)
 v, f = weld(body, legs)
 v = smooth(v, f, 2)
 v = v + normals(v, f) * (0.014 + 0.02 * np.clip((0.35 - v[:, 1]) / 0.3, 0, 1))[:, None]
-add(TROUSERS, *simplify(v, f, 240), lambda p: grey(cloth(p, 0.09, 5) - 0.35 * np.clip((0.3 - p[:, 1]) / 0.3, 0, 1) * fbm(p.astype(np.float32), 9, 2) - 0.25 * np.exp(-((p[:, 0]) / 0.02) ** 2)))
+add(TROUSERS, *simplify(v, f, 240), lambda p: grey(cloth(p, 0.05, 5, trouser_height) - 0.35 * np.clip((0.3 - p[:, 1]) / 0.3, 0, 1) * fbm(p.astype(np.float32), 9, 2) - 0.25 * np.exp(-((p[:, 0]) / 0.02) ** 2)))
 for side in (1, -1):
     foot = np.unique(faces_of("LegCalf"))
     foot = body[foot][(body[foot][:, 1] < 0.13) & (body[foot][:, 0] * side > 0)]
@@ -323,6 +363,13 @@ def paint_all():
         m = owner == i
         if m.any():
             paint[m] = part[4](place[m])
+    # A dark line where one thing meets another: a sleeve and an arm, a shirt and trousers.
+    solid_parts = [i for i, part in enumerate(parts) if part[0] <= SHOES]
+    points = {i: cKDTree(np.concatenate([trimesh.sample.sample_surface(trimesh.Trimesh(parts[i][1], parts[i][2], process=False), 6000, seed=1)[0], parts[i][1]])) for i in solid_parts}
+    for i in solid_parts:
+        m = owner == i
+        gap = np.min([points[k].query(place[m])[0] for k in solid_parts if parts[k][0] != parts[i][0]], 0)
+        paint[m] *= 1 - 0.55 * np.exp(-(gap / 0.016) ** 2)[:, None] * np.array([0.9, 1.0, 0.85])
     # Contact shadow: darker towards the feet.
     paint[owner >= 0] *= (0.82 + 0.18 * np.clip((place[owner >= 0][:, 1] - 0.05) / 0.5, 0, 1))[:, None]
     return paint[near[0], near[1]]
@@ -410,7 +457,9 @@ def woman():
         out[:, 2] += 0.055 * bump * (v[:, 2] > 0) * (kinds == SHIRT)
     hem = np.clip((1.08 - v[:, 1]) / 0.18, 0, 1) * (kinds == SHIRT)
     out[:, 1] -= 0.2 * hem
-    out[:, [0, 2]] *= (1 + 0.24 * hem)[:, None]
+    out[:, [0, 2]] *= (1 + 0.26 * hem)[:, None]
+    tuck = np.clip((v[:, 1] - 0.72) / 0.16, 0, 1) * (kinds == TROUSERS)  # or the hips show through the long top
+    out[:, [0, 2]] *= (1 - 0.16 * tuck)[:, None]
     jaw = np.clip((1.84 - v[:, 1]) / 0.12, 0, 1) * np.isin(kinds, [SKIN]) * heads
     out[:, 0] *= 1 - 0.2 * jaw
     out += (out - V(0, 1.77, -0.03)) * (-0.07 * heads)[:, None]

@@ -3,10 +3,15 @@ extends Control
 ## Aura Coins: what this run has earned, or the whole savings in the mall.
 
 var amount := 0
+## In a fight it shows up when coins come in, then goes away.
+var fades := false
 var _bump := 0.0
+var _age := Hud.LINGER
 
 
 func refresh(now: int, delta: float) -> void:
+	_age = 0.0 if now > amount else _age + delta
+	modulate.a = Hud.lingering(_age) if fades else 1.0
 	if now == amount and _bump <= 0.0:
 		return
 	_bump = 1.0 if now != amount else maxf(0.0, _bump - delta * 5.0)

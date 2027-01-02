@@ -35,6 +35,8 @@ var _rng := RandomNumberGenerator.new()
 ## Things Larry can break: area on the ground, its body and its look.
 var _hedges: Array[Dictionary] = []
 var _planters: Array[Dictionary] = []
+## What closes a shortcut, and the objective that opens it.
+var _barriers: Array[Dictionary] = []
 
 
 func _init(new_id: String, nav: Nav) -> void:
@@ -47,6 +49,29 @@ func _init(new_id: String, nav: Nav) -> void:
 
 func _ready() -> void:
 	_rng.seed = 2045  # The same weeds every time.
+	_build()
+	_clutter(Clutter.PLACES.get(id, []) + _parked(map.get("cars", [])))
+	add_child(_stone.finish())
+	for view in _plants.finish():
+		add_child(view)
+	add_child(_light.finish(true, LIT))
+	terrain.seal()
+	_build_breakables()
+	for row: Dictionary in map.get("gates", []):
+		var area := _area(row["area"])
+		_barriers.append({"area": area, "standing": false, "body": _body(area, 1.4), "view": _barrier(area), "after": int(row["after"])})
+	for thing in _hedges + _planters + _barriers:
+		terrain.shade_box(thing["area"], BREAKABLE)
+	terrain.finish()
+	add_child(terrain)
+	for thing in _hedges + _planters + _barriers:
+		add_child(thing["body"])
+		add_child(thing["view"])
+	restore_green()
+
+
+## Everything that stands still. Other places build their own.
+func _build() -> void:
 	_lay_ground()
 	var houses := Houses.new(_stone, _light, terrain)
 	var seen := []
@@ -84,12 +109,9 @@ func _ready() -> void:
 	_tower(Vector2(map["tower"][0], map["tower"][1]))
 	for row: Array in map["signs"]:
 		_sign(Vector2(row[0], row[1]), row[2])
-	_clutter(Clutter.PLACES.get(id, []) + _parked(map["cars"]))
-	add_child(_stone.finish())
-	for view in _plants.finish():
-		add_child(view)
-	add_child(_light.finish(true, LIT))
-	terrain.seal()
+
+
+func _build_breakables() -> void:
 	for row: Array in map["lawn_hedges"]:
 		var area := _area(row)
 		var mason := Mason.new()
@@ -98,14 +120,22 @@ func _ready() -> void:
 	for row: Array in map["planters"]:
 		var area := Rect2(row[0] - 1.0, row[1] - 1.0, 2, 2)
 		_planters.append({"area": area, "standing": false, "body": _body(area, 1.1), "view": _planter(area)})
-	for thing in _hedges + _planters:
-		terrain.shade_box(thing["area"], BREAKABLE)
-	terrain.finish()
-	add_child(terrain)
-	for thing in _hedges + _planters:
-		add_child(thing["body"])
-		add_child(thing["view"])
-	restore_green()
+
+
+## A shortcut's barrier stands until its objective is done. Returns whether one has just opened.
+func open_shortcuts(objective: int) -> bool:
+	var opened := false
+	for thing in _barriers:
+		var shut: bool = objective <= thing["after"]
+		opened = opened or (thing["standing"] and not shut)
+		_set_standing(thing, shut)
+	return opened
+
+
+func _barrier(area: Rect2) -> Node3D:
+	var mason := Mason.new()
+	_hedge(mason, area)
+	return mason.finish()
 
 
 ## Puts back every hedge and planter on the green.

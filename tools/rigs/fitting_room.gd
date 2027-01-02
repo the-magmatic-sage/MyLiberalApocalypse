@@ -1,7 +1,8 @@
 extends Node3D
 ## Every piece of clothing on any hero, up close. Open fitting_room.tscn and press F6.
 ## Left and right: piece. H: hero. Mouse wheel: turn.
-## With "-- sheet FOLDER [hero ...]" it saves one picture per hero, and with "-- icons FOLDER" the mall's pictures.
+## With "-- sheet FOLDER [hero ...]" it saves one picture per hero, with "-- locker FOLDER [hero ...]" the same for
+## the things only that hero can wear, and with "-- icons FOLDER" the mall's pictures.
 
 const SIZE := Vector2i(420, 480)
 
@@ -12,6 +13,7 @@ var lift := 0.0
 var _at := 0
 var _hero := 0
 var _all: Array = Db.table("mall")["clothes"].keys()
+var _lockers: Array = Db.table("lockers")["things"].keys()
 
 
 func _ready() -> void:
@@ -33,8 +35,8 @@ func _ready() -> void:
 	player.set_physics_process(false)
 	camera.fov = 34.0
 	var args := OS.get_cmdline_user_args()
-	if "sheet" in args:
-		await _sheets(args)
+	if "sheet" in args or "locker" in args:
+		await _sheets(args, "sheet" if "sheet" in args else "locker")
 		get_tree().quit()
 	elif "icons" in args:
 		await _icons(args[args.find("icons") + 1])
@@ -65,17 +67,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		turn += {MOUSE_BUTTON_WHEEL_UP: 0.2, MOUSE_BUTTON_WHEEL_DOWN: -0.2}.get((event as InputEventMouseButton).button_index, 0.0)
 
 
-func _sheets(args: PackedStringArray) -> void:
+func _sheets(args: PackedStringArray, kind: String) -> void:
 	get_window().size = SIZE
 	get_window().content_scale_size = SIZE
-	for hero: String in args.slice(args.find("sheet") + 2):
+	for hero: String in args.slice(args.find(kind) + 2):
 		player.become(hero)
-		var across := 7
+		if kind == "locker":
+			_all = _lockers.filter(func(id: String) -> bool: return Wardrobe.fits(hero, id))
+		var across := 4 if kind == "locker" else 7
 		var sheet := Image.create_empty(SIZE.x * across, SIZE.y * ceili(_all.size() / float(across)), false, Image.FORMAT_RGB8)
 		for i in _all.size():
 			var slot: String = Wardrobe.row(_all[i])["slot"]
-			camera.fov = {"head": 13.0, "face": 10.0, "top": 20.0, "back": 24.0}.get(slot, 34.0)
-			lift = {"head": 0.75, "face": 0.7, "top": 0.2, "back": 0.25}.get(slot, 0.0)
+			camera.fov = {"head": 13.0, "hair": 10.0, "face": 10.0, "top": 20.0, "back": 24.0}.get(slot, 34.0)
+			lift = {"head": 0.75, "hair": 0.72, "face": 0.7, "top": 0.2, "back": 0.25}.get(slot, 0.0)
 			turn = 3.75 if Wardrobe.row(_all[i])["slot"] == "back" else 0.45
 			_wear([_all[i]])
 			for frame in 12:
@@ -84,7 +88,7 @@ func _sheets(args: PackedStringArray) -> void:
 			var shot := get_viewport().get_texture().get_image()
 			shot.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, SIZE), Vector2i(i % across * SIZE.x, floori(i / float(across)) * SIZE.y))
-		sheet.save_png("%s/%s.png" % [args[args.find("sheet") + 1], hero])
+		sheet.save_png("%s/%s.png" % [args[args.find(kind) + 1], hero])
 
 
 ## The mall's pictures: each piece alone, on nothing. Clothes stand as if someone invisible wore them.
@@ -96,10 +100,11 @@ func _icons(folder: String) -> void:
 	get_viewport().transparent_bg = true
 	(find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment.background_mode = Environment.BG_CLEAR_COLOR
 	RenderingServer.set_default_clear_color(Color(0, 0, 0, 0))
-	player.become("chad")
-	for id: String in _all:
+	for id: String in _all + _lockers:
 		var row := Wardrobe.row(id)
+		player.become(row.get("hero", "chad"))
 		_wear([id])
+		var body := player.figure as HeroBody
 		for frame in 4:
 			await get_tree().process_frame
 		var middle := Vector3(0, 1.0, 0)
@@ -110,7 +115,10 @@ func _icons(folder: String) -> void:
 			if is_instance_valid(made) and not made.is_queued_for_deletion():
 				shown.append(made if made is MeshInstance3D else made.get_child(0))
 		for other: GeometryInstance3D in player.find_children("*", "GeometryInstance3D", true, false):
-			other.visible = other in shown
+			if row["slot"] in Wardrobe.LOCKER_SLOTS:  # The whole hero, without what lies in the hands and on the floor
+				other.visible = not (body._rig.is_ancestor_of(other) or body.melee.is_ancestor_of(other) or (other.get_parent() == body and other is not HeroCloth))
+			else:
+				other.visible = other in shown
 		if row.has("model"):
 			var item := shown[0] as MeshInstance3D
 			var box := item.global_transform * item.get_aabb()
@@ -124,6 +132,12 @@ func _icons(folder: String) -> void:
 		elif row["slot"] == "legs":
 			middle = Vector3(0, 0.56, 0)
 			wide = 1.15
+		elif row["slot"] == "uniform":
+			middle = Vector3(0, body.eyes * 0.7, 0)
+			wide = body.eyes * 0.8
+		elif row["slot"] == "hair":
+			middle = Vector3(0, body.eyes + 0.04, 0)
+			wide = 0.52
 		else:
 			middle = Vector3(0, 0.55, 0)
 			wide = 2.5

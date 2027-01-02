@@ -13,6 +13,9 @@ const EDGE_SOUTH := 6.0
 const FALL_TIME := 1.1  # Seconds to see the fall before the card covers it
 const STRESS_COUNTS: Array[int] = [0, 80, 150, 300]
 
+## The stops of the route that can be played, in order.
+const ROUTE: Array[String] = ["pleasant_acres", "unlearning"]
+
 ## Set before the scene starts. Tests use the small grey "test_arena".
 var mission_id := "pleasant_acres"
 var state := State.TITLE
@@ -35,8 +38,12 @@ var stress := 0
 
 var _fx := Fx.new()
 var _gun_fx: GunFx
+var _elites: Elites
 var _hud := Hud.new()
 var _choice := Choice.new()
+var _jackpot := Jackpot.new()
+## The cards of this level-up, while the slot machine shows them.
+var _dealt: Array[Levels.Offer] = []
 var _roster := Roster.new()
 var _menus := Menus.new()
 var _camera := Camera3D.new()
@@ -50,8 +57,6 @@ var _marker := MeshInstance3D.new()
 var _meter := SpeedMeter.new()
 var _shake := 0.0
 var _speed_wait := 0.0
-var _boss_bar := BossBar.new()
-var _pointer := ObjectivePointer.new()
 ## Where a death restarts: the objective, time, kills and everything learned. Empty before the first one.
 var _checkpoint: Dictionary = {}
 
@@ -62,7 +67,7 @@ func _ready() -> void:
 	swarm = Swarm.new(half)
 	stage = Stage.new(swarm)
 	if place.has("map"):
-		stage.level = Level.new(place["map"], swarm.nav)
+		stage.level = Campus.new(place["map"], swarm.nav) if Db.row("maps", place["map"]).get("style") == "campus" else Level.new(place["map"], swarm.nav)
 		add_child(stage.level)
 	else:
 		add_child(Arena.new(half))
@@ -71,13 +76,10 @@ func _ready() -> void:
 	player = Player.new()
 	player.swarm = swarm
 	_gun_fx = GunFx.new(player, swarm, _fx)
-	for node: Node in [swarm, stage, citizens, cells, coins, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
+	_elites = Elites.new(swarm, player)
+	for node: Node in [swarm, _elites, stage, citizens, cells, coins, _fx, _hud, _choice, _jackpot, _roster, _menus, player, _gun_fx, chests, _camera,
 			GameSounds.new(self), GunSounds.new(player, _gun_fx), music, Conductor.new(self)]:
 		add_child(node)
-	_hud.add_child(_boss_bar)
-	_hud.add_child(_pointer)
-	_hud.move_child(_boss_bar, 0)
-	_hud.move_child(_pointer, 0)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
 	swarm.popped.connect(_fx.pop)
@@ -86,21 +88,26 @@ func _ready() -> void:
 	citizens.bitten.connect(func(at: Vector2) -> void: _fx.number(at, "ACTUALLY...", CitizenMarkers.VIOLET))
 	citizens.turned.connect(func(at: Vector2, look: float) -> void: swarm.spawn("follower", at, look))
 	stage.hero_struck.connect(player.take_damage)
+	stage.hero_shoved.connect(player.shove)
+	stage.hands_changed.connect(func(full: bool) -> void: player.hands_full = full)
+	player.threw.connect(stage.throw)
+	_elites.said.connect(func(at: Vector2, text: String) -> void: _fx.number(at, text, Elites.RED))
 	stage.shook.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
 	stage.said.connect(func(at: Vector2, text: String) -> void: _fx.number(at, text, Color.WHITE))
 	stage.burst.connect(func(at: Vector2, radius: float) -> void:
 		_fx.ring(at, radius, Color(1.0, 0.9, 0.7))
 		_fx.pop(Vector3(at.x, 1.0, at.y)))
-	stage.boss_met.connect(func(row: Dictionary) -> void: _boss_bar.open(row["name"], row["line"], int(row["phases"])))
-	stage.boss_hurt.connect(_boss_bar.set_share)
-	stage.boss_left.connect(_boss_bar.close)
+	stage.boss_met.connect(func(row: Dictionary) -> void: _hud.boss.open(row["name"], row["line"], int(row["phases"])))
+	stage.boss_hurt.connect(_hud.boss.set_share)
+	stage.boss_left.connect(_hud.boss.close)
 	player.died.connect(_end.bind(false))
 	player.hurt.connect(_hud.show_hurt)
 	player.hurt.connect(func() -> void: _shake = 0.35)
 	for source: Signal in [_gun_fx.shaken, chests.shaken]:
 		source.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
 	player.swung.connect(_on_swung)
-	player.crit.connect(func(at: Vector2, amount: float) -> void: _fx.number(at, "%d!" % roundi(amount)))
+	swarm.struck.connect(_hud.marks.struck)
+	player.crit.connect(func(at: Vector2, _amount: float) -> void: _hud.marks.critical(at))
 	player.companion_fired.connect(func(from: Vector2, to: Vector2) -> void: _fx.line(from, to))
 	player.skill_shown.connect(_on_skill_shown)
 	_roster.picked.connect(start)
@@ -117,6 +124,8 @@ func _ready() -> void:
 			_open_title()
 		else:
 			_open_roster())
+	_menus.next_stop.connect(func() -> void: travel.call_deferred(next_stop(), true))
+	_menus.change_stop.connect(func() -> void: travel.call_deferred(ROUTE[(ROUTE.find(mission_id) + 1) % ROUTE.size()], false))
 	_menus.resume.connect(_enter.bind(State.PLAY))
 	_menus.restart.connect(start)
 	_menus.change_hero.connect(_open_roster)
@@ -126,7 +135,9 @@ func _ready() -> void:
 	_choice.picked.connect(_on_picked)
 	_choice.reroll_asked.connect(func() -> void:
 		if levels.reroll():
-			_choice.offer(levels, levels.offers()))
+			_choice.close()
+			_show_cards(levels.offers()))
+	_jackpot.done.connect(func() -> void: _choice.offer(levels, _dealt))
 	_open_title()
 
 
@@ -138,6 +149,30 @@ func start(id := "") -> void:
 		hero = id
 	_reset()
 	_enter(State.PLAY)
+
+
+## Where the van goes after this mission, or nothing when the road ends here for now.
+func next_stop() -> String:
+	var index := ROUTE.find(mission_id) + 1
+	return ROUTE[index] if index > 0 and index < ROUTE.size() else ""
+
+
+## Another place is another Main: nothing of this one is kept but the hero.
+func travel(to: String, straight_in: bool) -> void:
+	_bank()
+	var road := get_parent()
+	var tree := get_tree()
+	var was_scene := tree.current_scene == self
+	var next: Main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	next.mission_id = to
+	next.hero = hero
+	road.remove_child(self)
+	road.add_child(next)
+	if was_scene:
+		tree.current_scene = next
+	if straight_in:
+		next.start(next.hero)
+	queue_free()
 
 
 func has_checkpoint() -> bool:
@@ -180,6 +215,7 @@ func _physics_process(delta: float) -> void:
 	causes.tick(delta)
 	if stress == 0:
 		stage.step(delta, player.flat())
+		_elites.step(player.flat())
 		if mission.fighting:
 			# Whatever shoves the hero, the tape holds.
 			var inside := player.flat().clamp(mission.arena().position, mission.arena().end)
@@ -211,15 +247,16 @@ func _process(delta: float) -> void:
 	_meter.add(delta)
 	_hud.show_coins(purse, delta)
 	_hud.refresh(player, mission, levels, causes, kills, delta)
-	_hud.show_citizens(citizens, mission, player.flat(), state == State.PLAY)
+	_hud.show_world(self, delta)
 	_lay_shadows()
 	_place_marker()
-	_pointer.refresh(mission.target() if state == State.PLAY and mission.row.has("map") and not mission.fighting else Vector2.INF, player.flat())
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
 		_speed_wait = 0.5
-		if state == State.PLAY and _air.watch(_meter.average(), 0.5):
+		var eased := _air.watch(_meter.average(), 0.5) if state == State.PLAY else ""
+		if eased != "":
 			_meter.reset()
+			_hud.notice(eased, "To keep the game fast. Change it in Settings.")
 		_hud.show_speed(_meter.describe(swarm.count, STRESS_COUNTS[stress]) + _air.describe(), stress > 0)
 
 
@@ -252,6 +289,9 @@ func _reset() -> void:
 	var from: Vector2 = _checkpoint.get("at", Vector2(mission.row["start"][0], mission.row["start"][1]) if mission.row.has("start") else Vector2.ZERO)
 	player.position = Vector3(from.x, 0, from.y)
 	swarm.foes.clear()
+	player.hands_full = false
+	player.disputed = -1
+	player.burden = float(mission.row.get("scanner", {}).get("carry_speed", 1.0))
 	stage.enter(mission)
 	_air.daylight()
 
@@ -279,15 +319,15 @@ func _spawn() -> void:
 		at = at.clamp(Vector2.ONE * -swarm.half_size, Vector2.ONE * swarm.half_size)
 		# Near a wall the point can be pushed on screen. Skip it and try next tick.
 		if minf(at.distance_to(player.flat()), at.distance_to(view_middle())) > 14.0 and swarm.nav.is_open(at) and swarm.nav.is_reachable(at):
-			swarm.spawn("follower", at)
+			swarm.spawn(stage.next_enemy() if stress == 0 else "follower", at)
 
 
 func _on_killed(at: Vector2) -> void:
 	kills += 1
 	if stress == 0 and state == State.PLAY:
-		if randf() < float(mission.row.get("cell_chance", 1.0)):
+		if randf() < float(mission.row.get("cell_chance", 1.0)) * CrowdSize.pay():
 			cells.drop(at)
-		if randf() < float(Db.table("mall")["pay"]["drop_chance"]):
+		if randf() < float(Db.table("mall")["pay"]["drop_chance"]) * CrowdSize.pay():
 			coins.drop(at, int(Db.table("mall")["pay"]["coin"]))
 		mission.add_kill()
 		var healed := Skill.meal(player, kills)
@@ -320,6 +360,7 @@ func _enter(new_state: State) -> void:
 	_menus.close_all()
 	_roster.close()
 	_choice.close()
+	_jackpot.close()
 	_hud.visible = state in [State.PLAY, State.CHOICE]
 	_hud.calm(state == State.CHOICE)
 	_gun_fx.set_deferred("process_mode", PROCESS_MODE_DISABLED if state in [State.PAUSED, State.CHOICE] else PROCESS_MODE_INHERIT)
@@ -338,6 +379,7 @@ func _enter(new_state: State) -> void:
 func _open_title() -> void:
 	_open_showcase(State.TITLE)
 	_show_hero(hero)
+	_menus.title.name_stop(mission.row["name"])
 	_menus.title.open()
 
 
@@ -359,7 +401,8 @@ func _open_mall() -> void:
 		_mall_set = MallSet.new()
 		add_child(_mall_set)
 	_mall_set.visible = true
-	_menus.mall.tell(self, _mall_set)
+	# From hero select it is about this hero.
+	_menus.mall.tell(self, _mall_set, MallScreen.LOCKER if _mall_from == State.ROSTER else "")
 
 
 func _open_showcase(new_state: State) -> void:
@@ -385,7 +428,16 @@ func _pause() -> void:
 
 func _open_choice() -> void:
 	_enter(State.CHOICE)
-	_choice.offer(levels, levels.offers())
+	_show_cards(levels.offers())
+
+
+## The best cards come out of a slot machine first. The others are dealt at once.
+func _show_cards(offers: Array[Levels.Offer]) -> void:
+	_dealt = offers
+	if _dealt.any(Jackpot.is_best):
+		_jackpot.spin(_dealt)
+	else:
+		_choice.offer(levels, _dealt)
 
 
 func _on_picked(offer: Levels.Offer) -> void:
@@ -430,7 +482,7 @@ func _end(won: bool) -> void:
 
 func _place_marker() -> void:
 	var row := mission.objective()
-	_marker.visible = row["kind"] in ["hold", "reach"] and stress == 0
+	_marker.visible = (row["kind"] in ["hold", "reach"] or (row["kind"] == "scan" and not mission.scanning)) and stress == 0
 	if _marker.visible:
 		_marker.position = Vector3(mission.target().x, 0.03, mission.target().y)
 		_marker.scale = Vector3(float(row["radius"]), 1, float(row["radius"]))
@@ -441,7 +493,7 @@ func _build_world(half: float) -> void:
 	add_child(_marker)
 	if stage.level == null:
 		Terrain.clear_air()
-	_air = Atmosphere.new(stage.level != null)
+	_air = Atmosphere.new(stage.level != null, stage.level.map.get("hour", "dusk") if stage.level else "dusk")
 	add_child(_air)
 	_shadows = SoftShadows.new(half)
 	add_child(_shadows)

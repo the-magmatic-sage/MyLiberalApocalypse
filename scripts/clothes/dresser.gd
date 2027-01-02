@@ -2,7 +2,9 @@ class_name Dresser
 extends Node
 ## Puts an outfit on one figure, sculpted or made of boxes. Add it to the figure, then call dress().
 
-const CLOTHES := preload("res://assets/clothes/clothes.glb")
+const CLOTHES: Array[PackedScene] = [preload("res://assets/clothes/clothes.glb"), preload("res://assets/clothes/lockers.glb")]
+## The ones that hang loose and trail the run.
+const LOOSE: Array[String] = ["cape", "nightcap", "black_belt", "caution_tape"]
 ## Which bone each kind of item hangs on, and the middle the items were sculpted around, from that bone.
 const BONES := {"head": "Head", "face": "Head", "back": "UpperChest", "waist": "Hips"}
 const HEAD_MIDDLE := Vector3(0, 0.076, 0.038)
@@ -10,9 +12,11 @@ const HEAD_MIDDLE := Vector3(0, 0.076, 0.038)
 const HEAD_SIZE := 0.88
 ## Heavy brows need glasses further out.
 const FACE_OUT: Dictionary[String, float] = {"chad": 0.014}
-## The depth of Chad's chest and waist, front to back. Others are scaled from it.
+## The depth of Chad's chest, front to back. Others are scaled from it.
 const CHEST_DEPTH := 0.345
-const WAIST_DEPTH := 0.33
+## Half the width and depth that belts were sculpted with, and the room between them and the body.
+const BELT := Vector2(0.264, 0.236)
+const BELT_ROOM := 0.03
 ## Box figures have big square heads: where each kind of item goes, and its size.
 const ON_BOXES := {
 	"head": [Vector3(0, 1.64, 0), Vector3(2.75, 2.3, 2.4)],
@@ -31,6 +35,7 @@ var _made: Array[Node] = []
 var _swaying: Array[MeshInstance3D] = []
 var _own_mesh: Mesh
 var _pull := Vector3.ZERO
+var _belt_at := 0.0
 
 
 ## `outfit` is slot to piece, as in Wardrobe.outfit().
@@ -72,7 +77,7 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 		_own_mesh = body.mesh
 	body.mesh = _own_mesh
 	# Measured on the body at rest, so it works for every hero.
-	var depth := _depths(skeleton)
+	var sizes := _sizes(skeleton)
 	var middle := skeleton.get_bone_global_rest(skeleton.find_bone("Head")).origin + HEAD_MIDDLE
 	for slot: String in ["head", "back", "waist"]:
 		for own in skeleton.find_children("Own" + slot.capitalize(), "", true, false):
@@ -80,6 +85,7 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 	for loose in get_parent().find_children("*", "HeroCloth", true, false):
 		(loose as HeroCloth).visible = not outfit.has("top")
 		(loose as HeroCloth).padding = Tailor.LOOSE if outfit.has("legs") else 0.0
+	_dye(outfit)
 	for slot: String in outfit:
 		var row := Wardrobe.row(outfit[slot])
 		if row.has("cloth"):
@@ -96,10 +102,10 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 			_keep(skeleton, holder)
 			var item := _item(row["model"])
 			var bone := skeleton.get_bone_global_rest(skeleton.find_bone(BONES[slot]))
-			var size := HEAD_SIZE if BONES[slot] == "Head" else 1.0
-			if slot == "back" or slot == "waist":
-				size = depth[slot]
-			item.transform = bone.affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * size), middle if BONES[slot] == "Head" else bone.origin)
+			var size: Vector3 = sizes.get(slot, Vector3.ONE * HEAD_SIZE)
+			item.transform = bone.affine_inverse() * Transform3D(Basis.from_scale(size), middle if BONES[slot] == "Head" else bone.origin)
+			if slot == "waist":
+				item.position.z += _belt_at
 			if slot == "face":
 				item.position.z += FACE_OUT.get((get_parent() as HeroBody).model.get_file().get_basename(), 0.0)
 			holder.add_child(item)
@@ -107,18 +113,43 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 	body.mesh = Tailor.under(body, skeleton, covered, outfit.has("head"), middle)
 
 
-func _depths(skeleton: Skeleton3D) -> Dictionary:
-	var found := {}
-	for part: Array in [["back", "UpperChest", CHEST_DEPTH], ["waist", "Hips", WAIST_DEPTH]]:
-		var height := skeleton.get_bone_global_rest(skeleton.find_bone(part[1])).origin.y
-		var near := INF
-		var far := -INF
-		for point: Vector3 in _own_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			if absf(point.y - height) < 0.07 and absf(point.x) < 0.1:
-				near = minf(near, point.z)
-				far = maxf(far, point.z)
-		found[part[0]] = clampf((far - near) / float(part[2]), 0.7, 1.25) if far > near else 1.0
-	return found
+## Work clothes and hair in the colours from the hero's locker.
+func _dye(outfit: Dictionary) -> void:
+	var colours := {}
+	for slot in Wardrobe.LOCKER_SLOTS:
+		if outfit.has(slot):
+			colours.merge(Wardrobe.row(outfit[slot]))
+	(get_parent() as HeroBody).look.dye(colours)
+	for loose in get_parent().find_children("*", "HeroCloth", true, false):
+		(loose as HeroCloth).dye(colours)
+
+
+## The size of back and waist items, measured on the body at rest. Belts also move to the middle of the waist.
+func _sizes(skeleton: Skeleton3D) -> Dictionary[String, Vector3]:
+	var chest := _slice(skeleton, "UpperChest")
+	var waist := _slice(skeleton, "Hips")
+	_belt_at = waist.get_center().z
+	var around := (Vector2(waist.size.x, waist.size.z) * 0.5 + Vector2.ONE * BELT_ROOM) / BELT
+	return {
+		"back": Vector3.ONE * clampf(chest.size.z / CHEST_DEPTH, 0.7, 1.25),
+		"waist": Vector3(around.x, (around.x + around.y) * 0.5, around.y).clampf(0.55, 1.25),
+	}
+
+
+## A band of the body around a bone: as wide as it is, and as deep as its middle.
+func _slice(skeleton: Skeleton3D, bone: String) -> AABB:
+	var height := skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin.y
+	var low := Vector3.ONE * INF
+	var high := -low
+	for point: Vector3 in _own_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(point.y - height) > 0.07 or absf(point.x) > 0.35:
+			continue
+		low.x = minf(low.x, point.x)
+		high.x = maxf(high.x, point.x)
+		if absf(point.x) < 0.1:
+			low.z = minf(low.z, point.z)
+			high.z = maxf(high.z, point.z)
+	return AABB(Vector3(low.x, height, low.z), Vector3(high.x - low.x, 0, high.z - low.z))
 
 
 func _dress_boxes(figure: Figure, outfit: Dictionary) -> void:
@@ -178,17 +209,18 @@ func _item(model: String) -> MeshInstance3D:
 	var look := ShaderMaterial.new()
 	look.shader = preload("res://shaders/wear.gdshader")
 	item.material_override = look
-	if model == "cape":
+	if model in LOOSE:
 		_swaying.append(item)
 	return item
 
 
 static func mesh_of(model: String) -> Mesh:
 	if _models.is_empty():
-		var all := CLOTHES.instantiate()
-		for part: MeshInstance3D in all.find_children("*", "MeshInstance3D", true, false):
-			_models[String(part.name)] = part.mesh
-		all.free()
+		for file in CLOTHES:
+			var all := file.instantiate()
+			for part: MeshInstance3D in all.find_children("*", "MeshInstance3D", true, false):
+				_models[String(part.name)] = part.mesh
+			all.free()
 	return _models[model]
 
 

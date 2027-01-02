@@ -13,6 +13,8 @@ global uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 // Metres a shadow moves per metre of height.
 global uniform vec2 sun_fall;
 global uniform float mist;
+// What the sky does to the mist and the water: 1 at dusk, darker and bluer at night.
+global uniform vec3 sky_tint;
 
 const vec3 LAMP = vec3(1.0, 0.62, 0.28);
 const float MIST_TOP = 2.6;
@@ -41,7 +43,7 @@ vec4 mist_over(vec3 world, vec3 eye) {
 		puff = smoothstep(0.38, 0.85, puff) * (1.0 - p.y / MIST_TOP) * depth;
 		vec4 under = read_ground(p.xz + sun_fall * p.y);
 		thick += puff;
-		glow += puff * (mix(vec3(0.5, 0.32, 0.2), vec3(0.13, 0.13, 0.24), under.r) + LAMP * under.a * 0.8);
+		glow += puff * (mix(vec3(0.5, 0.32, 0.2), vec3(0.13, 0.13, 0.24), under.r) * sky_tint + LAMP * under.a * 0.8);
 	}
 	float clear = mix(0.15, 1.0, smoothstep(3.0, 13.0, distance(world.xz, hero_at)));
 	return vec4(glow / max(thick, 0.001), (1.0 - exp(-thick * 0.15)) * mist * clear);

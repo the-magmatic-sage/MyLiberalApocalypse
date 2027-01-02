@@ -1,7 +1,7 @@
 class_name MallScreen
 extends GameScreen
-## Last Mall Standing: seven stores that sell clothes for Aura Coins. Trying on is free, and the hero in the
-## picture is the real one. Anything tried and not bought goes back on the shelf at the door.
+## Last Mall Standing: seven stores that sell clothes for Aura Coins, and a locker with things only this hero
+## can wear. Trying on is free, and the hero in the picture is the real one. Anything tried and not bought goes back on the shelf at the door.
 
 const CARD := Vector2(236, 236)
 const ACROSS := 3
@@ -9,9 +9,14 @@ const ACROSS := 3
 const DRAG := 0.008
 ## How far the hero turns to show what the store sells.
 const SHOW_BACK := 2.75
+## The tab above the stores.
+const LOCKER := "locker"
 
 var hero := "chad"
-var slot := "head"
+## The open tab: a slot, which is also a store, or the locker.
+var store := LOCKER
+## The open page of the locker.
+var page := "uniform"
 ## The piece last clicked, or none.
 var chosen := ""
 ## Slot to piece: what the hero has on in the mirror.
@@ -22,6 +27,7 @@ var _game: Main
 var _set: MallSet
 var _goal := 0.0
 var _tabs: Array[StoreTab] = []
+var _pages: Array[StoreTab] = []
 var _cards: Array[WearCard] = []
 var _wallet := CoinPanel.new()
 var _line := Look.label(30, Look.PAPER, Look.SLANT)
@@ -40,13 +46,26 @@ func _build() -> void:
 	var back := menu_button("LEAVE", leave, 36)
 	Look.place(root, back, Vector2(0, 0), Rect2(74, 168, 170, 54))
 	Look.place(root, _wallet, Vector2(1, 0), Rect2(-330, 34, 290, 74))
-	for store: String in Wardrobe.SLOTS:
-		var tab := StoreTab.new(store)
-		Look.place(root, tab, Vector2(0, 0.5), Rect2(70 - _tabs.size() * 4, -280 + _tabs.size() * 76, 384, 66))
+	for which: String in [LOCKER] + Wardrobe.SLOTS:
+		var tab := StoreTab.new(which)
+		if which != LOCKER:
+			tab.title = Db.table("mall")["stores"][which]["name"]
+			tab.goods = Wardrobe.in_store(which)
+		# The locker stands a little apart from the stores.
+		Look.place(root, tab, Vector2(0, 0.5), Rect2(70 - _tabs.size() * 4, (-308 if which == LOCKER else -294) + _tabs.size() * 72, 384, 64))
 		tab.pressed.connect(func() -> void:
 			if is_ready():
-				visit(store))
+				visit(which))
 		_tabs.append(tab)
+	for which: String in Db.table("lockers")["pages"]:
+		var tab := StoreTab.new(which)
+		tab.title = Db.table("lockers")["pages"][which]
+		Look.place(root, tab, Vector2(1, 0.5), Rect2(-806 + _pages.size() * (CARD.x + 16), -402, CARD.x, 46))
+		tab.pressed.connect(func() -> void:
+			if is_ready():
+				page = which
+				visit(LOCKER))
+		_pages.append(tab)
 	Look.place(root, _line, Vector2(1, 0.5), Rect2(-808, -398, 740, 40))
 	for i in ACROSS * 2:
 		var card := WearCard.new()
@@ -70,12 +89,13 @@ func _build() -> void:
 	first = _tabs[0]
 
 
-func tell(game: Main, background: MallSet) -> void:
+## Opens at a store, or where the last visit ended.
+func tell(game: Main, background: MallSet, at := "") -> void:
 	_game = game
 	_set = background
 	_wallet.refresh(Progress.wealth(), 1.0)
 	_dress(game.hero)
-	visit(slot)
+	visit(at if at else store)
 	open()
 
 
@@ -84,13 +104,19 @@ func leave() -> void:
 	closed.emit()
 
 
-func visit(store: String) -> void:
-	slot = store
+func visit(at: String) -> void:
+	store = at
 	chosen = ""
 	_goal = SHOW_BACK if store == "back" else 0.0
-	_set.name_store(Db.table("mall")["stores"][store]["name"])
-	_line.text = Db.table("mall")["stores"][store]["line"]
-	var goods := Wardrobe.in_store(store)
+	_tabs[0].title = "%s'S LOCKER" % _who.text
+	_tabs[0].goods.clear()
+	for tab in _pages:
+		tab.goods = Wardrobe.in_locker(hero, tab.slot)
+		_tabs[0].goods.append_array(tab.goods)
+		tab.visible = store == LOCKER
+	var goods := Wardrobe.in_locker(hero, page) if store == LOCKER else Wardrobe.in_store(store)
+	_set.name_store(_tabs[0].title if store == LOCKER else Db.table("mall")["stores"][store]["name"])
+	_line.text = "" if store == LOCKER else Db.table("mall")["stores"][store]["line"]
 	for i in _cards.size():
 		_cards[i].visible = i < goods.size()
 		_cards[i].id = goods[i] if i < goods.size() else ""
@@ -99,11 +125,13 @@ func visit(store: String) -> void:
 
 ## Puts it on in the mirror. A second click takes it off again.
 func try_on(id: String) -> void:
+	var slot: String = Wardrobe.row(id)["slot"]
 	if tried.get(slot, "") == id and chosen == id:
 		tried.erase(slot)
 	else:
 		tried[slot] = id
 	chosen = id
+	_goal = SHOW_BACK if slot == "back" else (0.0 if absf(_goal - SHOW_BACK) < 0.01 else _goal)
 	Sfx.play("equip")
 	_game.player.dresser.dress(tried)
 	_refresh()
@@ -113,6 +141,7 @@ func try_on(id: String) -> void:
 func press() -> void:
 	if chosen == "":
 		return
+	var slot: String = Wardrobe.row(chosen)["slot"]
 	if not Wardrobe.owns(chosen):
 		if not Progress.buy("clothes", chosen, int(Wardrobe.row(chosen)["price"])):
 			Sfx.play("too_poor")
@@ -133,12 +162,12 @@ func press() -> void:
 func next_hero(way: int) -> void:
 	var all := Db.table("characters").keys()
 	_dress(all[posmod(all.find(hero) + way, all.size())])
-	_refresh()
+	visit(store)
 
 
 func _wear(id: String) -> void:
 	Wardrobe.put_on(hero, id)
-	tried[slot] = id
+	tried[Wardrobe.row(id)["slot"]] = id
 
 
 func _dress(id: String) -> void:
@@ -151,15 +180,20 @@ func _dress(id: String) -> void:
 
 func _refresh() -> void:
 	for tab in _tabs:
-		tab.on = tab.slot == slot
+		tab.on = tab.slot == store
+	for tab in _pages:
+		tab.on = tab.slot == page
 	for card in _cards:
 		if card.id != "":
-			card.tried = tried.get(slot, "") == card.id
+			card.tried = tried.get(Wardrobe.row(card.id)["slot"], "") == card.id
 			card.worn = Wardrobe.wears(hero, card.id)
 		card.queue_redraw()
 	_buy.visible = chosen != ""
 	if chosen == "":
 		_name.text = "Try something on"
+		if store == LOCKER:
+			_text.text = "These fit %s and nobody else. Trying is free, and nothing here changes your numbers." % Db.row("characters", hero)["name"]
+			return
 		_text.text = "Trying is free. Bought once, every hero can wear it. Clothes change your looks, never your numbers."
 		return
 	var row := Wardrobe.row(chosen)
@@ -189,4 +223,4 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		leave()
 	else:
-		focus_on_arrow(event, _tabs[Wardrobe.SLOTS.find(slot)])
+		focus_on_arrow(event, _tabs[Wardrobe.SLOTS.find(store) + 1])

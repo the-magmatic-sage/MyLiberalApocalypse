@@ -93,6 +93,8 @@ func menu_button(text: String, action: Callable, size := 58) -> Button:
 
 
 func _keep_lit(button: Button, lit: bool) -> void:
+	# Focus taken by the mouse is hidden, so Godot would use the normal colour on the lit box.
+	button.add_theme_color_override("font_color", Look.INK if lit else Look.PAPER)
 	(button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Look.TAPE if lit else Color(Look.INK, 0.82)
 
 

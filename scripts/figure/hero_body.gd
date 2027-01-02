@@ -6,22 +6,19 @@ extends Figure
 
 const SIZE := 1.06
 const FULL_SPEED := 4.0
+## Nobody runs this fast: it is a dodge or a rush, and a move that faces its way follows it.
+const RUSH := 10.0
 const MOST_HIP_TURN := 0.9
-const SWING_TIME := 0.4
 ## Counter-rotation: the hips swing with the legs and the shoulders swing the other way.
 const HIP_SWING := 0.16
 const CHEST_SWING := 0.07
-## Kinetic chain: a swing starts in the hips, and each part further out follows this much later.
-const CHAIN := 0.09
-## Furthest the hips drop so that both feet reach the ground.
-const MOST_DROP := 0.3
 ## Every hero is right-handed: the gun sits this far to the right of and above its sculpted place.
 const RIGHT_SIDE := Vector3(-0.2, 0.03, 0)
 ## Shoulder to wrist.
 const ARM := 0.6
-## Ragdoll parts that place bones, and those whose far end a hand or foot follows.
-const FALL_BONES: Dictionary[int, String] = {0: "Hips", 1: "UpperChest", 2: "Head"}
-const FALL_ENDS: Dictionary[int, String] = {4: "LeftHand", 6: "RightHand", 8: "LeftFoot", 10: "RightFoot"}
+## Seconds to bring a new gun up, and where it comes from: low by the hip, pointing down.
+const DRAW_TIME := 0.3
+const DRAW_FROM := Vector3(0.05, -0.34, -0.06)
 
 ## Any figure with humanoid bone names and a Weapon bone. Set it before adding to the scene.
 var model := "res://assets/models/chad.glb"
@@ -34,21 +31,25 @@ var _pace := 0.0
 var _hip_turn := 0.0
 var _heading := Vector2(0, 1)
 var _kick := 0.0
-var _windup := 0.0
-var _windup_time := 1.0
-var _swing := 0.0
+var _chain := SwingChain.new()
+var _lift := 0.0
 var _time := 0.0
 var _facing := 0.0
 ## Overlapping action: the gun and the head are loose weights that trail the body.
 var _gun_lag := Spring.new(190.0, 0.5)
 var _head_lag := Spring.new(120.0, 0.55)
 var _last_velocity := Vector2.ZERO
-var _ragdoll: Ragdoll
-var _fall_from: Dictionary[String, Transform3D] = {}
+var _fall: HeroFall
 var _push := Vector3.ZERO
 ## Turns a hand from its rest pose to pointing forward, so a gun can say where the knuckles go.
 var _hands: Dictionary[String, Basis] = {}
 var _rest: Dictionary[String, Transform3D] = {}
+var _act := Act.new()
+var _style := HeroStyle.USUAL
+## 1 when a gun was just taken out, down to 0 when it is up.
+var _draw := 0.0
+## A blow twists the chest and head, and springs back.
+var _jerk := Spring.new(170.0, 0.45)
 var look: HeroLook
 var face: HeroFace
 
@@ -67,8 +68,12 @@ func _ready() -> void:
 	for hand in FullBodyIK.HANDS:
 		var fingers := _rest[hand].origin - _rest[hand.replace("Hand", "LowerArm")].origin
 		_hands[hand] = Basis.looking_at(fingers, Vector3.UP).inverse()
+	_style = HeroStyle.of(model.get_file().trim_suffix(".glb"))
+	feet.step_length = _style["stride"]
+	feet.step_lift = _style["lift"]
 	for side in 2:
 		var foot := _rest[FullBodyIK.FEET[side]].origin
+		foot.x += signf(foot.x) * float(_style["wide"])
 		feet.feet[side].home = foot
 		feet.feet[side].toe = _rest[FullBodyIK.FEET[side].replace("Foot", "Toes")].origin - foot
 	var walker := get_parent() as CollisionObject3D
@@ -102,6 +107,7 @@ func muzzle() -> Vector3:
 func hold(rig: GunRig) -> void:
 	if _rig and _grip:
 		_grip.remove_child(_rig)
+		_draw = 1.0
 	_rig = rig
 	if _grip:
 		_grip.add_child(rig)
@@ -109,6 +115,7 @@ func hold(rig: GunRig) -> void:
 
 func kick() -> void:
 	_kick = 1.0
+	_draw = minf(_draw, 0.25)
 	weight.shove(-Vector2(global_basis.z.x, global_basis.z.z) * 0.55)
 	face.show_face(HeroFace.SHOOT, 0.3)
 
@@ -122,71 +129,103 @@ func arm(with: Melee) -> void:
 
 func wind_up(seconds: float) -> void:
 	super(seconds)
-	_windup = seconds
-	_windup_time = maxf(seconds, 0.01)
+	_chain.wind_up(seconds)
 
 
 func swing() -> void:
 	super()
-	_windup = 0.0
-	_swing = 1.0
+	_chain.swing()
 	face.show_face(HeroFace.SHOUT, 0.45)
+
+
+func dodge() -> void:
+	super()
+	_act.start(_style["dodge"])
+
+
+func act(move: String) -> void:
+	_act.start(move)
+
+
+func flinch(push: Vector2) -> void:
+	super(push)
+	_jerk.speed += Vector3(4.0, [-7.0, 7.0].pick_random(), randf_range(-3.0, 3.0))
+	weight.crouch.speed.y += 1.1
 
 
 func fall(push: Vector2) -> void:
 	super(push)
+	_act.stop()
 	_push = Vector3(push.x, 3.2, push.y)
 
 
 func _pose(skeleton: Skeleton3D, delta: float) -> void:
 	if fallen:
-		_pose_fallen(skeleton, delta)
+		if _fall == null:
+			_fall = HeroFall.new(ik, _push, Vector3(velocity.x, 0, velocity.y) * 0.6)
+		_fall.pose(ik, delta)
+		var hand := ik.targets["RightHand"].transform
+		var weapon := Transform3D(hand.basis.orthonormalized(), hand.origin) * _wrist("RightHand").affine_inverse()
+		skeleton.set_bone_global_pose(skeleton.find_bone("Weapon"), weapon)
 		return
 	_time += delta
 	_move_on(delta)
-	weight.step(delta, velocity, 0.1 * _pace + (0.16 * _wound() if _windup > 0.0 else 0.0))
+	weight.step(delta, velocity, 0.1 * _pace + 0.16 * _chain.wound())
 	feet.space = get_world_3d().direct_space_state
-	feet.step(delta, global_transform.scaled_local(Vector3.ONE * SIZE), global_rotation.y + _hip_turn, velocity, weight.airborne(), weight.height)
+	feet.step(delta, global_transform.scaled_local(Vector3.ONE * SIZE), global_rotation.y + _hip_turn, velocity, weight.airborne(), _height())
 	var ground := 0.0 if weight.airborne() else 1.0
 	var cycle := feet.turn * TAU
 	# The leg that reaches forward pulls its hip with it. The left foot is furthest ahead at 0.
-	var hip_swing := -cos(cycle) * HIP_SWING * _pace * ground
+	var hip_swing := -cos(cycle) * HIP_SWING * float(_style["hips"]) * _pace * ground
 	var lean := lean_basis(_local(Vector2(weight.lean.value.x, weight.lean.value.z)))
-	var hips := Basis(Vector3.UP, _hip_turn + hip_swing + _chain(0) * 0.35)
+	# Standing, the weight goes from foot to foot. The hip of the leg that carries it is the higher one.
+	var still := (1.0 - _pace) * ground
+	var shift := sin(_time * 0.9 * float(_style["pace"])) * float(_style["sway"]) * still
+	var hips := Basis(Vector3.UP, _hip_turn + hip_swing + _chain.turn(0) * 0.35) * Basis(Vector3.BACK, shift * 1.6)
 	var at := _rest["Hips"].origin
-	at.x += sin(cycle) * 0.035 * _pace * ground
-	at.y += sin(_time * 2.0) * 0.006 - weight.crouch.value.y + weight.height / SIZE
-	at.y += (0.5 - 0.5 * cos(cycle * 2.0)) * 0.05 * _pace * ground
+	at.x += sin(cycle) * 0.035 * _pace * ground + shift
+	at.y += sin(_time * 2.0 * float(_style["pace"])) * 0.006 - weight.crouch.value.y - _act.drop + _height() / SIZE
+	at.y += (0.5 - 0.5 * cos(cycle * 2.0)) * 0.05 * float(_style["bounce"]) * _pace * ground
+	at.y -= (0.5 + 0.5 * cos(_time * 13.0)) * float(_style["spring"]) * 2.0 * still
 	var bend := lean * Vector3(0, at.y, 0)
 	at += Vector3(bend.x, 0, bend.z) * 0.35
-	_place_feet(skeleton)
-	at.y = _reachable(at, lean * hips)
-	_place(skeleton, "Hips", at, lean * hips)
+	var whole := _act.whole_body()
+	HeroLegs.place(ik, feet, _act, _rest)
+	at.y = HeroLegs.reachable(at, lean * hips, ik, feet, _act, _rest)
+	var placed := whole * Transform3D(lean * hips, at)
+	_place(skeleton, "Hips", placed.origin, placed.basis)
 	# The spine gives back the hips' turn, so the chest keeps facing the aim.
-	var back := (-_hip_turn - hip_swing * (1.0 + CHEST_SWING / HIP_SWING) - _chain(0) * 0.35) / 3.0
+	var back := (-_hip_turn - hip_swing * (1.0 + CHEST_SWING / HIP_SWING) - _chain.turn(0) * 0.35) / 3.0
 	var gun_turn := _rig.spine().get_rotation_quaternion()
 	var third := Basis(Quaternion.IDENTITY.slerp(gun_turn, 1.0 / 3.0))
+	# A move, a blow or a slouch bends all three bones of the back alike.
+	var bent := (_act.spine + _jerk.value + Vector3(_style["slouch"], 0, -shift * 1.6)) / 3.0
 	var stage := 0
 	for bone: String in ["Spine", "Chest", "UpperChest"]:
 		stage += 1
-		_turn(skeleton, bone, Basis(Vector3.UP, back + _chain(stage) * 0.36) * Basis(Vector3.RIGHT, sin(_time * 2.0) * 0.01 - 0.03 * _kick + 0.3 * weight.crouch.value.y) * third)
+		_turn(skeleton, bone, Basis(Vector3.UP, back + _chain.turn(stage) * 0.36) * Basis(Vector3.RIGHT, sin(_time * 2.0) * 0.01 - 0.03 * _kick + 0.3 * weight.crouch.value.y) * Basis.from_euler(bent) * third)
 	var nod := _head_lag.value
-	_turn(skeleton, "Head", Basis(gun_turn.inverse()) * gaze(delta, _rig.is_ready()) * Basis(Vector3.RIGHT, _rig.nod()) * Basis(Vector3.UP, -_chain(2) * 0.7 + nod.y) * Basis(Vector3.RIGHT, nod.z - 0.8 * weight.crouch.value.y) * Basis(Vector3.BACK, nod.x))
+	_turn(skeleton, "Head", Basis(gun_turn.inverse()) * gaze(delta, _rig.is_ready()) * Basis(Vector3.RIGHT, _rig.nod()) * Basis(Vector3.UP, -_chain.turn(2) * 0.7 + nod.y) * Basis(Vector3.RIGHT, nod.z - 0.8 * weight.crouch.value.y) * Basis(Vector3.BACK, nod.x) * Basis.from_euler(_act.head - _jerk.value * 0.5 + Vector3(float(_style["chin"]) - float(_style["slouch"]), 0, 0)))
 	_hold_gun(skeleton)
 
 
 func _hold_gun(skeleton: Skeleton3D) -> void:
 	var lag := _gun_lag.value
-	var tilt := Basis(Vector3.UP, lag.y + _chain(4) * 0.2) * Basis(Vector3.RIGHT, lag.z)
+	var tilt := Basis(Vector3.UP, lag.y + _chain.turn(4) * 0.2) * Basis(Vector3.RIGHT, lag.z)
 	# The spine's turn is given back here, so the gun still points at the aim.
 	melee.step(get_process_delta_time())
-	var aside := smoothstep(0.0, 1.0, melee.busy)
+	var swinging := smoothstep(0.0, 1.0, melee.busy)
+	var aside := maxf(swinging, _act.hand.w)
 	_rig.hands_off = weight.airborne() or aside > 0.0
 	var offset := _rig.gun_offset()
 	var back := Basis(_rig.spine().get_rotation_quaternion().inverse())
 	tilt = back * tilt * offset.basis
+	# A new gun swings up from the hip, and a run rocks the gun a little.
+	var low := _draw * _draw * (3.0 - 2.0 * _draw)
+	tilt = tilt * Basis(Vector3.RIGHT, low * 1.1)
+	var rock := Vector3(sin(feet.turn * TAU) * 0.014, sin(feet.turn * TAU * 2.0) * 0.012, 0) * _pace
 	var held := _rest["Weapon"].origin - _rest["UpperChest"].origin + RIGHT_SIDE + offset.origin
-	var gun := Transform3D(tilt.orthonormalized(), back * (held + Vector3(lag.x, lag.z, 0) * 0.15))
+	var gun := Transform3D(tilt.orthonormalized(), back * (held + Vector3(lag.x, lag.z, 0) * 0.15 + rock + DRAW_FROM * low))
 	if aside > 0.0:
 		gun = gun.interpolate_with(Melee.gun_aside(_rig.grip("LeftHand").origin), aside)
 	skeleton.set_bone_pose_rotation(skeleton.find_bone("Weapon"), gun.basis.get_rotation_quaternion())
@@ -197,9 +236,39 @@ func _hold_gun(skeleton: Skeleton3D) -> void:
 		ik.targets[hand].transform = weapon * _wrist(hand)
 		var elbow := Vector3(0.75 if hand == "LeftHand" else -0.75, -0.45, -0.15)
 		ik.poles[hand].position = chest * elbow
-	if aside > 0.0:
-		var wrist := chest.translated_local(_rest["RightUpperArm"].origin - _rest["UpperChest"].origin) * Melee.wrist(melee.hand(ARM), _hands["RightHand"])
-		ik.targets["RightHand"].transform = ik.targets["RightHand"].transform.orthonormalized().interpolate_with(wrist.orthonormalized(), aside)
+	var shoulder := chest.translated_local(_rest["RightUpperArm"].origin - _rest["UpperChest"].origin)
+	if _act.hand.w > 0.0:
+		var reach := Vector3(_act.hand.x, _act.hand.y, _act.hand.z)
+		var up := Vector3.UP if absf(reach.normalized().y) < 0.9 else Vector3.BACK
+		_free_hand(shoulder * Transform3D(Basis.looking_at(reach, up) * _hands["RightHand"], reach * ARM), _act.hand.w)
+	if swinging > 0.0:
+		_free_hand(shoulder * Melee.wrist(melee.hand(ARM), _hands["RightHand"]), swinging)
+	_hold_up(chest)
+
+
+## Takes the right hand off the gun.
+func _free_hand(wrist: Transform3D, share: float) -> void:
+	var target := ik.targets["RightHand"]
+	target.transform = target.transform.orthonormalized().interpolate_with(wrist.orthonormalized(), share)
+
+
+## How high a dodge hops. Some stay down.
+func _height() -> float:
+	return weight.height * (0.12 if _act.now in Act.LOW else 1.0)
+
+
+## Arms up, palms under the load. The gun waits out of sight.
+func _hold_up(chest: Transform3D) -> void:
+	_lift = move_toward(_lift, 1.0 if carrying else 0.0, get_process_delta_time() * 6.0)
+	_rig.visible = _lift < 0.5
+	if _lift <= 0.0:
+		return
+	var up := smoothstep(0.0, 1.0, _lift)
+	for hand in FullBodyIK.HANDS:
+		var side := 1.0 if hand == "LeftHand" else -1.0
+		var palm := chest * Transform3D(Basis(Vector3.BACK, side * 1.5), Vector3(side * 0.34, 0.66, 0.12))
+		ik.targets[hand].transform = ik.targets[hand].transform.orthonormalized().interpolate_with(palm.orthonormalized(), up)
+		ik.poles[hand].position = ik.poles[hand].position.lerp(chest * Vector3(side * 1.1, 0.1, 0.2), up)
 
 
 func _wrist(hand: String) -> Transform3D:
@@ -217,9 +286,13 @@ func _move_on(delta: float) -> void:
 	var line := _heading if _heading.y >= -0.05 else -_heading
 	var wanted := clampf(atan2(line.x, line.y), -MOST_HIP_TURN, MOST_HIP_TURN) * _pace
 	_hip_turn = lerpf(_hip_turn, wanted, minf(1.0, delta * 12.0))
+	_act.step(delta)
+	if speed > RUSH:
+		_act.toward = atan2(local.x, local.y)
+	_jerk.step(delta)
+	_draw = move_toward(_draw, 0.0, delta / DRAW_TIME)
 	_kick = move_toward(_kick, 0.0, delta * 12.0)
-	_windup = maxf(0.0, _windup - delta)
-	_swing = move_toward(_swing, 0.0, delta / SWING_TIME)
+	_chain.step(delta)
 	# Loose parts are left behind when the body speeds up or turns.
 	var jolt := _local(velocity - _last_velocity).limit_length(6.0)
 	var spin := clampf(angle_difference(_facing, global_rotation.y), -0.5, 0.5)
@@ -231,76 +304,6 @@ func _move_on(delta: float) -> void:
 	_head_lag.step(delta)
 	_gun_lag.value = _gun_lag.value.limit_length(0.3)
 	_head_lag.value = _head_lag.value.limit_length(0.35)
-
-
-func _wound() -> float:
-	return smoothstep(0.0, 0.6, 1.0 - _windup / _windup_time)
-
-
-## Turn of one link of the swing, -1 wound up to his right, then +1 across to his left.
-## Link 0 is the hips and 4 the gun: each starts later than the one before.
-func _chain(link: int) -> float:
-	var late := link * CHAIN
-	if _windup > 0.0:
-		return -0.75 * smoothstep(late * 0.6, 0.5 + late, 1.0 - _windup / _windup_time)
-	if _swing <= 0.0:
-		return 0.0
-	var share := clampf(((1.0 - _swing) - late) / (1.0 - 4.0 * CHAIN), 0.0, 1.0)
-	# From wound up, through the blow a third of the way in, and back to the aim.
-	return lerpf(-0.75, 1.1, smoothstep(0.0, 0.35, share)) * (1.0 - smoothstep(0.45, 1.0, share))
-
-
-func _place_feet(skeleton: Skeleton3D) -> void:
-	var inside := skeleton.global_transform.affine_inverse()
-	for side in 2:
-		var title := FullBodyIK.FEET[side]
-		var ankle := inside * feet.feet[side].ankle
-		ik.targets[title].transform = Transform3D(ankle.basis.orthonormalized(), ankle.origin)
-		ik.poles[title].position = ankle.origin * Vector3(1, 0, 1) + ankle.basis.orthonormalized() * Vector3(0, 0.6, 1.5)
-
-
-## The hips sink as far as the lower foot on the ground needs, as on a slope or in a long stride.
-func _reachable(at: Vector3, turned: Basis) -> float:
-	var height := at.y
-	for side in 2:
-		if not feet.feet[side].planted:
-			continue
-		var leg := FullBodyIK.LIMBS[FullBodyIK.FEET[side]] as Array
-		var hip := turned * (_rest[leg[0]].origin - _rest["Hips"].origin)
-		var foot := ik.targets[FullBodyIK.FEET[side]].position
-		var length := (_rest[leg[0]].origin.distance_to(_rest[leg[1]].origin) + _rest[leg[1]].origin.distance_to(_rest[FullBodyIK.FEET[side]].origin)) * 0.985
-		var gap := Vector2(at.x + hip.x - foot.x, at.z + hip.z - foot.z).length_squared()
-		height = minf(height, foot.y + sqrt(maxf(0.0, length * length - gap)) - hip.y)
-	return maxf(height, at.y - MOST_DROP)
-
-
-## The ragdoll moves the same hips, spine and IK targets that the walk does.
-func _pose_fallen(skeleton: Skeleton3D, delta: float) -> void:
-	if _ragdoll == null:
-		_ragdoll = Ragdoll.new()
-		_ragdoll.start(Ragdoll.joints_of(skeleton), _push, Vector3(velocity.x, 0, velocity.y) * 0.6)
-		for bone: String in ["Hips", "UpperChest", "Head"]:
-			_fall_from[bone] = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone))
-		for end: String in ik.targets:
-			_fall_from[end] = ik.targets[end].global_transform
-			_fall_from[end + "Pole"] = ik.poles[end].global_transform
-	_ragdoll.step(delta)
-	var moves := _ragdoll.moves()
-	var inside := skeleton.global_transform.affine_inverse()
-	for part: int in FALL_BONES:
-		var pose := inside * moves[part] * _fall_from[FALL_BONES[part]]
-		var bone := skeleton.find_bone(FALL_BONES[part])
-		skeleton.set_bone_global_pose(bone, Transform3D(pose.basis.orthonormalized(), pose.origin))
-	for part: int in FALL_ENDS:
-		var end: String = FALL_ENDS[part]
-		var joint := Ragdoll.PART_TO[part]
-		ik.targets[end].global_transform = Transform3D((moves[part] * _fall_from[end]).basis, _ragdoll.at[joint])
-		var bent := _ragdoll.at[Ragdoll.PART_FROM[part]]
-		var line := (_ragdoll.at[Ragdoll.PART_FROM[part - 1]] + _ragdoll.at[joint]) * 0.5
-		ik.poles[end].global_position = bent + (bent - line).normalized() * 0.5
-	var hand := ik.targets["RightHand"].transform
-	var weapon := Transform3D(hand.basis.orthonormalized(), hand.origin) * _wrist("RightHand").affine_inverse()
-	skeleton.set_bone_global_pose(skeleton.find_bone("Weapon"), weapon)
 
 
 func _place(skeleton: Skeleton3D, bone: String, at: Vector3, basis_now: Basis) -> void:

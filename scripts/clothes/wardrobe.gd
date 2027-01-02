@@ -1,7 +1,10 @@
 class_name Wardrobe
-## What every hero wears. Clothes change looks only, never numbers. Bought once, worn by anyone.
+## What every hero wears. Clothes change looks only, never numbers. Mall clothes are bought once and worn by
+## anyone. Things in a locker (data/lockers.json) have a "hero" and fit nobody else.
 
 const SLOTS: Array[String] = ["head", "face", "top", "legs", "back", "waist", "aura"]
+## Only lockers hold these: a colour for the hero's own work clothes, and one for the hair.
+const LOCKER_SLOTS: Array[String] = ["uniform", "hair"]
 
 ## Tests point this somewhere else.
 static var path := "user://wardrobe.cfg"
@@ -11,7 +14,7 @@ static var _loaded := false
 
 
 static func row(id: String) -> Dictionary:
-	return Db.table("mall")["clothes"][id]
+	return Db.table("mall")["clothes"].get(id, Db.table("lockers")["things"].get(id, {}))
 
 
 static func in_store(slot: String) -> Array[String]:
@@ -20,6 +23,20 @@ static func in_store(slot: String) -> Array[String]:
 		if row(id)["slot"] == slot:
 			found.append(id)
 	return found
+
+
+## One page of a hero's locker: "uniform", "hair", or "own" for the things to put on.
+static func in_locker(hero: String, page: String) -> Array[String]:
+	var found: Array[String] = []
+	for id: String in Db.table("lockers")["things"]:
+		var slot: String = row(id)["slot"]
+		if row(id)["hero"] == hero and page == (slot if slot in LOCKER_SLOTS else "own"):
+			found.append(id)
+	return found
+
+
+static func fits(hero: String, id: String) -> bool:
+	return row(id).get("hero", hero) == hero
 
 
 static func owns(id: String) -> bool:
@@ -38,6 +55,7 @@ static func wears(hero: String, id: String) -> bool:
 
 static func put_on(hero: String, id: String) -> void:
 	assert(owns(id), "%s is not bought yet" % id)
+	assert(fits(hero, id), "%s does not fit %s" % [id, hero])
 	var outfit_now := outfit(hero).duplicate()
 	outfit_now[row(id)["slot"]] = id
 	worn[hero] = outfit_now
@@ -63,9 +81,9 @@ static func load_saved() -> void:
 	if file.load(path) != OK:
 		return
 	for hero: String in Db.table("characters"):
-		for slot in SLOTS:
+		for slot: String in SLOTS + LOCKER_SLOTS:
 			var id := str(file.get_value(hero, slot, ""))
-			if Db.table("mall")["clothes"].has(id) and row(id)["slot"] == slot and owns(id):
+			if row(id).get("slot", "") == slot and owns(id) and fits(hero, id):
 				worn.get_or_add(hero, {})[slot] = id
 
 

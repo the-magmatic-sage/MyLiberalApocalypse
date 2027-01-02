@@ -1,7 +1,8 @@
 class_name Mission
 extends RefCounted
 ## Walks through a mission's objectives and says when it is finished.
-## Kinds: kill a number, hold a circle, reach a spot, pop a mascot's layers, beat a boss.
+## Kinds: kill a number, hold a circle, reach a spot, pop a mascot's layers, beat a boss, and stay by the
+## brain scanner while it scans a building.
 
 signal objective_changed(text: String)
 signal finished
@@ -15,6 +16,8 @@ var done := false
 var note := ""
 ## True from a boss's door until it is beaten.
 var fighting := false
+## True while the brain scanner stands at its building.
+var scanning := false
 
 var _since_change := 0.0
 
@@ -44,12 +47,19 @@ func arena() -> Rect2:
 	return Rect2(sides[0], sides[1], sides[2] - sides[0], sides[3] - sides[1])
 
 
+## What to do now, without the numbers.
+func job() -> String:
+	if note != "":
+		return note
+	if scanning:
+		return objective()["scanning"]
+	return objective()["fight"] if fighting else objective()["text"]
+
+
 ## One line for the screen, ready to show.
 func status() -> String:
-	var line: String = objective()["fight"] if fighting else objective()["text"]
-	if note != "":
-		line = note
-	if goal() > 1.0:
+	var line := job()
+	if goal() > 1.0 and (objective()["kind"] != "scan" or scanning):
 		line += "  %d / %d" % [int(progress), int(goal())]
 	return line
 
@@ -63,6 +73,12 @@ func add_kill() -> void:
 func add_part() -> void:
 	if not done and objective()["kind"] in ["mascot", "boss"]:
 		_advance(1.0)
+
+
+## The scanner ran for this long with the hero beside it.
+func scan(seconds: float) -> void:
+	if not done and objective()["kind"] == "scan":
+		_advance(seconds)
 
 
 func tick(delta: float, player_at: Vector2) -> void:
@@ -91,6 +107,7 @@ func _advance(amount: float) -> void:
 	if progress < goal():
 		return
 	progress = 0.0
+	scanning = false
 	if index + 1 >= (row["objectives"] as Array).size():
 		done = true
 		finished.emit()

@@ -11,7 +11,12 @@ void fragment() {
 	float threads = 0.94 + 0.06 * sin(UV.x * 900.0) * sin(UV.y * 260.0);
 	float in_band = step(band_at.x, UV.y) * step(UV.y, band_at.y);
 	float seam = smoothstep(0.03, 0.0, abs(UV.y - 0.96));
-	ALBEDO = mix(colour, band, in_band) * threads * (1.0 - 0.25 * seam);
+	// Folds hang from the belt and grow towards the hem. Dark edges match the painted depth on the rest of the clothes.
+	float fold = abs(sin(UV.x * 46.0 + 1.3 * sin(UV.y * 3.0)));
+	float hollow = (1.0 - smoothstep(0.0, 0.55, fold)) * smoothstep(0.05, 0.9, UV.y);
+	float edge = smoothstep(0.965, 1.0, UV.y) + smoothstep(0.16, 0.0, UV.y) * 0.7;
+	vec3 shade = mix(vec3(1.0), vec3(0.46, 0.50, 0.60), clamp(hollow * 0.55 + edge * 0.75 + seam * 0.4, 0.0, 1.0));
+	ALBEDO = mix(colour, band, in_band) * threads * shade * (1.0 + 0.10 * smoothstep(0.8, 1.0, fold));
 	ROUGHNESS = mix(0.8, 0.35, in_band);
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 }

@@ -7,6 +7,7 @@ signal beaten
 signal said(at: Vector2, text: String)
 signal shook(amount: float)
 signal hit_hero(damage: float)
+signal shoved(push: Vector2)
 
 var row: Dictionary
 var health := 1.0
@@ -31,6 +32,11 @@ func begin() -> void:
 
 func step(_delta: float, _hero: Vector2) -> void:
 	pass
+
+
+## Where it darkens the ground.
+func shadow_spots() -> Array[Vector2]:
+	return [at]
 
 
 func lose(amount: float) -> void:

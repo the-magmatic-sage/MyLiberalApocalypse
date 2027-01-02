@@ -62,6 +62,7 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, skin_colour(melanin, blood) * 0.55 * (1.0 - 0.9 * line * smoothstep(0.0, 0.1, lashes)), covered);
 	ROUGHNESS = mix(0.08, 0.6, covered);
 	SPECULAR = mix(0.6, 0.4, covered);
-	// The far side of a wet eye always catches some light: one small fixed glint keeps it alive.
-	EMISSION = vec3(0.9) * smoothstep(0.16, 0.10, length(UV - vec2(0.24, 0.30))) * (1.0 - covered);
+	// A wet eye always catches some light: one clear glint, and a faint one across from it.
+	float glint = smoothstep(0.18, 0.12, length(UV - vec2(0.24, 0.30))) + 0.35 * smoothstep(0.13, 0.05, length(UV - vec2(-0.26, -0.24)));
+	EMISSION = (vec3(0.9) * glint + iris * 0.25 * smoothstep(1.0, 0.5, r) * smoothstep(open, open + 0.2, r)) * (1.0 - covered);
 }

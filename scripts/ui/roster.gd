@@ -29,13 +29,14 @@ func _build() -> void:
 	var guns := menu_button("WEAPONS", bench.emit, 48)
 	guns.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Look.place(root, guns, Vector2(1, 0.5), Rect2(-960, 266, 290, 74))
-	var clothes := menu_button("THE MALL", shop.emit, 36)
-	Look.place(root, clothes, Vector2(0, 0), Rect2(244, 178, 210, 54))
+	var clothes := menu_button("LOCKER & MALL", shop.emit, 36)
+	Look.place(root, clothes, Vector2(0, 0), Rect2(244, 178, 300, 54))
 	var left := -(TAB.x + 14) * _rows.size() * 0.5
 	for id: String in _rows:
 		var i := _tabs.size()
 		var tab := HeroTab.new()
 		tab.number = i + 1
+		tab.id = id
 		tab.row = _rows[id]
 		Look.place(root, tab, Vector2(0.5, 1), Rect2(left + i * (TAB.x + 14), -TAB.y - 36, TAB.x, TAB.y))
 		tab.focus_entered.connect(show_hero.bind(i))

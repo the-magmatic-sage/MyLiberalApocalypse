@@ -1,5 +1,5 @@
 """Writes a skinned model with a named skeleton, one texture set and optional clips as GLB."""
-import io, json, struct
+import io, json, pathlib, struct
 import numpy as np
 from scipy.spatial.transform import Rotation
 
@@ -97,3 +97,49 @@ def write(path, v, n, uv, f, weights, names, parents, rest, colour, normal=None,
     text += b" " * (-len(text) % 4)
     with open(path, "wb") as file:
         file.write(struct.pack("<III", 0x46546C67, 2, 28 + len(text) + len(data)) + struct.pack("<II", len(text), 0x4E4F534A) + text + struct.pack("<II", len(data), 0x004E4942) + data)
+
+
+def add_tangents(path):
+    """Writes the directions that the bump picture was baked against into a finished model.
+
+    Without them Godot works out its own. Those point another way, and every bump is lit from the wrong side."""
+    data = pathlib.Path(path).read_bytes()
+    size = struct.unpack_from("<I", data, 12)[0]
+    doc, blob = json.loads(data[20:20 + size]), bytearray(data[28 + size:])
+
+    def read(index):
+        a = doc["accessors"][index]
+        view = doc["bufferViews"][a["bufferView"]]
+        kind = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[a["componentType"]]
+        wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
+        start = view.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(bytes(blob), kind, a["count"] * wide, start).reshape(-1, wide).astype(float)
+
+    for mesh in doc["meshes"]:
+        for piece in mesh["primitives"]:
+            v, n, uv = (read(piece["attributes"][k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
+            f = read(piece["indices"]).astype(int).reshape(-1, 3)
+            a, b = uv[f[:, 1]] - uv[f[:, 0]], uv[f[:, 2]] - uv[f[:, 0]]
+            turn = a[:, 0] * b[:, 1] - b[:, 0] * a[:, 1]
+            way = np.where(turn < 0, -1.0, 1.0)
+            along = ((v[f[:, 1]] - v[f[:, 0]]) * b[:, 1:] - (v[f[:, 2]] - v[f[:, 0]]) * a[:, 1:]) * way[:, None]
+            along /= np.linalg.norm(along, axis=1, keepdims=True) + 1e-12
+            t, hand = np.zeros_like(v), np.zeros(len(v))
+            for k in range(3):
+                np.add.at(t, f[:, k], along)
+                np.add.at(hand, f[:, k], -way)
+            t -= n * (t * n).sum(1, keepdims=True)
+            long = np.linalg.norm(t, axis=1, keepdims=True)
+            t = np.where(long > 1e-6, t / np.maximum(long, 1e-9), [1, 0, 0])
+            out = np.column_stack([t, np.where(hand < 0, -1, 1)]).astype("<f4").tobytes()
+            blob += b"\0" * (-len(blob) % 4)
+            doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(out), "target": 34962})
+            blob += out
+            doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5126, "count": len(v), "type": "VEC4"})
+            piece["attributes"]["TANGENT"] = len(doc["accessors"]) - 1
+    blob += b"\0" * (-len(blob) % 4)
+    doc["buffers"][0]["byteLength"] = len(blob)
+    text = json.dumps(doc, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    whole = struct.pack("<II", len(text), 0x4E4F534A) + text + struct.pack("<II", len(blob), 0x004E4942) + bytes(blob)
+    pathlib.Path(path).write_bytes(struct.pack("<III", 0x46546C67, 2, 12 + len(whole)) + whole)

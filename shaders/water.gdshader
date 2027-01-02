@@ -51,8 +51,11 @@ void fragment() {
 	vec3 floor_paint = shallow * (0.55 + 0.5 * tile) * (0.75 + net * 2.2 * sunlit);
 	vec3 body = mix(floor_paint, deep * (0.8 + net * 1.2 * sunlit), 1.0 - exp(-deepness * 1.5));
 
+	body *= min(sky_tint, vec3(1.0));
+
 	vec3 bounce = reflect(look, up);
 	vec3 sky = mix(sky_low, sky_high, clamp(bounce.y * 1.4 - 0.1 - bounce.x * 0.18, 0.0, 1.0));
+	sky *= sky_tint;
 	sky *= 0.75 + 0.5 * textureLod(noise_map, world.xz * 0.012 + bounce.xz * 0.35, 0.0).r;
 	vec4 copy = textureLod(mirror, vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + slope * vec2(0.03, -0.03), 0.0);
 	vec3 seen = mix(sky, copy.rgb, copy.a * mirror_on);

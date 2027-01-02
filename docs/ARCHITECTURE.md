@@ -6,21 +6,25 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | --- | --- |
 | `data/` | All tuning, as JSON. Read it only through `Db` |
 | `scripts/core/` | `main` (moves between title, hero select, fight, break and results), `showcase` (light, and the live picture behind the title), `settings` (saved options), `db`, `fx` (pools), `brain_cells` (pickups), `arena` (the grey test ground the tests use), `shapes` (box figures for heroes without a model, hero rings), `speed_meter` |
-| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `figure` (what the player script may ask of any hero), `hero_body` (the sculpted kind), `box_body` (the placeholder kind), `hero_look` (skin, eyes, and hats or packs as models of their own; each hero sets their own melanin and iris), `hero_face` (blinks, glances, habits, and faces for shooting, shouting and pain), `hero_cloth` (loose cloth that collides with hips and legs; each hero has a cut), `forearm_twist` (shares a wrist's turn with the forearm) |
-| `scripts/motion/` | `footwork` (gait, foot locking, stride warping), `body_weight` (lean, crouch, hang time, landing), `spring`, `ragdoll`, `ground` (height and slope, flat until a map calls `Ground.set_heights()`) |
+| `scripts/figure/` | `full_body_ik` (arms and legs reach for targets on any humanoid skeleton), `figure` (what the player script may ask of any hero), `hero_body` (the sculpted kind), `hero_style` (each hero's own walk, stance and dodge), `hero_legs` (feet and hip height), `hero_fall` (knocked out), `box_body` (the placeholder kind), `hero_look` (skin, eyes, and hats or packs as models of their own; each hero sets their own melanin and iris), `hero_face` (blinks, glances, habits, and faces for shooting, shouting and pain), `hero_cloth` (loose cloth that collides with hips and legs; each hero has a cut), `forearm_twist` (shares a wrist's turn with the forearm) |
+| `scripts/motion/` | `footwork` (gait, foot locking, stride warping), `body_weight` (lean, crouch, hang time, landing), `act` (whole-body moves such as a punch, a kick or a roll, as tables of key poses; `figure.act(name)` plays one), `swing_chain` (a swing from hips to hand), `spring`, `ragdoll`, `ground` (height and slope, flat until a map calls `Ground.set_heights()`) |
 | `scripts/weapons/` | `armoury` (which guns, attachments and paint), `gun_model` and `gun_rig` (the gun in the hands), `reload_moves` (when the hand is where), `gun_fx`, `smoke`, `spent`, `grenades` (what shots show) |
 | `scripts/player/` | `player` (movement, dodge, swing, aim), `gunplay` (aiming, firing, choosing a gun), `rush` (the dodge and every charge), `weapon` (fire timing, heat, rounds and reloads), `levels` (Brain Cells and the cards on offer), `skill` (each of the three skills on Q, E and R), `companion` (Mark's bot, Red's temps), `boosts` (the one place stat bonuses add up) |
-| `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours), `crowd_motion` (lean, flinch, blends, step length), `casualties` (what a blow does to a body), `wounds` (which parts a hit tears off), `gore` (blood pools, two draw calls), `fallen` (bodies and pieces, 8 moving at once), `crowd_joints` (joints in every baked frame) |
+| `scripts/swarm/` | `swarm` (every ordinary zombie), `swarm_view` (draws them in one call), `crowd_look` (clips, clothes colours), `crowd_motion` (lean, flinch, blends, step length, limps, turning), `casualties` (what a blow does to a body), `wounds` (which parts a hit tears off), `gore` (blood pools, two draw calls), `fallen` (bodies and pieces, 8 moving at once), `crowd_joints` (joints in every baked frame) |
 | `scripts/citizens/` | `citizens` (people to rescue: fleeing, saving, biting, turning) |
 | `scripts/swarm/nav.gd` | Blocked ground in 1 m cells, and the way to the hero around it |
 | `scripts/level/` | `level` (builds a place from `data/maps.json`), `mason` (boxes and balls merged into one mesh), `warnings` (red ground shapes, used by every boss attack) |
 | `scripts/level/props.gd`, `clutter.gd` | `props` (loads the 32 props and 24 vehicles and merges them per 30 m tile, one mesh for each of the two picture sheets; says which ones block, which stop shots, and which take a paint colour), `clutter` (where they stand in each place) |
 | `scripts/level/houses.gd` | The six houses, built with Mason: shingle or metal roofs, garages, awnings, dormers. Each fills its block in `maps.json` exactly. `scenery.gdshader` opens a hole in any roof or tree that stands between the camera and the hero; `Main` tells it where the hero is. Near the map edge the camera holds back (`Main.view_middle`), so the hero is not always in the middle of the screen |
 | `scripts/level/plants.gd` | Grass, garden plants, flowers and fir trees, made from bent leaves in code, so there is no file to download. Merged per 30 m tile, one material (`shaders/plants.gdshader`, wind included). All but the firs stay under hip height |
+| `scripts/level/city.gd` | The city kit for the warehouse prologue and Premium Plaza: 11 buildings and 23 street, roof and rubble pieces in six looks, built with Mason, so no download and at most two draw calls per 30 m tile. `add(kind, at, degrees, look, floors, words, height)`, then `finish()`. `City.area` says what ground a piece covers, so the level can block it, and `lamps` what to light. Nothing in the game uses it yet. Pictures of every piece: `tools/playbot/city.tscn`. Keep buildings beside and south of the play space at two floors or less |
 | `tools/props/` | `make_props.py` builds and paints every prop into `assets/models/props.glb` and its two pictures. A new prop is one function there and a row in `clutter.gd`. `make_vehicles.py` does the same for cars, bikes, construction and service vehicles and garden tools (`garden.py`), all in `vehicles.glb`. Its colour picture stays at 2048, because at 1024 the lettering on the trucks cannot be read |
-| `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board` |
-| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `mascot`, `van`, `cause_director` (the Current Thing) |
-| `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
+| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `crowd_size` (how many zombies this computer gets, and what each is worth), `mascot`, `van`, `scanner` (carried, thrown and set down for the scans), `cause_director` (the Current Thing) |
+| `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `zombie_marks` (the zombie aimed at, hit numbers, cursor ticks), `radar`, `foe_tags` (names and hints over mascots, boss seats and hold circles), `skill_icon`, `notice_card`, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
+| `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board`, `tenure` (boards first, then a pulse, a quiz and a group project), `occupation` (two of `protester`, one pool of health) |
+| `scripts/level/campus.gd` | Unlearning University: a `Level` with its own buildings, lamps and shortcut gates |
+| `scripts/figure/boss_body.gd` | The sculpted bosses' skeleton and movement. `tools/sculpt/make_boss.py` bakes the models |
+| `scripts/swarm/elites.gd` | Lantern Bearer, Fact Checker and Student Union. They are rows in the swarm with a job, at most 12 alive |
 | `assets/fonts/` | Passion One and Barlow Condensed, with their licences |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/`. `anatomy.py` holds the body and each hero's measurements, `heroes.py` their faces and clothes, `make_hero.py` bakes them, `check_shape.py` measures them |
 | `tools/rigs/` | The zombie with its skeleton, and `pose_room.tscn` (F6) to pose any figure by dragging its hands and feet, and `motion_room.tscn` (F6) to watch movement up close on bumpy ground |
@@ -45,13 +49,17 @@ A zombie that is knocked out leaves the arrays at once, so it cannot hurt or blo
 
 A cause is a row in `data/causes.json` that changes shared movement numbers. Three are built: BAN RUNNING, END PERSONAL SPACE and ABOLISH LEFT TURNS. The rest have `"built": false` and are never picked.
 
-Bosses and mascots are `Foe` nodes in `swarm.foes`. Every weapon, skill and helper hits them through the swarm, so none needs its own boss code. Elites will be the same, at most 12 alive.
+Bosses and mascots are `Foe` nodes in `swarm.foes`. Every weapon, skill and helper hits them through the swarm, so none needs its own boss code. Elites are rows in the swarm instead: `Elites` tells them what to do with `swarm.command()`.
 
 Walls are `TALL` (stop feet and shots) or `LOW` (stop feet only). The way to the hero is flooded out from the hero, 400 cells a tick.
 
 ## A new mission
 
-A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint.
+A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint. `Main.ROUTE` is the order of the stops, and the map's `style` picks the builder (`campus` or the suburb).
+
+## Crowd size
+
+`alive` in `data/missions.json` is written for 62 zombies at the fullest. `CrowdSize` scales it so that the fullest moment has as many as the player's setting (150 normally), and changes health, touch damage and pay per zombie the other way, so that a mission is about as hard at 40 as at 250. Check it with the bot: `tools/playbot/play.tscn -- 1 crowd=80`.
 
 ## Stat bonuses
 
@@ -90,6 +98,8 @@ Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The ot
 - A built-in hat or backpack that should hide is a mesh called `OwnHead` or `OwnBack` under the skeleton.
 - Remake the items with `python3 tools/clothes/make_clothes.py`. See them on any hero in `tools/rigs/fitting_room.tscn`; run it with `-- icons assets/ui/clothes` to redraw the mall's pictures.
 - A new piece: a row in `data/mall.json`, its model or pattern, and its picture. A store holds six at most.
+- Each hero also has a locker with things nobody else can wear: `data/lockers.json`, rows with a `hero`. `Wardrobe.fits()` guards it. Slots `uniform` and `hair` are colours, the rest are items from `python3 tools/clothes/make_lockers.py`.
+- Those colours go through `HeroLook.dye()`. `NAME_dye.png` marks the work clothes and hair, and `data/dye_shades.json` holds how bright they are painted. **Run `python3 tools/clothes/make_dyes.py` after every hero bake**, or the colours land in the wrong places. Then redraw the pictures with `-- icons`. `-- locker FOLDER chad dot` shows everything in a hero's locker.
 
 ## Sound effects
 
@@ -104,6 +114,10 @@ Names ending in a number are versions of one sound, picked at random. To add a s
 The look is a hardware-store clearance flyer: ink, cream paper, price stickers and hazard tape. Take colours, fonts and shapes from `Look`, never from a new number. Panels draw themselves and redraw only when what they show has changed.
 
 `Main._enter(state)` closes every screen and shows what the state needs. A new menu extends `GameScreen`, builds itself in `_build()` and sets `first` to the button that Enter or A should press. Menus send signals up; only `Main` changes the state. Settings show a volume slider for each audio bus that exists.
+
+When a level-up brings a card of the best rarity, `Main._show_cards` plays `Jackpot` first: one `Reel` per card, the best one last, then the normal cards. It only shows offers that `Levels` has already decided. Each Gain needs a picture in `gain_symbol`. `tools/rigs/jackpot_room.tscn` saves pictures of it.
+
+The fight display keeps what is always needed. Gains, coins and people saved show up when they change and leave after `Hud.LINGER` seconds. What belongs to one thing is written at that thing: override `title()`, `hint()`, `share()` and `stages()` in a `Foe` and `FoeTags` draws them; a boss's `hint()` in capitals lights up its bar. Ordinary zombies never get a bar each, only the one aimed at. A new kind of skill needs a picture in `SkillIcon.draw`. Hero photos are in `assets/ui/heroes/`; run `tools/rigs/portraits.tscn` again when a face changes.
 
 When a source is added to `CREDITS_AND_DISCLOSURES.md`, add it to `credits_screen.gd` too, without a link.
 
@@ -121,7 +135,7 @@ Everything outdoors is lit by one sun without a shadow map. At load, `Terrain` p
 | Planar reflection | `Pond` draws the scene from under the water at a third of the size, only while the pond is on screen |
 | Caustics | Two sliding noise nets on the pond's floor |
 
-`Atmosphere.set_pretty(false)` drops bloom, mist and the reflection. G does it by hand, and five seconds under 42 fps does it automatically. If it is still slow, the 3D picture is drawn at 80% and then 65% size and stretched; a step that does not help is undone. The HUD stays sharp. `Mason` colours say what a thing is made of in their alpha: `METAL`, `LEAF`, `BRICK`, or 1 for plain paint.
+`Settings` holds the most this computer may use: crowd, sharpness, effects, smooth edges, with three presets. `Atmosphere` eases off below that by itself after five seconds under 42 fps, one step at a time: first bloom, mist and the reflection, then the 3D picture at 80% and 65%, and when a smaller picture does not help, the crowd at 75% and 55%. The player gets a short notice each time. G switches the effects, and any change in Settings brings everything back. The HUD stays sharp. `Mason` colours say what a thing is made of in their alpha: `METAL`, `LEAF`, `BRICK`, or 1 for plain paint.
 
 ## Size
 

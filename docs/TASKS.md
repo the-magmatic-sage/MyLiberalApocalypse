@@ -15,7 +15,9 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 - [x] Three skills per hero on Q, E and R, four weapon slots, F to pick up
 - [x] Citizens to rescue, paid in Brain Cells
 - [x] Every menu and the fight display in one style: title, hero select, level-up, break, settings, results, credits
+- [x] Zombie display, and presets and sliders for slow and fast computers
 - [x] Aura Coins, the mall, and 28 pieces of clothing
+- [x] A locker for each hero: four outfits, four hair colours and three items only they can wear
 - [ ] Four Bad Ideas, one fusion
 - [x] Sounds: shots, hits, siren, and the rest of the fight. Effects for loot, call-ins and bosses are made and wait for those features
 - [ ] **Gate:** in grey boxes, do you want another round?
@@ -32,8 +34,8 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 
 ## M3: missions 2 and 3 (January 12 to 18)
 
-- [ ] The Protester, remaining enemies, causes, Bad Ideas and call-ins
-- [ ] Unlearning University, Professor Tenure (boards first, then mind control), The Occupation
+- [ ] The Protester, remaining enemies, causes, Bad Ideas and call-ins (Lantern Bearer, Fact Checker, Student Union and the two Protesters are in)
+- [x] Unlearning University, Professor Tenure (boards first, then mind control), The Occupation
 - [ ] Influencer Hills, Industry Plant Streamer (phase 3 first, then 1, then 2)
 
 ## M4: the end (January 19 to 21)
