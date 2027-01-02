@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://1y33k8ykm5ar"
-path="res://.godot/imported/aleika_waist.glb-80fcec359346162a897ec95211b49a28.scn"
+uid="uid://rtm2msuiskfl"
+path="res://.godot/imported/aleika_hair.glb-c56b6207912c3c76c68fa3768cb65d66.scn"
 
 [deps]
 
-source_file="res://assets/models/aleika_waist.glb"
-dest_files=["res://.godot/imported/aleika_waist.glb-80fcec359346162a897ec95211b49a28.scn"]
+source_file="res://assets/models/aleika_hair.glb"
+dest_files=["res://.godot/imported/aleika_hair.glb-c56b6207912c3c76c68fa3768cb65d66.scn"]
 
 [params]
 

@@ -1,6 +1,6 @@
 # Heroes built in Blender
 
-Chad is made here. The other five still come from `tools/sculpt/` until Engelbert has approved Chad.
+Chad is made here, and Engelbert approved him on 2027-01-02. The others follow one by one. A hero with `assets/models/<name>_fit.tres` is made here; the rest still come from `tools/sculpt/`.
 
 Nothing here needs a graphics card: Blender runs as a Python module and draws with Cycles on the processor.
 
@@ -8,20 +8,41 @@ Nothing here needs a graphics card: Blender runs as a Python module and draws wi
 2. Fetch the shared base (MakeHuman, CC0 files only, not its AGPL code) into one folder and point `MAKEHUMAN` at it:
    `src/base.obj`, `src/default_weights.mhw` and `src/default.mhskel` from `makehuman/data/` on its GitHub page, and
    `x/makehuman/data/targets.npz` from the `makehuman` 1.3.2 package on PyPI.
-3. `bl/bin/python tools/characters/chad.py final 48` draws the seven check pictures in `tmp/renders/chad/`.
+3. `bl/bin/python tools/characters/chad.py 48` draws the seven check pictures in `tmp/renders/chad/`.
 4. `bl/bin/python tools/characters/game.py chad` writes the game's files (about 90 seconds). Then run `godot --headless --import` twice.
 
 | File | What it does |
 |---|---|
 | `base.py` | Loads the shared human mesh and its shape targets |
-| `shape.py` | Shapes it into a hero on the game's skeleton: face, muscles, stance |
+| `shape.py` | Lays it on the game's skeleton: joints, limbs, muscles, stance |
+| `hero.py` | What all heroes share: poses for the pictures, studio scene, check pictures |
 | `kit.py` | Clothes as shells with thickness, tubes, blocks, folds, noise |
-| `chad.py` | His clothes, hair, beard, tools and paint |
+| `chad.py` | One hero: joints, face, clothes, hair, tools, paint, and his tables for the bake |
 | `look.py` | Quick pictures of body, arms, legs and face while shaping: `look.py chad arms face` |
 | `studio.py` | Materials, lights and cameras for the pictures |
 | `game.py` | Makes it light: drops hidden faces, lays out one picture, carries colour and bumps over, binds the bones, adds the faces "calm" and "shout", and puts belt tools on `Phys_` bones |
 
 In the game `swinging.gd` finds every chain of bones whose name starts with `Phys_` and lets it swing.
+
+## What a hero's file holds
+
+Copy `chad.py`. Nothing shared has to change, so heroes can be made side by side. The file starts with `from hero import *` and defines:
+
+| Name | What it is |
+|---|---|
+| `PLACES['name']=function(joints)` | Moves the joints to where the sheet has them. `put_joints()` mirrors them |
+| `build()` | Returns parts, body points, bone names, weights, joints |
+| `faces(v)` | `calm` and `shout`, as moves from the face the hero is built with. `calm` is the stern face for shooting |
+| `brow(v)`, `jaw(v)` | Places of two face bones |
+| `BUDGET`, `STRANDS`, `DYE` | Triangles for each part, colours of the light locks, parts that the locker dyes. Optional `dyed(points, colours)` leaves out stripes |
+| `CARRIED` | `{ending: (triangles, swinging bones, picture size)}` for models of their own. Endings: `head` (hat), `hair` (tails, buns, ribbons), `back`, `chest` (ties, cords, scarves), `waist` (bags, tools, belts; goes when bought trousers or a bought belt is worn), `skirt` (the lower part of a jacket, aprons; goes when a bought top is worn). Parts named in `DYE` take the locker's colours here too |
+| `REGION` | Optional: which part of the body moves a part with a new name: `head`, `brows`, `mouth`, `trunk`, `foot` or `body` |
+| `COLLIDE` | Optional: `{"Col_Thigh_L": ("LeftUpperLeg", "LeftLowerLeg", 0.09)}`, what swinging parts bump into |
+| `VIEWS`, `SHEET_POSE` | Optional: cameras, and how far to lower arms and legs for the pictures |
+
+Swinging bones are `{"Phys_Name": (part names, side or 0 for both, top, ..., tip)}`. Two places make one stiff piece, more make a chain that bends. How stiff each kind is: `KINDS` in `scripts/figure/swinging.gd`.
+
+`game.py` also writes `<name>_fit.tres` with the eyes, dye shades and capsules, so the scripts need no change. After the first import of a new carried model, set `process/size_limit=256` in the `.import` files of its pictures, and 512 for the body's `_1.png`.
 
 ## Making the next hero
 
@@ -56,5 +77,5 @@ All six together: 353c97aa. All heads: close-ups/2e4d4366. Base bodies: da2bbb85
 - A shell made from too few body faces ends in a ragged edge. Take in more faces than the cut needs.
 - Brows, moustache and beard must lie on the skin. Rows of locks that start at the corner of the mouth look like beads.
 - Warm light in the game turns blue cloth grey, so paint it bluer than the sheet.
-- `portraits.tscn` redraws all six badges. Commit only the one that changed.
+- `portraits.tscn -- dot` redraws one badge. Without a name it redraws all six.
 - Arms that are too short cannot reach the front of every gun. After moving shoulders or arms run `tools/test.sh test_weapons` and `tools/test.sh test_figures`.

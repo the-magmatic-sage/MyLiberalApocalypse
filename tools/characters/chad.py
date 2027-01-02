@@ -1,15 +1,32 @@
 """Chad, the foreman: body, clothes, hair and paint. python chad.py final 48 draws the seven check pictures."""
-import sys; from shape import *; from kit import *; import studio
-SKINTONE='d79b73'  # the colour the game's skin shader expects, and swaps for the hero's own
-def sample(v,f,where,n,seed,gap=0.):
-    """Evenly scattered points on a surface, with normals."""
-    t=tri(f); c=v[t].mean(1); ok=where(c)>0; t=t[ok]; a=np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]),axis=1); r=np.random.default_rng(seed); k=r.choice(len(t),n*8,p=a/a.sum()); w=r.dirichlet((1,1,1),n*8); p=(v[t[k]]*w[:,:,None]).sum(1); N=normals(v,f); m=(N[t[k]]*w[:,:,None]).sum(1)
-    keep=[]; 
-    for i in range(len(p)):
-        if len(keep)>=n: break
-        if gap and keep and np.min(np.linalg.norm(p[keep]-p[i],axis=1))<gap: continue
-        keep.append(i)
-    return p[keep],m[keep]/np.linalg.norm(m[keep],axis=1,keepdims=True)
+import sys; from hero import *
+def places(j):
+    for s,m in (('Left',1),('Right',-1)):
+        a=np.array([m*.240,1.490,-.018]); b=a+np.array([m*.215,-.25,-.016])*.98; c=b+np.array([m*.20,-.245,.055])*.98
+        new={'Shoulder':(m*.075,1.515,-.015),'UpperArm':a,'LowerArm':b,'Hand':c,'LowerArmTwist':(b+c)/2,'UpperLeg':(m*.112,.965,.0),'LowerLeg':(m*.150,.535,.012),'Foot':(m*.168,.10,-.022),'Toes':(m*.186,.04,.11)}
+        for k,q in new.items(): j[s+k]=(j[s+k][0],np.array(q,float))
+    j['Weapon']=(j['Weapon'][0],j['Weapon'][1]-[0,.035,.045])
+PLACES['chad']=places
+def chad(face='grin'):
+    v=V0.copy(); t=lambda a,k=1.: target(v,a,k); b=lambda a,k=1.: (target(v,a.replace('@','l'),k),target(v,a.replace('@','r'),k))
+    t('macrodetails/caucasian-male-young'); t('macrodetails/universal-male-young-maxmuscle-averageweight')
+    t('torso/torso-vshape-incr',.8); t('torso/torso-muscle-pectoral-incr',.3); t('torso/torso-muscle-dorsi-incr',.6)
+    b('armslegs/@-upperarm-muscle-incr',1.); b('armslegs/@-upperarm-shoulder-muscle-incr',.9); b('armslegs/@-lowerarm-muscle-incr',1.); b('armslegs/@-upperleg-muscle-incr',.5)
+    t('head/head-square',.35); t('head/head-rectangular',.25); t('chin/chin-width-incr',.9); t('chin/chin-prominent-incr',.1); t('chin/chin-bones-incr',.9); t('chin/chin-height-incr',.25); t('chin/chin-cleft-incr',.4)
+    b('cheek/@-cheek-bones-incr',.6); b('cheek/@-cheek-inner-decr',.3); t('neck/neck-scale-horiz-incr',.9); t('neck/neck-scale-depth-incr',.6)
+    b('eyes/@-eye-scale-incr',.9); t('eyebrows/eyebrows-trans-forward',.25); b('eyes/@-eye-height2-incr',.12); b('eyes/@-eye-height1-incr',.3); b('eyes/@-eye-height3-incr',.3); t('nose/nose-scale-horiz-incr',.5); t('nose/nose-point-width-incr',.45); t('nose/nose-width3-incr',.5); t('nose/nose-width1-incr',.5); t('nose/nose-width2-incr',.5); t('nose/nose-scale-vert-incr',.35); b('eyes/@-eye-trans-in',.55); b('eyes/@-eye-push1-in',.5); t('eyebrows/eyebrows-trans-down',.6); b('ears/@-ear-scale-incr',.35); t('nose/nose-point-up',.05); t('nose/nose-volume-incr',.3); b('cheek/@-cheek-volume-incr',.4); t('nose/nose-hump-decr',.3); t('mouth/mouth-scale-horiz-incr',.35)
+    e='expression/units/caucasian/'
+    if face=='grin': t(e+'mouth-corner-puller',1.45); t(e+'mouth-parling',.55); t(e+'mouth-upward-retraction',.45); t(e+'mouth-part-later',.18); t('mouth/mouth-scale-horiz-incr',.45); t('mouth/mouth-lowerlip-volume-decr',.6); t('mouth/mouth-upperlip-volume-decr',.5); t('mouth/mouth-lowerlip-middle-up',.4)
+    if face=='calm': t(e+'mouth-corner-puller',.35)
+    if face=='shout': t(e+'mouth-corner-puller',.5); t(e+'mouth-parling',1.1); t(e+'mouth-open',.55); t(e+'mouth-upward-retraction',.8); t(e+'nose-compression',.6)
+    t(e+'eyebrows-right-down',.15); t(e+'eye-left-slit',.3); t(e+'eye-right-slit',.3)
+    v*=.1; v=curl(v,(18,24,18),(2,8,8))
+    v,names,W,B=fit(v,'chad',width=(1.10,1.38,1.34,1.22),depth=(1.00,1.06,1.16,1.12),limb=(1.02,1.02,.96,.94),hand=1.43,foot=1.16,head=(1.27,1.24,1.24),neck=1.48,lift=.050)
+    v=stand(v,names,W,chest=.014,lower_back=.012,thigh=.003,calf=.006,shoulder=.0); v[:NB]=chad_arms(v[:NB],W[:NB,[i for i,n in enumerate(names) if 'Arm' in n or 'Hand' in n]].sum(1),B); return v,names,W,B
+def chad_arms(p,share,B):
+    up=[(.18,.36,82,72,.036),(.63,.31,6,48,.037),(.80,.20,66,24,.018),(.50,.36,136,40,.035),(.54,.36,-146,42,.032)]
+    fore=[(.14,.50,46,42,.028),(.24,.52,-58,58,.025),(.30,.50,126,36,.022)]
+    return arms(p,share,B,up,fore,([0,.35,.7,1.],[.058,.053,.050,.053]),([0,.25,.6,.85,1.1],[.053,.051,.049,.049,.050]))
 def build(pose=None):
     v,names,W,B=chad(); P=Parts(); body=part('body'); b=v[:NB].copy(); q=smooth(b,body,14); g=np.clip(W[:NB,[i for i,k in enumerate(names) if 'Arm' in k]].sum(1)**2,0,1); v[:NB]+=(b-q)*(.65*g)[:,None]; bump=np.zeros(NB)
     for z_ in Z.files:
@@ -137,27 +154,22 @@ def build(pose=None):
         for a in (-1,1):
             for l in (.030,.042): q,g=tube(curve([[cx(.232),.240,.071],[cx(.232)+a*l*.6,.232,.084],[cx(.232)+a*l,.205,.080],[cx(.232)+a*l*.7,.19,.072]],8),.0028,6); P.add('laces',q,g,'2f241b',.8)
     hair(P,v,b,body,E,ears,J,rng); return P,v,names,W,B
-EYES=np.unique(np.concatenate(part('helper-l-eye')))
 def brow(v): return v[JOINT['l-eye']].mean(0)+[.005,.022,.04]
 def jaw(v): return np.array([0,v[JOINT['l-eye']].mean(0)[1]-.045,.020])
 def faces(v):
     """The other faces he can pull, as moves from the grin he is built with."""
     return {k: np.where(W_HEAD[:,None]>.5,chad(k)[0]-v,0.) for k in ('calm','shout')}
-W_HEAD=weights()[1][:,[i for i,k in enumerate(weights()[0]) if k in('Head','Jaw')]].sum(1)
-def thin(v,p):
-    """Where light shines through: the ears and a little of the nose."""
-    def near_(t,wide): i=Z[f'targets/{t}.index']; return np.exp(-(cKDTree(v[i]).query(p)[0]/wide)**2)
-    return np.maximum(np.maximum(near_('ears/l-ear-scale-incr',.004),near_('ears/r-ear-scale-incr',.004))*(np.abs(p[:,0])>.10),.5*near_('nose/nose-point-width-incr',.003))
 def dyed(p,c):
     """The orange of the vest, without its stripes and edge."""
     return (c[:,0]>c[:,2]*4)&(c[:,1]<c[:,0]*.55)
+# Triangles for each part of the body model, and of what he carries: {file ending: (triangles, swinging bones)}.
+BUDGET={"skin": 4000, "teeth": 90, "lower teeth": 60, "mouth": 24, "tank": 600, "vest": 1500, "trousers": 1700, "belt": 260, "buckle": 130, "gloves": 1800, "boots": 1000, "soles": 320, "tongue": 90, "laces": 420, "hair": 1200, "beard": 1100, "moustache": 400, "brows": 160}
+DYE=(["vest"],["trousers"])  # the locker's main and second colour
 # what swings on his belt: {bone: (parts, side, where it hangs from, its lower end)}
 HANGS={'Phys_Hammer':(['hammer'],-1,(-.290,.965,.085),(-.290,.68,.085)),'Phys_ToolPouch_L':(['pouch','tool'],1,(.233,.970,.085),(.233,.82,.085)),'Phys_ToolPouch_R':(['pouch','tool'],-1,(-.233,.970,.085),(-.233,.82,.085))}
+CARRIED={"waist": ({"pouch": 420, "tool": 160, "hammer": 320},HANGS)}
 GOLD,DARK,LIGHT='b88a4e','74502c','dcb674'
 STRANDS={'hair':(DARK,GOLD,LIGHT),'moustache':(DARK,'ab8048','d3a868'),'brows':('5a381a','6e4722','85572b')}
-def smooth_line(a,times):
-    for _ in range(times): a=np.concatenate([a[:1],(a[:-2]+2*a[1:-1]+a[2:])/4,a[-1:]])
-    return a
 def lock(P,name,path,r,rng,flat=.55,up=(0,0,1),sides=8,n=9,dark=False,groove=False,light=6):
     """One tapered lock of hair along a curve, dark at the root and light at the tip."""
     base,root,tip=('6e4722','4a2c12','8c5c2c') if dark else (GOLD,DARK,LIGHT)
@@ -232,35 +244,4 @@ def hair(P,v,b,body,E,ears,J,rng):
                 x=.002+.0052*i; y=over+up_+.0035-.00080*i; way=[(0,0,-.003),(.011,-.0005,.0026),(.023,-.0028-.0002*i,.0018),(.036,-.0075-.0003*i,-.0055)]; path=[]
                 for dx,dy,dc in way: a,c=facing(s*(x+dx*(1-.035*i)),y+dy); path.append(a+c*dc)
                 path=[q+facing(q[0],q[1])[1]*.0008 for q in path]; lock(P,'moustache',path,r_,rng,.5,up=c,n=12,sides=12,groove=True,light=5)
-def pose_arms(parts,B,names,W,v,deg):
-    """For pictures only: lowers the arms to the pose of the reference sheet."""
-    tree=cKDTree(v[:NB]); 
-    for s,m in (('Left',1),('Right',-1)):
-        R=about((0,0,1),-deg*m); at=B[s+'UpperArm']-[0,.03,0]; ids=[i for i,k in enumerate(names) if k.startswith(s) and ('Arm' in k or 'Hand' in k)]; w=W[:NB,ids].sum(1)
-        for p in parts:
-            d,i=tree.query(p['v'],k=4); g=(w[i]/(d+1e-4)).sum(1)/(1/(d+1e-4)).sum(1); p['v']=p['v']*(1-g[:,None])+((p['v']-at)@R.T+at)*g[:,None]
-def pose_legs(parts,B,names,W,v,deg):
-    tree=cKDTree(v[:NB])
-    for s,m in (('Left',1),('Right',-1)):
-        R=about((0,0,1),deg*m); at=B[s+'UpperLeg']; w=W[:NB,[i for i,k in enumerate(names) if k.startswith(s) and ('Leg' in k or 'Foot' in k or 'Toes' in k)]].sum(1)
-        for p in parts:
-            d,i=tree.query(p['v'],k=4); g=(w[i]/(d+1e-4)).sum(1)/(1/(d+1e-4)).sum(1); q=(p['v']-at)@R.T+at; low=step(p['v'][:,1],.28,.10)*g; q2=p['v']+(R@(B[s+'Foot']-at)+at-B[s+'Foot']); p['v']=p['v']*(1-g[:,None])+(q*(1-low[:,None])+q2*low[:,None])*g[:,None]
-def scene(P,samples=16):
-    studio.reset(); mats={}
-    for p in P.all:
-        key=(p['rough'],p['name']=='skin')
-        if key not in mats: mats[key]=studio.material(str(key),'ffffff',p['rough'],.14 if key[1] else 0,.6 if p['name']=='eye' else 0,attr='paint')
-        if p['paint']: q,g=through(p['v'],p['f'],plain=2); p=dict(p,v=q,f=g,c=np.clip(p['paint'](q),0,1))
-        o=studio.mesh(p['name'],p['v'],p['f'],mats[key]); a=o.data.color_attributes.new('paint','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.column_stack([p['c'],np.ones(len(p['c']))]).ravel())
-    studio.studio(samples)
-if __name__=='__main__':
-    import time; T=time.time(); studio.reset(); P,v,names,W,B=build(); print('built',time.time()-T,sum(len(p['v']) for p in P.all))
-    pose_arms(P.all,B,names,W,v,19); pose_legs(P.all,B,names,W,v,2.5); scene(P,int(sys.argv[2]) if len(sys.argv)>2 else 12); what=sys.argv[1] if len(sys.argv)>1 else 'all'
-    studio.OUT.mkdir(parents=True,exist_ok=True); here=studio.OUT/'chad'; BODY,HEAD=((0,.97,0),2.1),((0,1.77,.02),.46)
-    if what=='final': # the seven pictures to hold beside the reference sheets
-        here.mkdir(exist_ok=True)
-        for n_,a_ in (('front',0),('side',90),('back',180),('three_quarter',35)): studio.shoot(str(here/f'{n_}.png'),a_,*BODY,res=(900,1180))
-        for n_,a_ in (('head_front',0),('head_34',38),('head_side',90)): studio.shoot(str(here/f'{n_}.png'),a_,*HEAD,res=(1000,1000))
-    if what in('all','body'): studio.sheet(str(studio.OUT/'body.png'),[(a_,*BODY) for a_ in (0,35,90,180)],res=(500,640))
-    if what in('all','face'): studio.sheet(str(studio.OUT/'face.png'),[(a_,*HEAD) for a_ in (0,38,90)],res=(640,640))
-    print(time.time()-T)
+if __name__=='__main__': check('chad',int(sys.argv[1]) if len(sys.argv)>1 else 48)

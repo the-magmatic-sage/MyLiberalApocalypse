@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0poh6pvuly6u"
-path="res://.godot/imported/aleika_waist_1.png-50fbe9b7b907c7ee47f56ee861b9cbfd.ctex"
+uid="uid://4le0udv4ju7f"
+path="res://.godot/imported/aleika_chest_1.png-34de7c02a5fc72470baaa4fc252f07cc.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bbbbdd3a19b751dd171bdd1c8e46116d"
+"md5": "b2be91acdb9e2d80116f26a412062cb1"
 }
 
 [deps]
 
-source_file="res://assets/models/aleika_waist_1.png"
-dest_files=["res://.godot/imported/aleika_waist_1.png-50fbe9b7b907c7ee47f56ee861b9cbfd.ctex"]
+source_file="res://assets/models/aleika_chest_1.png"
+dest_files=["res://.godot/imported/aleika_chest_1.png-34de7c02a5fc72470baaa4fc252f07cc.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=256
-detect_3d/compress_to=0
+detect_3d/compress_to=1

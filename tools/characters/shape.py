@@ -66,16 +66,18 @@ def curl(v,degrees,thumb):
         out+=add-tot[:,None]*v
     return out
 
+# {hero: function(joints)} that moves the joints to where the reference sheet has them. Each hero's file adds its own.
+PLACES={}
 def bones(hero):
     """Where the joints of a hero sit: those of the first sculpts, with what the reference sheet asks for."""
     j=anatomy.joints(hero)
-    if hero=='chad':
-        for s,m in (('Left',1),('Right',-1)):
-            a=np.array([m*.240,1.490,-.018]); b=a+np.array([m*.215,-.25,-.016])*.98; c=b+np.array([m*.20,-.245,.055])*.98
-            new={'Shoulder':(m*.075,1.515,-.015),'UpperArm':a,'LowerArm':b,'Hand':c,'LowerArmTwist':(b+c)/2,'UpperLeg':(m*.112,.965,.0),'LowerLeg':(m*.150,.535,.012),'Foot':(m*.168,.10,-.022),'Toes':(m*.186,.04,.11)}
-            for k,q in new.items(): j[s+k]=(j[s+k][0],np.array(q,float))
-        j['Weapon']=(j['Weapon'][0],j['Weapon'][1]-[0,.035,.045])
+    if hero in PLACES: PLACES[hero](j)
     return j
+def put_joints(j,left,weapon=(0,0,0)):
+    """left: {bone without its side: place on the hero's left}. The right side is its mirror. weapon: how far the gun's place moves."""
+    for s,m in (('Left',1),('Right',-1)):
+        for k,q in left.items(): j[s+k]=(j[s+k][0],np.array(q,float)*[m,1,1])
+    j['Weapon']=(j['Weapon'][0],j['Weapon'][1]+np.array(weapon,float))
 def lobes(t,a,items,base,k=.0022):
     """Muscles round a limb: the highest of several rounded humps, so that a crease stays between them.
     items: (middle along, reach along, middle round in degrees, reach round, height)."""
@@ -128,26 +130,6 @@ def fit(v,hero,width=(1,1,1,1),depth=(1,1,1,1),limb=(1,1,1,1),hand=1.,foot=1.,he
     for i,n in enumerate(names):
         R,t=M[n]; out+=W[:,i:i+1]*(v@R.T+t)
     return out,names,W,B
-def chad(face='grin'):
-    v=V0.copy(); t=lambda a,k=1.: target(v,a,k); b=lambda a,k=1.: (target(v,a.replace('@','l'),k),target(v,a.replace('@','r'),k))
-    t('macrodetails/caucasian-male-young'); t('macrodetails/universal-male-young-maxmuscle-averageweight')
-    t('torso/torso-vshape-incr',.8); t('torso/torso-muscle-pectoral-incr',.3); t('torso/torso-muscle-dorsi-incr',.6)
-    b('armslegs/@-upperarm-muscle-incr',1.); b('armslegs/@-upperarm-shoulder-muscle-incr',.9); b('armslegs/@-lowerarm-muscle-incr',1.); b('armslegs/@-upperleg-muscle-incr',.5)
-    t('head/head-square',.35); t('head/head-rectangular',.25); t('chin/chin-width-incr',.9); t('chin/chin-prominent-incr',.1); t('chin/chin-bones-incr',.9); t('chin/chin-height-incr',.25); t('chin/chin-cleft-incr',.4)
-    b('cheek/@-cheek-bones-incr',.6); b('cheek/@-cheek-inner-decr',.3); t('neck/neck-scale-horiz-incr',.9); t('neck/neck-scale-depth-incr',.6)
-    b('eyes/@-eye-scale-incr',.9); t('eyebrows/eyebrows-trans-forward',.25); b('eyes/@-eye-height2-incr',.12); b('eyes/@-eye-height1-incr',.3); b('eyes/@-eye-height3-incr',.3); t('nose/nose-scale-horiz-incr',.5); t('nose/nose-point-width-incr',.45); t('nose/nose-width3-incr',.5); t('nose/nose-width1-incr',.5); t('nose/nose-width2-incr',.5); t('nose/nose-scale-vert-incr',.35); b('eyes/@-eye-trans-in',.55); b('eyes/@-eye-push1-in',.5); t('eyebrows/eyebrows-trans-down',.6); b('ears/@-ear-scale-incr',.35); t('nose/nose-point-up',.05); t('nose/nose-volume-incr',.3); b('cheek/@-cheek-volume-incr',.4); t('nose/nose-hump-decr',.3); t('mouth/mouth-scale-horiz-incr',.35)
-    e='expression/units/caucasian/'
-    if face=='grin': t(e+'mouth-corner-puller',1.45); t(e+'mouth-parling',.55); t(e+'mouth-upward-retraction',.45); t(e+'mouth-part-later',.18); t('mouth/mouth-scale-horiz-incr',.45); t('mouth/mouth-lowerlip-volume-decr',.6); t('mouth/mouth-upperlip-volume-decr',.5); t('mouth/mouth-lowerlip-middle-up',.4)
-    if face=='calm': t(e+'mouth-corner-puller',.35)
-    if face=='shout': t(e+'mouth-corner-puller',.5); t(e+'mouth-parling',1.1); t(e+'mouth-open',.55); t(e+'mouth-upward-retraction',.8); t(e+'nose-compression',.6)
-    t(e+'eyebrows-right-down',.15); t(e+'eye-left-slit',.3); t(e+'eye-right-slit',.3)
-    v*=.1; v=curl(v,(18,24,18),(2,8,8))
-    v,names,W,B=fit(v,'chad',width=(1.10,1.38,1.34,1.22),depth=(1.00,1.06,1.16,1.12),limb=(1.02,1.02,.96,.94),hand=1.43,foot=1.16,head=(1.27,1.24,1.24),neck=1.48,lift=.050)
-    v=stand(v,names,W,chest=.014,lower_back=.012,thigh=.003,calf=.006,shoulder=.0); v[:NB]=chad_arms(v[:NB],W[:NB,[i for i,n in enumerate(names) if 'Arm' in n or 'Hand' in n]].sum(1),B); return v,names,W,B
-def chad_arms(p,share,B):
-    up=[(.18,.36,82,72,.036),(.63,.31,6,48,.037),(.80,.20,66,24,.018),(.50,.36,136,40,.035),(.54,.36,-146,42,.032)]
-    fore=[(.14,.50,46,42,.028),(.24,.52,-58,58,.025),(.30,.50,126,36,.022)]
-    return arms(p,share,B,up,fore,([0,.35,.7,1.],[.058,.053,.050,.053]),([0,.25,.6,.85,1.1],[.053,.051,.049,.049,.050]))
 def stand(v,names,W,chest,lower_back,thigh,calf,shoulder):
     """The bow of a standing body seen from the side, and round shoulders. Distances in metres."""
     o=v.copy(); bell=lambda x,c,w: np.exp(-((x-c)/w)**2); y,z=v[:,1],v[:,2]; of=lambda *k: W[:,[i for i,n in enumerate(names) if any(a in n for a in k)]].sum(1)

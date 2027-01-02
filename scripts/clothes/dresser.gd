@@ -10,8 +10,6 @@ const BONES := {"head": "Head", "face": "Head", "back": "UpperChest", "waist": "
 const HEAD_MIDDLE := Vector3(0, 0.076, 0.038)
 ## Hats and glasses were sculpted on a bigger head than the heroes have now.
 const HEAD_SIZE := 0.88
-## Heads built in Blender sit higher on their bone.
-const HEAD_LIFT: Dictionary[String, float] = {"chad": 0.030}
 ## The depth of Chad's chest, front to back. Others are scaled from it.
 const CHEST_DEPTH := 0.345
 ## Half the width and depth that belts were sculpted with, and the room between them and the body.
@@ -70,7 +68,7 @@ func _process(delta: float) -> void:
 func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 	var body: MeshInstance3D
 	for found: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
-		if found.skin and found.mesh and found.name not in [&"OwnHead", &"OwnBack", &"OwnWaist"] and not found.has_meta("garment"):
+		if found.skin and found.mesh and not found.name.begins_with("Own") and not found.has_meta("garment"):
 			body = found
 			break
 	if _own_mesh == null:
@@ -79,10 +77,15 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 	# Measured on the body at rest, so it works for every hero.
 	var sizes := _sizes(skeleton)
 	var middle := skeleton.get_bone_global_rest(skeleton.find_bone("Head")).origin + HEAD_MIDDLE
-	middle.y += HEAD_LIFT.get((get_parent() as HeroBody).model.get_file().get_basename(), 0.0) if get_parent() is HeroBody else 0.0
+	var fit := (get_parent() as HeroBody).look.fit if get_parent() is HeroBody else null
+	if fit:
+		middle.y += fit.head_lift()
 	for slot: String in ["head", "back", "waist"]:
 		for own in skeleton.find_children("Own" + slot.capitalize(), "", true, false):
 			(own as Node3D).visible = not (outfit.has(slot) or (slot == "waist" and outfit.has("legs")))
+	for name: String in ["OwnChest", "OwnSkirt"]:
+		for own in skeleton.find_children(name, "", true, false):
+			(own as Node3D).visible = not outfit.has("top")
 	for loose in get_parent().find_children("*", "HeroCloth", true, false):
 		(loose as HeroCloth).visible = not outfit.has("top")
 		(loose as HeroCloth).padding = Tailor.LOOSE if outfit.has("legs") else 0.0
