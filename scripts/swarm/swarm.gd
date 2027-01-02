@@ -21,6 +21,10 @@ const SPACING := 1.15
 const PATIENCE := 4.0
 const MAX_NEIGHBOURS := 6
 const TURN_RATE := 9.0
+## Who a row is. Lantern Bearers halve the harm done to everyone near them. scripts/swarm/elites.gd draws their gear.
+enum Kind { FOLLOWER, LANTERN, CHECKER, STUDENT }
+const KINDS := {"lantern_bearer": Kind.LANTERN, "fact_checker": Kind.CHECKER, "student": Kind.STUDENT}
+const HURRIED := 1.6
 
 var count := 0
 var half_size := 30.0
@@ -50,6 +54,13 @@ var _seed := PackedFloat32Array()
 var _hunt := PackedInt32Array()  # The slot in prey this one chases, or -1 for the hero
 var _way := PackedVector2Array()  # Which way to walk, around whatever is in between
 var _stun := PackedFloat32Array()  # Seconds left switched off: no walking, no harm
+var _kind := PackedInt32Array()
+var _tag := PackedInt32Array()  # A name that stays when rows move up. 0 for the crowd
+var _order := PackedVector2Array()  # Where a boss sends this one, or Vector2.INF
+var _rush := PackedFloat32Array()  # How fast it goes there
+var _hurry := PackedFloat32Array()  # Seconds left of running
+var _lanterns := PackedVector2Array()
+var _guard: Dictionary = Db.table("enemies").get("lantern_bearer", {})
 var _next := PackedInt32Array()
 var _heads := PackedInt32Array()
 var _side := 0
@@ -65,7 +76,7 @@ var _rng := RandomNumberGenerator.new()
 func _init(arena_half_size := 30.0) -> void:
 	half_size = arena_half_size
 	nav = Nav.new(half_size)
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts, _next]:
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts, _kind, _tag, _order, _rush, _hurry, _next]:
 		column.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
@@ -79,7 +90,8 @@ func _ready() -> void:
 
 
 ## `look` picks the body and clothes, from 0 to 1. Leave it out for a random one.
-func spawn(id: String, at: Vector2, look := -1.0) -> bool:
+## A `tag` lets a boss command this one later.
+func spawn(id: String, at: Vector2, look := -1.0, tag := 0) -> bool:
 	if count >= MAX:
 		return false
 	var row := Db.row("enemies", id)
@@ -97,6 +109,10 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 	_hunt[count] = -1
 	_way[count] = Vector2.ZERO
 	_stun[count] = 0.0
+	_kind[count] = KINDS.get(id, Kind.FOLLOWER)
+	_tag[count] = tag
+	_order[count] = Vector2.INF
+	_hurry[count] = 0.0
 	_motion.reset(count)
 	count += 1
 	_grid_dirty = true
@@ -105,6 +121,7 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 
 func clear() -> void:
 	count = 0
+	_lanterns.clear()
 	_casualties.clear()
 	_grid_dirty = true
 	_draw()
@@ -112,6 +129,48 @@ func clear() -> void:
 
 func position_of(index: int) -> Vector2:
 	return _pos[index]
+
+
+func facing_of(index: int) -> Vector2:
+	return _facing[index]
+
+
+func rows_of(kind: Kind) -> PackedInt32Array:
+	var rows := PackedInt32Array()
+	for i in count:
+		if _kind[i] == kind:
+			rows.append(i)
+	return rows
+
+
+## The row with this tag now, or -1 when it is gone.
+func tagged(tag: int) -> int:
+	return _tag.slice(0, count).find(tag)
+
+
+## Sends one tagged zombie somewhere, in a straight line. Vector2.INF lets it hunt the hero again.
+func command(tag: int, at: Vector2, speed := 4.0) -> bool:
+	var i := tagged(tag)
+	if i >= 0:
+		_order[i] = at
+		_rush[i] = speed
+	return i >= 0
+
+
+## Nobody controls this one any more. It needs a moment to work out where it is.
+func release(tag: int, dazed := 3.0) -> void:
+	var i := tagged(tag)
+	if i >= 0:
+		_order[i] = Vector2.INF
+		_tag[i] = 0
+		_kind[i] = Kind.FOLLOWER
+		_stun[i] = dazed
+
+
+## Makes everyone near this spot run for a while.
+func hurry(center: Vector2, radius: float, seconds: float) -> void:
+	for i in query_circle(center, radius):
+		_hurry[i] = maxf(_hurry[i], seconds)
 
 
 ## Whether any zombie that is not switched off has hold of someone standing here.
@@ -128,7 +187,10 @@ func step(delta: float, target: Vector2) -> void:
 	var right_only := bool(cause.get("right_turns_only", false))
 	var arm := ARM * clampf(separation, CLOSEST, 1.0)
 	var worst_touch := 0.0
+	_lanterns.clear()
 	for i in count:
+		if _kind[i] == Kind.LANTERN:
+			_lanterns.append(_pos[i])
 		if (i + _tick) % 3 == 0:
 			_push[i] = _separation(i, separation)
 			_hunt[i] = Citizens.nearest(prey, _pos[i], minf(hunt_radius, _pos[i].distance_to(target)))
@@ -136,20 +198,25 @@ func step(delta: float, target: Vector2) -> void:
 				_way[i] = nav.way(_pos[i], prey[_hunt[i]] if _hunt[i] >= 0 else target)
 		var hunt := _hunt[i]
 		var hunting := hunt >= 0 and hunt < prey.size() and prey[hunt] != Vector2.INF
-		var to_target := (prey[hunt] if hunting else target) - _pos[i]
+		var ordered := _order[i] != Vector2.INF
+		var to_target := (_order[i] if ordered else (prey[hunt] if hunting else target)) - _pos[i]
 		var distance := to_target.length()
 		var wanted := _push[i] * 10.0
 		var ahead := to_target / maxf(distance, 0.01)
-		if not nav.empty and distance > 2.5 and _way[i] != Vector2.ZERO:
+		if not ordered and not nav.empty and distance > 2.5 and _way[i] != Vector2.ZERO:
 			ahead = _way[i]
-		if distance > arm:
+		if _hurry[i] > 0.0:
+			_hurry[i] -= delta
+		if ordered:
+			wanted = _push[i] * 2.0 + to_target.limit_length(1.0) * _rush[i]
+		elif distance > arm:
 			var blocked := maxf(0.0, -_push[i].dot(ahead)) * PATIENCE
-			wanted += ahead * _speed[i] * speed_mult * maxf(0.0, 1.0 - blocked)
+			wanted += ahead * _speed[i] * speed_mult * (HURRIED if _hurry[i] > 0.0 else 1.0) * maxf(0.0, 1.0 - blocked)
 		var off := _stun[i] > 0.0
 		if off:
 			_stun[i] -= delta
 			wanted = Vector2.ZERO
-		elif right_only:
+		elif right_only and not ordered:
 			wanted = CrowdMotion.turn_right(_facing[i], wanted, TURN_RATE * delta)
 		_vel[i] = _vel[i].lerp(wanted, minf(1.0, 8.0 * delta))
 		_kick[i] = _kick[i].lerp(Vector2.ZERO, minf(1.0, 7.0 * delta))
@@ -166,11 +233,11 @@ func step(delta: float, target: Vector2) -> void:
 		var pace := _vel[i].length()
 		_clip[i] = CrowdLook.next_clip(_clip[i], pace, distance)
 		_phase[i] = fposmod(_phase[i] + CrowdLook.turns(_clip[i], pace) / _motion.warp[i] * delta, 1.0)
-		if distance < CrowdLook.REACH and not right_only:
+		if distance < CrowdLook.REACH and not right_only and not (ordered and distance < 0.5):
 			_facing[i] = ahead
 		elif _vel[i].length_squared() > 0.05:
 			_facing[i] = _vel[i].normalized()
-		if (gap.length() if hunting else distance) < TOUCH and nav.is_clear(_pos[i], target):
+		if (gap.length() if hunting or ordered else distance) < TOUCH and nav.is_clear(_pos[i], target):
 			worst_touch = maxf(worst_touch, _damage[i])
 	_grid_dirty = true
 	_motion.step(delta, count, _vel, _clip, _phase)
@@ -209,7 +276,7 @@ func damage_ray(from: Vector2, direction: Vector2, length: float, amount: float,
 
 ## Hits everyone in a wedge. Returns how many were hit. Bosses pass `spare_foes`, so they never hit themselves.
 func damage_arc(center: Vector2, direction: Vector2, arc_degrees: float, radius: float, amount: float, kick: float, kind := Wounds.Kind.BLUNT, spare_foes := false) -> int:
-	var half_arc := deg_to_rad(arc_degrees) * 0.5
+	var half_arc := deg_to_rad(arc_degrees) * 0.5 + 0.001  # Rounding, so a full circle has no gap behind.
 	var hits := 0
 	if not spare_foes:
 		for foe in Foe.in_arc(foes, center, direction, half_arc, radius):
@@ -263,13 +330,23 @@ func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 
 
 func _hit(i: int, amount: float, kick: Vector2, kind: Wounds.Kind, side: float) -> void:
-	_hp[i] -= amount
+	_hp[i] -= amount * _guarded(i)
 	_kick[i] += kick
 	_flash[i] = 1.0
 	_motion.hit(i, kick)
 	_cuts[i] = _casualties.hit(_pos[i], kick, kind, side, _hp[i] <= 0.0, _motion.lost[i], _rng)
 	if _cuts[i] and _hp[i] > 0.0:
 		_casualties.fell(i, SwarmView.place(_pos[i], _facing[i]), _seed[i], _kick[i], _vel[i], _motion, _cuts[i], true)
+
+
+## The share of a hit that lands. Whoever stands by a lantern feels important, and that helps.
+func _guarded(i: int) -> float:
+	if _lanterns.is_empty() or _kind[i] == Kind.LANTERN:
+		return 1.0
+	for at in _lanterns:
+		if at.distance_to(_pos[i]) < float(_guard["guard_radius"]):
+			return 1.0 - float(_guard["guard"])
+	return 1.0
 
 
 func _remove_dead() -> void:
@@ -285,7 +362,7 @@ func _remove_dead() -> void:
 
 
 func _copy_row(from: int, to: int) -> void:
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts] + _motion.columns():
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts, _kind, _tag, _order, _rush, _hurry] + _motion.columns():
 		column[to] = column[from]
 
 

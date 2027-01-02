@@ -10,20 +10,26 @@ signal hero_struck(damage: float)
 signal shook(amount: float)
 signal said(at: Vector2, text: String)
 signal burst(at: Vector2, radius: float)
+signal hero_shoved(push: Vector2)
+## The hero has picked the scanner up, or no longer has it.
+signal hands_changed(full: bool)
 
-const BOSSES := {"larry": preload("res://scripts/boss/larry.gd"), "board": preload("res://scripts/boss/board.gd")}
+const BOSSES := {"larry": preload("res://scripts/boss/larry.gd"), "board": preload("res://scripts/boss/board.gd"),
+	"tenure": preload("res://scripts/boss/tenure.gd"), "occupation": preload("res://scripts/boss/occupation.gd")}
 const TAPE_HEIGHT := 1.0
 
 var mission: Mission
 var level: Level
 var boss: Boss
 var mascot: Mascot
+var scanner: Scanner
 var warnings := Warnings.new()
 
 var _swarm: Swarm
 var _mascots: Dictionary[int, Mascot] = {}
 var _tape: Node3D
 var _van: Van
+var _elite_wait := 0.0
 
 
 func _init(swarm: Swarm) -> void:
@@ -60,6 +66,9 @@ func _enter_place() -> void:
 	_van.jump(mission.index == 0)
 	_van.here = false
 	level.restore_green()
+	level.open_shortcuts(mission.index)
+	if mission.row.has("scanner") and scanner == null:
+		_bring_scanner()
 	var rows: Array = mission.row["objectives"]
 	for i in rows.size():
 		if rows[i]["kind"] == "mascot":
@@ -79,6 +88,9 @@ func step(delta: float, hero: Vector2) -> void:
 		one.step(delta, hero) if one == mascot or one.phase != Mascot.Phase.ASLEEP else one.step(delta, Vector2.INF)
 	if mascot:
 		mission.note = mascot.status()
+	_elite_wait -= delta
+	if scanner:
+		_step_scanner(delta, hero)
 	if boss:
 		boss.step(delta, hero)
 	elif not mission.done and mission.objective()["kind"] == "boss" and mission.arena().grow(-1.5).has_point(hero):
@@ -96,7 +108,8 @@ func lay_shadows(shadows: SoftShadows) -> void:
 		if one.phase != Mascot.Phase.FLAT:
 			shadows.add(one.at, Vector2(1.5, 3.4))
 	if boss:
-		shadows.add(boss.at, Vector2(boss.radius, 2.0))
+		for spot in boss.shadow_spots():
+			shadows.add(spot, Vector2(boss.radius, 2.0))
 	if _van:
 		for z: float in [-1.6, 0.0, 1.6]:
 			shadows.add(Vector2(_van.position.x, _van.position.z + z), Vector2(1.2, 2.4))
@@ -109,12 +122,99 @@ func wanted_alive() -> int:
 	var extra := 0
 	if mascot and mascot.phase == Mascot.Phase.SHIELD:
 		extra = int(mission.row["mascots"]["shield_extra_alive"])
+	if mission.scanning:
+		extra = int(mission.row["scanner"]["scan_extra_alive"])
 	return mission.wanted_alive() + extra
+
+
+## Who should come next: now and then one of this objective's elites, otherwise a follower.
+func next_enemy() -> String:
+	if boss or _elite_wait > 0.0:
+		return "follower"
+	var wanted: Dictionary = mission.objective().get("elites", {})
+	for id: String in wanted:
+		if _swarm.rows_of(Swarm.KINDS[id]).size() < int(wanted[id]):
+			_elite_wait = float(mission.row["scanner"]["elite_every"])
+			return id
+	return "follower"
+
+
+## What the gold marker points at: the objective, or the scanner while it lies somewhere.
+func pointed_at() -> Vector2:
+	return scanner.at if scanner and scanner.where == Scanner.Where.LYING else mission.target()
+
+
+## The hero throws what is in both hands.
+func throw(from: Vector2, direction: Vector2) -> void:
+	if scanner:
+		scanner.throw(from, direction, float(mission.row["scanner"]["throw"]))
+
+
+func _bring_scanner() -> void:
+	scanner = Scanner.new(_swarm.nav)
+	add_child(scanner)
+	scanner.picked_up.connect(func() -> void:
+		hands_changed.emit(true)
+		Sfx.play("weapon_swap"))
+	scanner.dropped.connect(hands_changed.emit.bind(false))
+	scanner.landed.connect(func(at: Vector2) -> void:
+		var rules: Dictionary = mission.row["scanner"]
+		_swarm.damage_arc(at, Vector2.DOWN, 360.0, float(rules["blast"]), float(rules["damage"]), float(rules["knockback"]))
+		burst.emit(at, float(rules["blast"]))
+		shook.emit(0.3)
+		Sfx.play("crate_land", at))
+	scanner.settled.connect(func() -> void:
+		mission.scanning = true
+		said.emit(scanner.at, "SCANNING...")
+		Sfx.play("crate_open", scanner.at))
+	scanner.beeped.connect(func() -> void: Sfx.play("beacon_beep", scanner.at))
+
+
+func _step_scanner(delta: float, hero: Vector2) -> void:
+	var row := mission.objective()
+	if mission.done or row["kind"] != "scan":
+		return
+	scanner.step(delta, hero, mission.target(), row)
+	match scanner.where:
+		Scanner.Where.LYING:
+			mission.note = "Pick up the brain scanner"
+		Scanner.Where.WORKING:
+			var near := hero.distance_to(scanner.at) < float(row["stay"])
+			mission.note = "" if near else "Get back to the scanner!"
+			scanner.show_time(mission.goal() - mission.progress, near)
+			if near:
+				var found: String = row["found"]
+				var at := scanner.at
+				var index := mission.index
+				mission.scan(delta)
+				if mission.index != index or mission.done:
+					said.emit(at, found)
+					burst.emit(at, 3.0)
+		_:
+			mission.note = ""
+
+
+## It waits at the last building that was scanned, or at the start.
+func _place_scanner() -> void:
+	if mission.objective()["kind"] != "scan":
+		scanner.put_away()
+		return
+	var from: Array = mission.row["scanner"]["start"]
+	for i in mission.index:
+		if mission.row["objectives"][i]["kind"] == "scan":
+			from = mission.row["objectives"][i]["at"]
+	scanner.put_away()
+	scanner.lie(Vector2(from[0], from[1]))
 
 
 func _open(_text: String) -> void:
 	mascot = _mascots.get(mission.index)
 	mission.note = ""
+	if level and level.open_shortcuts(mission.index):
+		said.emit(mission.target(), "SHORTCUT OPEN")
+	if scanner:
+		_place_scanner()
+	_elite_wait = 3.0
 	if mascot == null:
 		return
 	_swarm.foes.append(mascot)
@@ -144,6 +244,7 @@ func _meet(hero: Vector2) -> void:
 	boss.hit_hero.connect(hero_struck.emit)
 	boss.said.connect(said.emit)
 	boss.shook.connect(shook.emit)
+	boss.shoved.connect(hero_shoved.emit)
 	boss.beaten.connect(_on_beaten)
 	boss.begin()
 	_tape = _build_tape(boss.arena)

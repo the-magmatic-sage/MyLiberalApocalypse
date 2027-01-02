@@ -19,6 +19,7 @@ Add a row on the day something is used, before the commit. Never fill this in fr
 | 2027-01-02 | Claude Opus 5.6 | Size and speed work: stochastic ground tiling, smaller crowd and prop files, automatic resolution, size report. The tiling follows published methods by Heitz and Neyret (2018) and Mikkelsen (2022); the code is our own | Yes |
 | 2027-01-01 | Claude Opus 5.6 | Writing the music, stings and ambience as notes and sound code (`tools/music/`). No AI music generator was used | Yes |
 | 2027-01-01 | Google AI tool (Engelbert to confirm the exact name) | Project brief | No, document only |
+| 2027-01-02 | Claude Opus 5.6 | Mission 2: the campus, its enemies and objectives, and sculpting Professor Tenure and the Protesters in Python code (`tools/sculpt/make_boss.py`) | Yes |
 
 ## Engine, add-ons and assets
 

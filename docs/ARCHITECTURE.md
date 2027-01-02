@@ -18,8 +18,11 @@ Godot **4.7.2** standard build, typed GDScript, **Compatibility renderer** (WebG
 | `scripts/level/houses.gd` | The six houses, built with Mason: shingle or metal roofs, garages, awnings, dormers. Each fills its block in `maps.json` exactly. `scenery.gdshader` opens a hole in any roof or tree that stands between the camera and the hero; `Main` tells it where the hero is. Near the map edge the camera holds back (`Main.view_middle`), so the hero is not always in the middle of the screen |
 | `scripts/level/plants.gd` | Grass, garden plants, flowers and fir trees, made from bent leaves in code, so there is no file to download. Merged per 30 m tile, one material (`shaders/plants.gdshader`, wind included). All but the firs stay under hip height |
 | `tools/props/` | `make_props.py` builds and paints every prop into `assets/models/props.glb` and its two pictures. A new prop is one function there and a row in `clutter.gd`. `make_vehicles.py` does the same for cars, bikes, construction and service vehicles and garden tools (`garden.py`), all in `vehicles.glb`. Its colour picture stays at 2048, because at 1024 the lettering on the trucks cannot be read |
-| `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board` |
-| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `mascot`, `van`, `cause_director` (the Current Thing) |
+| `scripts/boss/` | `foe` (anything big that weapons can hit), `boss` (what every boss shares), `larry`, `board`, `tenure` (boards first, then a pulse, a quiz and a group project), `occupation` (two of `protester`, one pool of health) |
+| `scripts/level/campus.gd` | Unlearning University: a `Level` with its own buildings, lamps and shortcut gates |
+| `scripts/figure/boss_body.gd` | The sculpted bosses' skeleton and movement. `tools/sculpt/make_boss.py` bakes the models |
+| `scripts/swarm/elites.gd` | Lantern Bearer, Fact Checker and Student Union. They are rows in the swarm with a job, at most 12 alive |
+| `scripts/mission/` | `mission` (objectives), `stage` (puts them in the world: mascots, boss doors, tape, van), `mascot`, `van`, `scanner` (carried, thrown and set down for the scans), `cause_director` (the Current Thing) |
 | `scripts/ui/` | `look` (every font, colour and drawing helper), `hud` with one `*_panel` per corner, `citizen_markers` (badges over citizens), `boss_bar`, `objective_pointer`, `game_screen` (base of every menu), `menus` (title, break, settings, results, credits), `choice` (level-up tags), `roster` (hero select) |
 | `assets/fonts/` | Passion One and Barlow Condensed, with their licences |
 | `assets/models/` | Models and their textures, made by `tools/sculpt/`. `anatomy.py` holds the body and each hero's measurements, `heroes.py` their faces and clothes, `make_hero.py` bakes them, `check_shape.py` measures them |
@@ -45,13 +48,13 @@ A zombie that is knocked out leaves the arrays at once, so it cannot hurt or blo
 
 A cause is a row in `data/causes.json` that changes shared movement numbers. Three are built: BAN RUNNING, END PERSONAL SPACE and ABOLISH LEFT TURNS. The rest have `"built": false` and are never picked.
 
-Bosses and mascots are `Foe` nodes in `swarm.foes`. Every weapon, skill and helper hits them through the swarm, so none needs its own boss code. Elites will be the same, at most 12 alive.
+Bosses and mascots are `Foe` nodes in `swarm.foes`. Every weapon, skill and helper hits them through the swarm, so none needs its own boss code. Elites are rows in the swarm instead: `Elites` tells them what to do with `swarm.command()`.
 
 Walls are `TALL` (stop feet and shots) or `LOW` (stop feet only). The way to the hero is flooded out from the hero, 400 cells a tick.
 
 ## A new mission
 
-A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint.
+A row in `data/maps.json`, a row in `data/missions.json`, and any new boss as a script in `scripts/boss/` listed in `Stage.BOSSES`. Every finished objective is a checkpoint. `Main.ROUTE` is the order of the stops, and the map's `style` picks the builder (`campus` or the suburb).
 
 ## Stat bonuses
 

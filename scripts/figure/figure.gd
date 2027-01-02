@@ -12,6 +12,8 @@ const GAZE_SPEED := 16.0
 var velocity := Vector2.ZERO
 var weight := BodyWeight.new()
 var fallen := false
+## Both hands hold something overhead instead of the gun.
+var carrying := false
 var melee: Melee
 ## How high this hero's eyes are.
 var eyes := EYES

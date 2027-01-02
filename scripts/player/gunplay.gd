@@ -46,7 +46,7 @@ static func fire(player: Player) -> void:
 		var direction := player.aim.rotated(player.rng.randf_range(-half, half))
 		var amount := player.rolled(float(stats["damage"]), float(stats["crit"]))
 		var critical := amount > player.boosts.raised(float(stats["damage"]), "damage")
-		var end := player.swarm.damage_ray(player.flat(), direction, reach, amount, float(stats["knockback"]), int(stats["pierce"]),
+		var end := player.swarm.damage_ray(player.flat(), direction, reach, amount * player.gun_power(), float(stats["knockback"]), int(stats["pierce"]),
 			Wounds.Kind.HEADSHOT if critical else Wounds.Kind.SHOT)
 		ends.append(end)
 		if player.swarm.last_hits > 0 and critical:

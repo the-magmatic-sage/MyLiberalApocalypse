@@ -2,8 +2,14 @@ class_name Atmosphere
 extends Node3D
 ## Sun, sky light, film colours, bloom and mist. `pretty` is off on machines that cannot keep up.
 
-const SUNSET := Color("ffbd82")
 const SKY_LIGHT := Color("8f9fd0")
+## The light of each hour: sun or moon, sky light, what lies beyond the map, and the tint of mist and water.
+const MOODS := {
+	"dusk": {"sun": Color("ffbd82"), "energy": 1.55, "sky": SKY_LIGHT, "sky_energy": 0.62, "beyond": Color("b0754a"), "tint": Vector3.ONE,
+		"studio": Color(1.0, 0.72, 0.45), "studio_air": Color(0.55, 0.2, 0.13), "morning": Color(0.98, 0.62, 0.4)},
+	"night": {"sun": Color("a9cdf0"), "energy": 0.95, "sky": Color("6f9fc0"), "sky_energy": 0.72, "beyond": Color("1d3a45"), "tint": Vector3(0.3, 0.72, 1.25),
+		"studio": Color(0.86, 0.93, 1.0), "studio_air": Color(0.06, 0.17, 0.22), "morning": Color("4f7f95")},
+}
 ## Below this many frames a second for a while, the costly effects switch off by themselves.
 const TOO_SLOW := 42.0
 const PATIENCE := 5.0
@@ -22,19 +28,21 @@ var sun := DirectionalLight3D.new()
 var world := Environment.new()
 
 var _outdoors := false
+var mood: Dictionary = MOODS["dusk"]
 var _slow_for := 0.0
 var _fps_before := 0.0
 
 
-func _init(outdoors: bool) -> void:
+func _init(outdoors: bool, hour := "dusk") -> void:
 	_outdoors = outdoors
+	mood = MOODS[hour]
 
 
 func _ready() -> void:
 	add_child(sun)
 	world.background_mode = Environment.BG_COLOR
 	world.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.ambient_light_color = SKY_LIGHT if _outdoors else Color(0.7, 0.75, 1.0)
+	world.ambient_light_color = mood["sky"] if _outdoors else Color(0.7, 0.75, 1.0)
 	world.tonemap_mode = Environment.TONE_MAPPER_ACES
 	world.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	world.glow_intensity = 0.55
@@ -45,6 +53,7 @@ func _ready() -> void:
 	var holder := WorldEnvironment.new()
 	holder.environment = world
 	add_child(holder)
+	RenderingServer.global_shader_parameter_set("sky_tint", mood["tint"])
 	daylight()
 	set_pretty(pretty)
 	_sharpen(step)
@@ -54,12 +63,12 @@ func daylight() -> void:
 	# Low sun from the west at dusk, but never so low that the south sides go dark.
 	sun.rotation_degrees = Vector3(-42, -60, 0) if _outdoors else Vector3(-55, 35, 0)
 	world.fog_enabled = false
-	sun.light_color = SUNSET if _outdoors else Color(1.0, 0.95, 0.88)
-	sun.light_energy = 1.55 if _outdoors else 1.0
-	world.ambient_light_energy = 0.62 if _outdoors else 0.55
+	sun.light_color = mood["sun"] if _outdoors else Color(1.0, 0.95, 0.88)
+	sun.light_energy = mood["energy"] if _outdoors else 1.0
+	world.ambient_light_energy = mood["sky_energy"] if _outdoors else 0.55
 	world.tonemap_exposure = 1.0
 	world.tonemap_white = 6.0
-	world.background_color = Color("b0754a") if _outdoors else Color(0.16, 0.14, 0.26)
+	world.background_color = mood["beyond"] if _outdoors else Color(0.16, 0.14, 0.26)
 
 
 ## The studio light of the menus: the hero lit from the front, and everything behind sinking into `air`.
@@ -78,7 +87,9 @@ func studio(sunlight: Color, air: Color) -> void:
 
 func ending() -> void:
 	sun.light_color = Color(1.0, 0.72, 0.42)
-	world.background_color = Color(0.98, 0.62, 0.4)
+	world.background_color = mood["morning"]
+	if mood == MOODS["night"]:
+		sun.light_color = mood["studio"]
 
 
 func set_pretty(on: bool) -> void:
