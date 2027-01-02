@@ -73,8 +73,12 @@ func _height(x: float) -> float:
 	return RIDGE - (RIDGE - EAVE) * absf(x) / REACH
 
 
-func _box(at: Vector3, size: Vector3, colour: Color, glowing := false) -> void:
-	(_light if glowing else _stone).box(_at(at), size, colour)
+func _box(at: Vector3, size: Vector3, colour: Color) -> void:
+	_stone.box(_at(at), size, colour)
+
+
+func _pane(at: Vector3, out: Vector3, size: Vector2, lit: bool) -> void:
+	_stone.plate(_at(at), Vector3(out.x * _side, 0, out.z), size, Color(Level.GLOW, Mason.GLASS_LIT if lit else Mason.GLASS))
 
 
 ## Flat face through these points, turned towards `out`.
@@ -92,11 +96,9 @@ func _face(points: Array, out: Vector3, colour: Color) -> void:
 func _walls(bricks: bool) -> void:
 	var wall: Color = _look["wall"]
 	_box(Vector3.ZERO, Vector3(8, 0.45, 12), Color(wall.darkened(0.45), Mason.BRICK))
-	_box(Vector3(0, 0.45, 0), Vector3(7.9, EAVE - 0.35, 11.9), wall)
+	_box(Vector3(0, 0.45, 0), Vector3(7.9, EAVE - 0.35, 11.9), Color(wall, Mason.SIDING))
 	if bricks:
 		_box(Vector3(0, 0.45, 0), Vector3(7.98, 0.6, 11.98), Color(Color("b0694f"), Mason.BRICK))
-	for i in range(2 if bricks else 0, 5):  # boards
-		_box(Vector3(0, 0.62 + i * 0.42, 0), Vector3(7.97, 0.07, 11.97), wall.darkened(0.16))
 	for x: float in [-3.95, 3.95]:
 		for z: float in [-5.95, 5.95]:
 			_box(Vector3(x, 0.45, z), Vector3(0.24, EAVE - 0.4, 0.24), TRIM)
@@ -105,18 +107,22 @@ func _walls(bricks: bool) -> void:
 func _roof(metal: bool) -> void:
 	var colour: Color = _look["roof"]
 	for side: float in [-1.0, 1.0]:
-		_slope(Vector3(side * REACH, EAVE, NORTH), Vector3(side * REACH, EAVE, SOUTH), Vector3(0, RIDGE, SOUTH), Vector3(0, RIDGE, NORTH + REACH), 8, colour, metal)
+		_slope(Vector3(side * REACH, EAVE, NORTH), Vector3(side * REACH, EAVE, SOUTH), Vector3(0, RIDGE, SOUTH), Vector3(0, RIDGE, NORTH + REACH), colour, metal)
 		# White boards along the gable, and the gutter.
 		_face([Vector3(side * REACH, EAVE + 0.04, SOUTH + 0.02), Vector3(0, RIDGE + 0.04, SOUTH + 0.02), Vector3(0, RIDGE - 0.2, SOUTH + 0.02), Vector3(side * REACH, EAVE - 0.18, SOUTH + 0.02)], Vector3.BACK, TRIM)
 		_face([Vector3(side * REACH, EAVE + 0.05, NORTH), Vector3(side * REACH, EAVE + 0.05, SOUTH), Vector3(side * REACH, EAVE - 0.14, SOUTH), Vector3(side * REACH, EAVE - 0.14, NORTH)], Vector3(side, 0, 0), TRIM)
-	_slope(Vector3(-REACH, EAVE, NORTH), Vector3(REACH, EAVE, NORTH), Vector3(0, RIDGE, NORTH + REACH), Vector3(0, RIDGE, NORTH + REACH), 8, colour, metal)
+	_slope(Vector3(-REACH, EAVE, NORTH), Vector3(REACH, EAVE, NORTH), Vector3(0, RIDGE, NORTH + REACH), Vector3(0, RIDGE, NORTH + REACH), colour, metal)
 	_box(Vector3(0, RIDGE - 0.03, (NORTH + REACH + SOUTH) * 0.5), Vector3(0.28, 0.1, SOUTH - NORTH - REACH), _made_of(colour.darkened(0.25), metal))
 	for side: float in [-1.0, 1.0]:
 		_strip(Vector3(side * REACH, EAVE + 0.03, NORTH), Vector3(0, RIDGE + 0.03, NORTH + REACH), 0.12, Vector3(side, 3, -1).normalized(), _made_of(colour.darkened(0.25), metal))
 		_strip(Vector3(side * REACH, EAVE, SOUTH - 0.06), Vector3(0, RIDGE, SOUTH - 0.06), 0.08, Vector3(side * 0.33, 1, 0).normalized(), TRIM)
 	# The gable wall, with a round window.
-	_face([Vector3(-4.0, 2.8, 5.97), Vector3(4.0, 2.8, 5.97), Vector3(0, 4.1, 5.97)], Vector3.BACK, (_look["wall"] as Color).lightened(0.06))
-	for ring: Array in [[0.42, TRIM], [0.31, Color("3a4a58")]]:
+	_face([Vector3(-4.0, 2.8, 5.97), Vector3(4.0, 2.8, 5.97), Vector3(0, 4.1, 5.97)], Vector3.BACK, Color((_look["wall"] as Color).lightened(0.06), Mason.SIDING))
+	# Rain pipes at the two front corners.
+	for side: float in [-1.0, 1.0]:
+		var pipe: Array[Vector3] = [_at(Vector3(side * 4.4, EAVE - 0.05, 6.1)), _at(Vector3(side * 4.25, EAVE - 0.25, 6.1)), _at(Vector3(side * 4.06, EAVE - 0.45, 6.06)), _at(Vector3(side * 4.06, 0.25, 6.06)), _at(Vector3(side * 4.06, 0.1, 6.3))]
+		_stone.tube(pipe, 0.055, 0.055, TRIM.darkened(0.1), 5)
+	for ring: Array in [[0.42, TRIM], [0.31, Color(Level.GLOW, Mason.GLASS_LIT)]]:
 		var points := []
 		for i in 10:
 			points.append(Vector3(cos(i * TAU / 10) * ring[0], 3.32 + sin(i * TAU / 10) * ring[0], 6.02 if ring[0] > 0.4 else 6.04))
@@ -124,36 +130,20 @@ func _roof(metal: bool) -> void:
 
 
 func _made_of(colour: Color, metal: bool) -> Color:
-	return Color(colour, Mason.METAL) if metal else colour
+	return Color(colour, Mason.METAL if metal else Mason.SHINGLES)
 
 
-## One slope, from the two ends of its lower edge to the two ends of the ridge. Shingles lie in rows with a dark
-## line under each. Sheet metal is one row with a raised seam every metre. A white board edges the bottom.
-func _slope(low_a: Vector3, low_b: Vector3, high_b: Vector3, high_a: Vector3, rows: int, colour: Color, metal := false) -> void:
+## One slope, from the two ends of its lower edge to the two ends of the ridge. Shingles come from a picture.
+## Sheet metal has a raised seam every metre. A white board edges the bottom.
+func _slope(low_a: Vector3, low_b: Vector3, high_b: Vector3, high_a: Vector3, colour: Color, metal := false) -> void:
 	var out := (low_b - low_a).cross(high_a - low_a).normalized()
 	if out.y < 0.0:
 		out = -out
+	_face([low_a, low_b, high_b, high_a], out, _made_of(colour, metal))
 	if metal:
-		rows = 1
-	for row in rows:
-		var a := low_a.lerp(high_a, row / float(rows))
-		var b := low_b.lerp(high_b, row / float(rows))
-		var c := low_b.lerp(high_b, (row + 1.0) / rows)
-		var d := low_a.lerp(high_a, (row + 1.0) / rows)
-		var parts := maxi(1, roundi(a.distance_to(b) / (1.0 if metal else 1.5)))
-		for i in parts:
-			# Shift every second row, like real shingles.
-			var shift := 0.5 if row % 2 else 0.0
-			var from := maxf(0.0, (i - shift) / parts)
-			var to := 1.0 if i == parts - 1 else (i + 1 - shift) / parts
-			var tone := colour.lightened(_rng.randf_range(0.0, 0.13)) if _rng.randf() > 0.4 else colour.darkened(_rng.randf_range(0.0, 0.14))
-			if metal:
-				tone = _made_of(colour.darkened(0.05 * (i % 2)), true)
-			_face([a.lerp(b, from), a.lerp(b, to), d.lerp(c, to), d.lerp(c, from)], out, tone)
-			if metal and i:
-				_strip(a.lerp(b, from), d.lerp(c, from), 0.05, out, _made_of(colour.lightened(0.16), true))
-		if row:
-			_strip(a, b, 0.035, out, colour.darkened(0.42))
+		var parts := roundi(low_a.distance_to(low_b))
+		for i in range(1, parts):
+			_strip(low_a.lerp(low_b, i / float(parts)), high_a.lerp(high_b, i / float(parts)), 0.05, out, _made_of(colour.lightened(0.16), true))
 	_strip(low_a, low_b, 0.08, out, TRIM)
 
 
@@ -170,7 +160,11 @@ func _front_door() -> void:
 	var accent: Color = _look["accent"]
 	_box(Vector3(4.0, 0, 0), Vector3(0.24, 2.35, 1.5), TRIM)
 	_box(Vector3(4.06, 0.1, 0), Vector3(0.24, 2.1, 1.15), accent)
-	_box(Vector3(4.1, 1.5, 0), Vector3(0.22, 0.4, 0.7), Level.GLOW, true)
+	_pane(Vector3(4.19, 1.45, 0), Vector3.RIGHT, Vector2(0.8, 0.5), true)
+	_stone.arch(_at(Vector3(4.19, 1.72, 0)), Vector3(_side, 0, 0), 0.4, Color(Level.GLOW, Mason.GLASS_LIT))
+	for z: float in [-1.0, 1.0]:  # A lantern on each side of the door.
+		_stone.lathe(_at(Vector3(4.14, 1.75, z)), [Vector2(0.02, -0.08), Vector2(0.09, 0.0), Vector2(0.11, 0.24), Vector2(0.02, 0.36)], Color("3a3944"), 6)
+		_light.ball(_at(Vector3(4.18, 1.86, z)), Vector3(0.1, 0.12, 0.1), Level.GLOW, 6, 4)
 	_box(Vector3(4.2, 1.0, 0.42), Vector3(0.08, 0.1, 0.1), Color("f2b632"))
 	_awning(Vector3(4.0, 2.45, 0), 1.9, false)
 	_terrain.light(Vector2(_middle.x + 4.9 * _side, _middle.y), 2.2, 0.6)
@@ -182,7 +176,7 @@ func _garage(x: float) -> void:
 	for i in 4:
 		_box(Vector3(x, 0.04 + i * 0.55, 6.04), Vector3(3.1, 0.5, 0.16), Color("b9b8b0").darkened(0.05 * (i % 2)))
 	for i in 4:
-		_box(Vector3(x - 1.14 + i * 0.76, 1.8, 6.07), Vector3(0.5, 0.26, 0.16), Level.GLOW, true)
+		_pane(Vector3(x - 1.14 + i * 0.76, 1.95, 6.13), Vector3.BACK, Vector2(0.56, 0.32), true)
 	_box(Vector3(x, 0.3, 6.14), Vector3(0.4, 0.06, 0.08), Color("3a3944"))
 	_terrain.light(Vector2(_middle.x + x * _side, _middle.y + 6.9), 2.4, 0.55)
 
@@ -191,9 +185,9 @@ func _garage(x: float) -> void:
 func _window(at: Vector3, width: float, south: bool, awning: bool) -> void:
 	var along := Vector3(1, 0, 0) if south else Vector3(0, 0, 1)
 	var out := Vector3(0, 0, 1) if south else Vector3(1, 0, 0)
-	var block := func(shift: float, up: float, wide: float, high: float, deep: float, colour: Color, glowing := false) -> void:
-		_box(at + along * shift + Vector3.UP * up, along * wide + Vector3.UP * high + out * deep, colour, glowing)
-	block.call(0.0, 0.0, width, 1.15, 0.12, Level.GLOW, true)
+	var block := func(shift: float, up: float, wide: float, high: float, deep: float, colour: Color) -> void:
+		_box(at + along * shift + Vector3.UP * up, along * wide + Vector3.UP * high + out * deep, colour)
+	_pane(at + Vector3.UP * 0.575 + out * 0.06, out, Vector2(width, 1.15), true)
 	for side: float in [-1.0, 1.0]:
 		block.call(side * width * 0.5, -0.05, 0.1, 1.25, 0.24, TRIM)
 		if not awning:
@@ -213,24 +207,30 @@ func _awning(at: Vector3, width: float, south: bool) -> void:
 	var along := Vector3(1, 0, 0) if south else Vector3(0, 0, 1)
 	var out := Vector3(0, 0, 1) if south else Vector3(1, 0, 0)
 	var count := roundi(width / 0.3)
+	# A quarter circle, like a sail full of wind.
 	for i in count:
 		var a := at + along * (i / float(count) - 0.5) * width
 		var b := a + along * width / count
-		var drop := out * 0.8 + Vector3.DOWN * 0.38
-		var colour: Color = _look["accent"] if i % 2 else TRIM
-		_face([a, b, b + drop, a + drop], Vector3.UP, colour)
-		_face([a + drop, b + drop, (a + b) * 0.5 + drop + Vector3.DOWN * 0.2], out, colour.darkened(0.1))
+		var colour := Color(_look["accent"] if i % 2 else TRIM, Mason.CLOTH)
+		var rows := []
+		for k in 5:
+			var bow := k / 4.0 * PI / 2.0
+			var drop := out * 0.85 * sin(bow) + Vector3.DOWN * 0.5 * (1.0 - cos(bow))
+			rows.append([_at(a + drop), _at(b + drop)])
+		_stone.sheet(rows, _at(at + Vector3.DOWN), colour)
+		var edge := out * 0.85 + Vector3.DOWN * 0.5
+		_face([a + edge, b + edge, b + edge + Vector3.DOWN * 0.1, (a + b) * 0.5 + edge + Vector3.DOWN * 0.2, a + edge + Vector3.DOWN * 0.1], out, colour.darkened(0.1))
 
 
 func _cross_gable(z: float, half: float) -> void:
 	var top := 3.75
 	var inner := REACH * (RIDGE - top) / (RIDGE - EAVE)
 	for side: float in [-1.0, 1.0]:
-		_slope(Vector3(4.8, EAVE, z + side * half), Vector3(4.4, EAVE, z + side * half), Vector3(inner, top, z), Vector3(4.8, top, z), 6, (_look["roof"] as Color).lightened(0.1))
+		_slope(Vector3(4.8, EAVE, z + side * half), Vector3(4.4, EAVE, z + side * half), Vector3(inner, top, z), Vector3(4.8, top, z), (_look["roof"] as Color).lightened(0.1))
 		_strip(Vector3(4.74, EAVE, z + side * half), Vector3(4.74, top, z), 0.08, Vector3(0, 2, side).normalized(), TRIM)
 		_face([Vector3(4.82, EAVE + 0.06, z + side * half), Vector3(4.82, top + 0.1, z), Vector3(4.82, top - 0.14, z), Vector3(4.82, EAVE - 0.16, z + side * half)], Vector3.RIGHT, TRIM)
 	_box(Vector3((4.8 + inner) * 0.5, top - 0.02, z), Vector3(4.8 - inner, 0.08, 0.2), (_look["roof"] as Color).darkened(0.25))
-	_face([Vector3(4.03, 2.75, z - half + 0.2), Vector3(4.03, 2.75, z + half - 0.2), Vector3(4.03, top - 0.1, z)], Vector3.RIGHT, (_look["wall"] as Color).lightened(0.06))
+	_face([Vector3(4.03, 2.75, z - half + 0.2), Vector3(4.03, 2.75, z + half - 0.2), Vector3(4.03, top - 0.1, z)], Vector3.RIGHT, Color((_look["wall"] as Color).lightened(0.06), Mason.SIDING))
 
 
 func _dormer(z: float) -> void:
@@ -240,17 +240,17 @@ func _dormer(z: float) -> void:
 	var top := 3.98
 	var meets := func(y: float) -> float: return REACH * (RIDGE - y) / (RIDGE - EAVE)
 	_face([Vector3(front, low, z - 0.75), Vector3(front, low, z + 0.75), Vector3(front, eave, z + 0.75), Vector3(front, top - 0.05, z), Vector3(front, eave, z - 0.75)], Vector3.RIGHT, TRIM)
-	_box(Vector3(front, low + 0.1, z), Vector3(0.1, 0.36, 0.85), Level.GLOW, true)
+	_pane(Vector3(front + 0.03, low + 0.28, z), Vector3.RIGHT, Vector2(0.85, 0.36), true)
 	for side: float in [-1.0, 1.0]:
 		_face([Vector3(front, low, z + side * 0.75), Vector3(front, eave, z + side * 0.75), Vector3(meets.call(eave), eave, z + side * 0.75)], Vector3(0, 0, side), _look["wall"])
-		_slope(Vector3(front + 0.25, eave - 0.06, z + side * 0.95), Vector3(meets.call(eave), eave - 0.06, z + side * 0.95), Vector3(meets.call(top), top, z), Vector3(front + 0.25, top, z), 2, (_look["roof"] as Color).lightened(0.16))
+		_slope(Vector3(front + 0.25, eave - 0.06, z + side * 0.95), Vector3(meets.call(eave), eave - 0.06, z + side * 0.95), Vector3(meets.call(top), top, z), Vector3(front + 0.25, top, z), (_look["roof"] as Color).lightened(0.16))
 		_strip(Vector3(front + 0.2, eave - 0.06, z + side * 0.95), Vector3(front + 0.2, top, z), 0.07, Vector3(0, 2, side).normalized(), TRIM)
 
 
 func _chimney(at: Vector2) -> void:
 	var low := _height(at.x) - 0.5
 	_box(Vector3(at.x, low, at.y), Vector3(0.9, 4.45 - low, 0.9), Color(Color("a9654c"), Mason.BRICK))
-	_box(Vector3(at.x, 4.45, at.y), Vector3(1.1, 0.14, 1.1), Color("b9b0a2"))
+	_box(Vector3(at.x, 4.45, at.y), Vector3(1.1, 0.14, 1.1), Color(Color("b9b0a2"), Mason.STONE))
 	_stone.column(_at(Vector3(at.x, 4.55, at.y)), 0.2, 0.16, 0.35, Color("b8683f"), 7)
 
 

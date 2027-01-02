@@ -17,10 +17,16 @@ void fragment() {
 	// Both sides of a leaf take the light of the side it was given, so thin leaves never flicker.
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	vec4 ground = read_ground(world.xz);
-	ALBEDO = COLOR.rgb;
+	// Firs carry needles: fine streaks down every branch, light at the tips.
+	float fir = smoothstep(0.8, 1.2, world.y);
+	float needles = texture(noise_map, vec2((world.x + world.z) * 1.9, world.y * 0.5 + (world.x - world.z) * 0.4)).a;
+	float clumps = texture(noise_map, world.xz * 0.5 + world.y * 0.31).a;
+	vec3 paint = COLOR.rgb * mix(1.0, (0.35 + 0.9 * needles) * (0.6 + 0.8 * clumps), fir);
+	paint = mix(paint, paint * vec3(1.1, 0.95, 0.7), fir * clumps);
+	ALBEDO = paint;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.3;
-	EMISSION = COLOR.rgb * LAMP * ground.a * 0.5 * (1.0 - smoothstep(0.5, 3.0, world.y));
+	EMISSION = paint * LAMP * ground.a * 0.5 * (1.0 - smoothstep(0.5, 3.0, world.y));
 	FOG = mist_over(world, CAMERA_POSITION_WORLD);
 }
 
