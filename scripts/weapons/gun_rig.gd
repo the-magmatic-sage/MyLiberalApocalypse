@@ -14,12 +14,19 @@ signal dropped(part: MeshInstance3D)
 const RIGHT := [Vector3(-0.03, -0.1, -0.19), Vector3(0.3, 0.05, 1), Vector3(-1, 0.3, 0)]
 ## How far a hero pulls the gun in while loading, so the left hand reaches all of it.
 const PULL := {"pistol": Vector3(0.2, 0.14, -0.06), "smg": Vector3(0.12, 0.06, -0.1), "shotgun": Vector3(0.1, 0.06, -0.08),
-	"carbine": Vector3(0.05, 0.03, -0.09), "rifle": Vector3(0.05, 0.03, -0.09), "lmg": Vector3(0.05, 0.03, -0.1),
+	"assault": Vector3(0.05, 0.03, -0.09), "battle": Vector3(0.05, 0.03, -0.09), "heavy": Vector3(0.05, 0.03, -0.1),
 	"sniper": Vector3(0.05, 0.03, -0.08)}
+## For the moves that need the gun elsewhere, whatever it is.
+const PULL_FOR := {"cylinder": Vector3(0.05, 0.03, -0.03), "break": Vector3(0.05, 0.03, -0.03), "fresh": Vector3.ZERO}
 ## How far a bolt, slide or pump travels, in metres.
 const TRAVEL := {"slide": 0.07, "bolt": 0.075, "pump": 0.1}
 const COVER_OPEN := 0.9
 const BARREL_OPEN := 0.62
+## The time it takes to work a pump or a bolt by hand.
+const PUMPED := 0.55
+const BOLTED := 0.45
+## Where a fresh one comes from.
+const HIP := Vector3(0.1, -0.3, -0.12)
 
 ## The left hand is needed elsewhere, as in a dodge or the heavy swing.
 var hands_off := false
@@ -34,6 +41,8 @@ var _turned := 0.0
 var _turn_to := 0.0
 var _recoil := Spring.new(420.0, 0.45)
 var _from_empty := false
+var _fired := false
+var _loaded := true
 
 
 # What the figure asks
@@ -54,19 +63,25 @@ func grip(hand: String) -> Transform3D:
 func gun_offset() -> Transform3D:
 	var kick := _recoil.value
 	var shown := smoothstep(0.0, 1.0, _busy)
-	var tip_up := {"shells": -0.1, "cylinder": 0.1, "break": 0.15}.get(move, -0.3) as float
-	var roll := {"shells": 0.9, "cylinder": 0.35, "break": 0.1, "belt": 0.25}.get(move, 0.55) as float
+	if move == "fresh":  # Down to the belt, and up again with the next one
+		shown *= ReloadMoves.bump(_time, 0.05, 0.3, 0.5, 0.95)
+	var tip_up := {"shells": -0.1, "cylinder": 0.1, "break": 0.15, "clip": -0.1, "tube": 0.1, "fresh": 0.5}.get(move, -0.3) as float
+	var roll := {"shells": 0.9, "cylinder": 0.35, "break": 0.1, "belt": 0.25, "clip": 0.3, "speed": 0.3, "tube": 0.2, "fresh": 0.0}.get(move, 0.55) as float
 	# A nudge as the magazine is slapped in.
-	var slap := ReloadMoves.bump(_time, 0.64, 0.69, 0.69, 0.78) * shown
+	var slap := ReloadMoves.bump(_time, 0.64, 0.69, 0.69, 0.78) * shown if move != "fresh" else 0.0
 	var turned := Basis(Vector3.UP, kick.x + 0.22 * shown) * Basis(Vector3.RIGHT, -kick.y + tip_up * shown - 0.1 * slap)
 	turned = turned * Basis(Vector3.BACK, -roll * shown)
-	var pull: Vector3 = PULL.get(id, Vector3(0.05, 0.03, -0.03))
+	var pull: Vector3 = PULL_FOR.get(move, PULL[look["class"]])
+	if move == "fresh":
+		pull = HIP
+	elif move == "mag" and not is_short():  # With the magazine behind the grip, the gun goes forward instead
+		pull.z += clampf(0.1 - _marks["mag"].z, 0.0, 0.22)
 	return Transform3D(turned, pull * shown + Vector3(0, 0.025 * slap, -kick.z))
 
 
 ## The whole turn of the spine: side on to the target, and hunched over the gun while loading.
 func spine() -> Basis:
-	var side := 0.0 if move == "" else (-0.18 if id == "pistol" else -0.42)
+	var side := 0.0 if move == "" else (-0.18 if is_short() else -0.42)
 	return Basis(Vector3.UP, side - 0.12 * _busy) * Basis(Vector3.RIGHT, 0.14 * _busy - _recoil.value.y * 0.25)
 
 
@@ -87,17 +102,30 @@ func fire() -> void:
 	_recoil.speed += Vector3(randf_range(-0.9, 0.9), 2.1, 1.3) * power
 	_trigger = 1.0
 	_cycle = 0.0
-	_cycle_time = {"shells": 0.55, "mag": 0.09 if id != "sniper" else 0.3, "belt": 0.08}.get(move, 0.1)
-	if move == "cylinder":
+	_fired = true
+	_cycle_time = PUMPED if _is_pumped() else (BOLTED if _is_bolted() else {"mag": 0.09, "belt": 0.08}.get(move, 0.1))
+	if move in ["cylinder", "speed"]:
 		_turn_to += TAU / 6.0
-	if move in ["mag", "belt"]:
+	if move in ["mag", "belt", "clip", "shells"] and not _is_pumped() and not _is_bolted():
 		_eject()
+
+
+func _is_pumped() -> bool:
+	return move == "shells" and _parts.has("pump")
+
+
+func _is_bolted() -> bool:
+	return look.get("action", "") == "hand"
 
 
 func step(delta: float, weapon: Weapon) -> void:
 	_recoil.step(delta)
 	_recoil.value = _recoil.value.clamp(Vector3(-0.1, -0.1, -0.03), Vector3(0.1, 0.34, 0.13))
 	_trigger = move_toward(_trigger, 0.0, delta * 9.0)
+	_loaded = weapon.rounds > 0
+	if _fired and not _loaded and look.has("after"):
+		sounded.emit(look["after"])
+	_fired = false
 	var hot := weapon.locked_for > 0.0
 	var loading := weapon.is_reloading() or (hot and move == "break")
 	if loading:
@@ -122,14 +150,16 @@ func _advance(time: float, weapon: Weapon) -> void:
 		if before < float(row[0]) and time >= float(row[0]):
 			var what: String = row[1]
 			if what == "cases":
-				_eject()
-				_eject()
+				for i in (6 if move == "speed" else 2):
+					_eject()
 			elif not what.begins_with("!") or _from_empty:
 				what = what.trim_prefix("!")
-				sounded.emit("rack_bolt" if what == "rack" and id not in ["pistol", "smg"] else what)
+				sounded.emit("rack_bolt" if what == "rack" and look["class"] not in ["pistol", "smg"] else what)
 	var gone: float = ReloadMoves.MAG.get(move, [9, 9])[1]
 	if before < gone and time >= gone:
 		dropped.emit(_parts["mag"])
+	if move == "fresh" and not look.has("thrown") and before < ReloadMoves.GONE[0] and time >= ReloadMoves.GONE[0]:
+		dropped.emit(_parts["body"])
 	if move == "cylinder" and before < 0.7 and time >= 0.7:
 		_turn_to += TAU / 6.0
 
@@ -138,7 +168,7 @@ func _finish(weapon: Weapon) -> void:
 	_time = 1.0 if move in ["mag", "belt", "break"] else 0.0
 	if move == "cylinder":
 		sounded.emit("cylinder_close")
-	if move == "shells" and _from_empty and weapon.rounds > 0:
+	if _is_pumped() and _from_empty and weapon.rounds > 0:
 		_cycle = 0.25  # Racks the first one in
 
 
@@ -146,8 +176,8 @@ func _finish(weapon: Weapon) -> void:
 func _run_cycle(delta: float) -> void:
 	var before := _cycle
 	_cycle = minf(1.0, _cycle + delta / _cycle_time)
-	if move == "shells" and before < 0.4 and _cycle >= 0.4:
-		sounded.emit("boom_pump")
+	if (_is_pumped() or _is_bolted()) and before < 0.4 and _cycle >= 0.4:
+		sounded.emit("boom_pump" if _is_pumped() else "rack_bolt")
 		_eject()
 
 
@@ -164,7 +194,7 @@ func _place_parts(delta: float) -> void:
 	racked *= shown if _from_empty and move in ["mag", "belt"] else 0.0
 	for part: String in TRAVEL:
 		if _parts.has(part):
-			var moves_by_itself := part != "bolt" or id in ["rifle", "sniper", "lmg"]
+			var moves_by_itself := part != "bolt" or look.has("action")
 			var back := maxf(_back() if moves_by_itself else 0.0, racked)
 			_parts[part].position = _home[part].origin - Vector3(0, 0, TRAVEL[part] * back)
 	if _parts.has("trigger"):
@@ -183,14 +213,21 @@ func _place_parts(delta: float) -> void:
 	if _parts.has("cylinder"):
 		_turned = move_toward(_turned, _turn_to, delta * 9.0)
 		_parts["cylinder"].transform = Transform3D(Basis(Vector3.BACK, _turned), _home["cylinder"].origin + Vector3(0.1, -0.02, 0) * shown)
+	if _parts.has("round"):  # A rocket sticks out of its tube until it is fired
+		_parts["round"].visible = _loaded or (_loading and _time > 0.72)
+	if move == "fresh":
+		var there: bool = _loaded or not look.has("thrown")
+		if _loading:
+			there = _time > ReloadMoves.GONE[1] or (there and _time < ReloadMoves.GONE[0])
+		_model.visible = there
 	if _loose:
-		var ways := [0.1, 0.72] if move != "break" else [0.4, 0.62]
+		var ways: Array = ReloadMoves.LOOSE[move]
 		_loose.visible = _loading and _busy > 0.4 and _time > ways[0] and _time < ways[1]
 		_loose.position = _point_now()
 
 
 func _back() -> float:
-	return ReloadMoves.bump(_cycle, 0.35, 0.6, 0.65, 0.95) if move == "shells" else ReloadMoves.bump(_cycle, 0.0, 0.3, 0.35, 1.0)
+	return ReloadMoves.bump(_cycle, 0.35, 0.6, 0.65, 0.95) if _is_pumped() or _is_bolted() else ReloadMoves.bump(_cycle, 0.0, 0.3, 0.35, 1.0)
 
 
 func _cover() -> float:

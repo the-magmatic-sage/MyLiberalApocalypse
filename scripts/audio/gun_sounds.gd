@@ -4,7 +4,7 @@ extends Node
 
 ## Silence after the last shot before the houses answer.
 const TAIL_AFTER := 0.13
-const LIGHT: Array[String] = ["pistol", "smg"]
+const LIGHT: Array[String] = ["pistol", "smg"]  # Kinds of gun
 
 var _player: Player
 var _tail_in := -1.0
@@ -36,13 +36,13 @@ func _process(delta: float) -> void:
 
 static func shot_sound(rig: GunRig) -> String:
 	if rig.silenced:
-		return "shot_quiet" if rig.id in LIGHT else "shot_quiet_heavy"
+		return "shot_quiet" if rig.look["class"] in LIGHT else "shot_quiet_heavy"
 	return rig.look["sound"]
 
 
 func _on_shot(_ends: PackedVector2Array) -> void:
 	var rig := _player.rig()
-	Sfx.play(shot_sound(rig))
+	Sfx.play(shot_sound(rig), Vector2.INF, float(rig.look.get("pitch", 1.0)))
 	if not rig.silenced and rig.look.has("tail"):
 		_tail = rig.look["tail"]
 		_tail_in = TAIL_AFTER

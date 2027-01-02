@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 
 import scene
-from make_melee import MELEE, OUT, TURNS, straight
+from make_melee import MELEE, OUT, TURNS, source, straight
 
 SIZE, LONG = (700, 460), 620
 
@@ -33,8 +33,7 @@ def outline(corners):
 
 def reference(folder, name):
     spec = MELEE[name]
-    path = next(p for p in sorted(folder.glob("*.glb")) if spec["file"] in p.name)
-    chosen = [part for part in scene.load(path) if spec["node"] in part[0]]
+    chosen = source(folder, spec)
     points = straight(np.concatenate([own for _, own, _, _ in chosen]))
     starts = np.cumsum([0] + [len(own) for _, own, _, _ in chosen])
     along, up = TURNS[name]
@@ -49,6 +48,8 @@ def ours(name):
 def main(folder, sheet):
     rows = []
     for name in MELEE:
+        if MELEE[name]["file"] == "made":
+            continue
         was, now = outline(reference(folder, name)), outline(ours(name))
         # Our heads are heavier, which moves the middle: slide ours up or down to where it fits best.
         now = max((np.roll(now, by, 0) for by in range(-60, 61, 2)), key=lambda view: (was & view).sum())

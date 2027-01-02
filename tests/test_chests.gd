@@ -7,7 +7,7 @@ func test_a_plan_never_repeats_and_runs_dry(t: Node) -> void:
 	var rng := RandomNumberGenerator.new()
 	for round in 20:
 		rng.seed = round
-		var finds := Finds.plan(40, "chad", rng)
+		var finds := Finds.plan(90, "chad", rng)
 		t.check(finds[0].kind == "gun" and finds[0].id in Finds.FIRST, "the first crate should hold an easy gun")
 		var seen: Dictionary[String, bool] = {}
 		for find in finds:
@@ -16,6 +16,9 @@ func test_a_plan_never_repeats_and_runs_dry(t: Node) -> void:
 			var key := find.kind + find.id
 			t.check(not seen.has(key) and not Finds.owns(find.kind, find.id, "chad"), "%s should come once" % key)
 			seen[key] = true
+			for other in find.more:
+				t.check(not seen.has(find.kind + other) and not Finds.owns(find.kind, other, "chad"), "%s should come once" % other)
+				seen[find.kind + other] = true
 			t.check(find.onto == "" or Db.row("attachments", find.id)["slot"] in Armoury.slots(find.onto), "%s does not fit %s" % [find.id, find.onto])
 			t.check(ResourceLoader.exists("res://assets/ui/guns/%s.png" % find.id), "%s has no picture" % find.id)
 			t.check(Finds.title(find) != "" and Finds.about(find) != "", "%s has no words" % find.id)

@@ -135,6 +135,8 @@ func wind_up(seconds: float) -> void:
 func swing() -> void:
 	super()
 	_chain.swing()
+	if melee.moves() == "spin":
+		_act.start("twirl")
 	face.show_face(HeroFace.SHOUT, 0.45)
 
 

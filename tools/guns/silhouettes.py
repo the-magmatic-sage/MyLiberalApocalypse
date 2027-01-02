@@ -41,8 +41,11 @@ for file in sorted((ROOT / "assets/weapons").glob("*.glb")):
 draw(side(ROOT / "assets/models/nail_gun.glb"), out / "nail_gun.png")
 for file in ("parts", "melee"):
     for name, points, faces, _ in scene.load(ROOT / f"assets/weapons/{file}.glb", colours=False):
-        if name[-1] not in ("shell", "grenade"):
+        if name[-1] not in ("shell", "grenade", "clip", "loader", "round", "ball", "rocket"):
             draw(points[faces], out / f"{name[-1]}.png")
+for name, points, faces, _ in scene.load(ROOT / "assets/weapons/parts.glb", colours=False):
+    if name[-1] == "clip":
+        draw(points[faces], out / "heavy_rounds.png")
 for file, attachment in (("rifle", "big_mag"), ("smg", "fast_mag")):
     for name, points, faces, _ in scene.load(ROOT / f"assets/weapons/{file}.glb", colours=False):
         if name[-1] == "mag":

@@ -4,6 +4,8 @@ class_name Finds
 
 ## How often each kind turns up, against the others that are left.
 const ODDS: Dictionary[String, float] = {"gun": 45.0, "attachment": 35.0, "melee": 20.0}
+## As many more of the same kind lie in the same crate, and go to the bench.
+const MORE: Dictionary[String, int] = {"gun": 2, "attachment": 0, "melee": 1}
 ## The very first crate always holds one of these: easy to use, with a magazine and slots to fill.
 const FIRST: Array[String] = ["smg", "shotgun", "carbine"]
 ## Once there is nothing left to find.
@@ -15,6 +17,8 @@ class Find:
 	var id := ""
 	## The gun it goes onto, for an attachment. Empty: it waits at the bench.
 	var onto := ""
+	## What else was in the crate. It goes to the bench.
+	var more: Array[String] = []
 
 	func _init(what: String, which := "", gun := "") -> void:
 		kind = what
@@ -30,7 +34,7 @@ static func all(kind: String) -> Array[String]:
 		"attachment":
 			found.assign(Db.table("attachments").keys())
 		"melee":
-			found.assign(Melee.ALL.keys())
+			found.assign(Melee.ids())
 	return found
 
 
@@ -66,6 +70,11 @@ static func plan(amount: int, hero: String, rng: RandomNumberGenerator) -> Array
 			from = FIRST
 		var find := Find.new(kind, from[rng.randi() % from.size()])
 		left[kind].erase(find.id)
+		for n in MORE[kind]:
+			var other := _relative(kind, find.id, left[kind], rng)
+			if other != "":
+				find.more.append(other)
+				left[kind].erase(other)
 		if kind == "gun":
 			var slot := spare_slot(carried)
 			if slot == carried.size():
@@ -76,6 +85,13 @@ static func plan(amount: int, hero: String, rng: RandomNumberGenerator) -> Array
 			find.onto = _taker(find.id, carried, filled)
 		finds.append(find)
 	return finds
+
+
+## Another one to go with it, of the same class of gun if there is one left.
+static func _relative(kind: String, id: String, left: Array, rng: RandomNumberGenerator) -> String:
+	var close := left.filter(func(other: String) -> bool: return Armoury.look(other)["class"] == Armoury.look(id)["class"]) if kind == "gun" else []
+	var from: Array = left if close.is_empty() else close
+	return from[rng.randi() % from.size()] if not from.is_empty() else ""
 
 
 ## Where a new gun goes: the next empty slot, then in place of a starter gun, the one in hand first.
@@ -119,5 +135,5 @@ static func about(find: Find) -> String:
 		"attachment":
 			return Db.row("attachments", find.id)["kind"]
 		"melee":
-			return Melee.ALL[find.id][1]
+			return Melee.row(find.id)["joke"]
 	return "You own every weapon already. Take the coins."

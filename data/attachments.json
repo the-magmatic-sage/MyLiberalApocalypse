@@ -6,5 +6,10 @@
   "grip": {"name": "Coping Mechanism", "kind": "Foregrip", "slot": "under", "text": "25% tighter aim, 8% faster reload.", "change": {"spread_degrees": -0.25, "reload": -0.08}},
   "laser": {"name": "Passive Aggression", "kind": "Laser sight", "slot": "under", "text": "Shows the line of fire. Crits 6% more often.", "crit": 0.06, "change": {}},
   "big_mag": {"name": "Second Helping", "kind": "Bigger magazine", "slot": "magazine", "text": "40% more rounds. Reload takes 15% longer.", "change": {"magazine": 0.4, "reload": 0.15}},
-  "fast_mag": {"name": "Short Attention Span", "kind": "Quick magazine", "slot": "magazine", "text": "Reload is 30% faster. 15% fewer rounds.", "change": {"magazine": -0.15, "reload": -0.3}}
+  "fast_mag": {"name": "Short Attention Span", "kind": "Quick magazine", "slot": "magazine", "text": "Reload is 30% faster. 15% fewer rounds.", "change": {"magazine": -0.15, "reload": -0.3}},
+  "bayonet": {"name": "Sharp Remark", "kind": "Bayonet", "slot": "muzzle", "text": "Your heavy swing hits 25% harder. A little slower on your feet.", "swing": 0.25, "change": {"carry": -0.02}},
+  "holo": {"name": "Echo Chamber", "kind": "Wide sight", "slot": "sight", "text": "Crits 5% more often and aims 15% tighter.", "crit": 0.05, "change": {"spread_degrees": -0.15}},
+  "bipod": {"name": "Taking a Stand", "kind": "Two legs", "slot": "under", "text": "45% tighter aim and hits push harder. Slower on your feet.", "change": {"spread_degrees": -0.45, "knockback": 0.2, "carry": -0.06}},
+  "drum": {"name": "Unlimited Refills", "kind": "Drum", "slot": "magazine", "text": "Twice the rounds. Reload takes 50% longer. Slower on your feet.", "change": {"magazine": 1.0, "reload": 0.5, "carry": -0.05}},
+  "heavy_rounds": {"name": "Loaded Language", "kind": "Heavy rounds", "slot": "magazine", "text": "12% more damage and hits push harder. 20% fewer rounds.", "change": {"damage": 0.12, "knockback": 0.3, "magazine": -0.2}}
 }

@@ -5,6 +5,8 @@ class_name Gunplay
 const CHEST := 0.9
 ## A stick gives a direction, not a place, so the hero looks this far along it.
 const STICK_LOOK := 6.0
+## How far a round that bounces looks for its next zombie.
+const BOUNCE := 5.0
 
 
 ## Turns the hero to the stick or the mouse. Returns whether the stick is in charge from now on.
@@ -48,22 +50,46 @@ static func fire(player: Player) -> void:
 	var half := deg_to_rad(float(stats["spread_degrees"])) * 0.5 * float(marksman.get("spread", 1.0))
 	var reach := float(stats["range"]) * float(marksman.get("range", 1.0))
 	var ends := PackedVector2Array()
+	var damage := float(stats["damage"]) * player.weapon().power
+	var crit_damage := float(stats.get("crit_power", Player.CRIT_DAMAGE))
 	player.rig().fire()
 	player.figure.kick()
+	if player.rig().look.has("thrown"):
+		player.figure.act("throw")
 	if stats.has("blast"):
 		player.lobbed.emit(player.muzzle(), player.aim.rotated(player.rng.randf_range(-half, half)), stats.merged({"range": reach}, true))
 		player.shot.emit(ends)
 		return
 	for i in int(stats["pellets"]):
 		var direction := player.aim.rotated(player.rng.randf_range(-half, half))
-		var amount := player.rolled(float(stats["damage"]), float(stats["crit"]))
-		var critical := amount > player.boosts.raised(float(stats["damage"]), "damage")
+		var amount := player.rolled(damage, float(stats["crit"]), crit_damage)
+		var critical := amount > player.boosts.raised(damage, "damage")
 		var end := player.swarm.damage_ray(player.flat(), direction, reach, amount * player.gun_power(), float(stats["knockback"]), int(stats["pierce"]),
 			Wounds.Kind.HEADSHOT if critical else Wounds.Kind.SHOT)
 		ends.append(end)
 		if player.swarm.last_hits > 0 and critical:
 			player.crit.emit(end, amount)
+			if stats.has("refund") and i == 0:
+				player.weapon().refund(int(stats["refund"]))
+		if stats.has("bounce") and player.swarm.last_hits > 0:
+			_bounce(player, end, amount * player.gun_power() * float(stats["bounce"]), stats)
 	player.shot.emit(ends)
+
+
+## On from the last zombie hit to the closest other one.
+static func _bounce(player: Player, from: Vector2, amount: float, stats: Dictionary) -> void:
+	var nearest := BOUNCE
+	var to := Vector2.INF
+	for i in player.swarm.query_circle(from, BOUNCE):
+		var away := player.swarm.position_of(i).distance_to(from)
+		# The one just hit is right here.
+		if away > Swarm.BODY * 1.5 and away < nearest:
+			nearest = away
+			to = player.swarm.position_of(i)
+	if to != Vector2.INF:
+		var way := (to - from).normalized()
+		var start := from + way * Swarm.BODY * 1.5
+		player.bounced.emit(from, player.swarm.damage_ray(start, way, nearest, amount, float(stats["knockback"]), 1))
 
 
 ## A grenade lands: everyone near it is hit once.

@@ -4,6 +4,8 @@ extends CanvasLayer
 
 const TIME := 4.5
 const SIZE := Vector2(660, 150)
+## The line about what else was in the crate.
+const EXTRA := 28.0
 const TITLES := {"gun": "NEW GUN!", "attachment": "NEW ATTACHMENT!", "melee": "NEW SWING!", "coins": "AURA COINS!"}
 const WENT := {"hands": "It is in your hands now.", "gun": "Bolted onto your %s.", "bench": "It waits for you under WEAPONS.", "purse": "Added to your total."}
 const EDGE := 130.0
@@ -97,7 +99,8 @@ func _draw_card() -> void:
 	if _find == null:
 		return
 	var lit := Look.TAPE if _find.kind == "gun" else Look.PAPER
-	_card.draw_style_box(Look.slab(Look.INK, 34, lit, 5), Rect2(Vector2.ZERO, SIZE))
+	var more := " and ".join(_find.more.map(func(id: String) -> String: return Finds.title(Finds.Find.new(_find.kind, id))))
+	_card.draw_style_box(Look.slab(Look.INK, 34, lit, 5), Rect2(Vector2.ZERO, SIZE + Vector2(0, EXTRA if more != "" else 0.0)))
 	_card.draw_style_box(Look.slab(lit, 24), Rect2(14, 12, 214, SIZE.y - 24))
 	if _find.kind == "coins":
 		_card.draw_circle(Vector2(121, SIZE.y * 0.5), 44, Look.INK, true, -1, true)
@@ -114,6 +117,9 @@ func _draw_card() -> void:
 	if _went == "gun":
 		went = went % Db.row("weapons", _find.onto)["name"]
 	Look.write(_card, went, Vector2(244, 110), Look.fit(went, Look.PLAIN, 23, wide), Look.PAPER)
+	if more != "":
+		more = "At the bench now: %s." % more
+		Look.write(_card, more, Vector2(244, 136), Look.fit(more, Look.PLAIN, 23, wide), Look.TAPE)
 
 
 func _draw_arrow() -> void:

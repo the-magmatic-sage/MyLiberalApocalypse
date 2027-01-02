@@ -35,7 +35,8 @@ func _ready() -> void:
 	_light(_beam, bar, Color(LASER, 0.5))
 	_light(_dot, Smoke.soft_disc(0.17, Color.WHITE), LASER, true)
 	_player.shot.connect(_on_shot)
-	_player.lobbed.connect(_grenades.lob)
+	_player.lobbed.connect(_on_lobbed)
+	_player.bounced.connect(func(from: Vector2, to: Vector2) -> void: _fx.line(from, to, Color(_player.rig().look["tracer"] as String), 0.8))
 	_player.flared.connect(_on_flared)
 	_player.guns_changed.connect(_follow_guns)
 	_spent.landed.connect(sounded.emit)
@@ -62,12 +63,20 @@ func _follow_guns() -> void:
 			rig.dropped.connect(_spent.drop_mag)
 
 
+## What flies is what the gun says, or else a small round grenade.
+func _on_lobbed(from: Vector2, along: Vector2, stats: Dictionary) -> void:
+	var thrown := _player.rig().part("body") if stats.has("fly") and _player.rig().look.has("thrown") else null
+	_grenades.lob(from, along, stats, thrown)
+
+
 func _on_shot(ends: PackedVector2Array) -> void:
 	var rig := _player.rig()
 	var look := rig.look
 	var power := float(look["flash"])
 	var muzzle := Transform3D(rig.global_basis, rig.muzzle())
 	var forward := muzzle.basis.z.normalized()
+	if power <= 0.0:
+		return
 	if rig.silenced:
 		_smoke.puff(muzzle.origin, forward * 1.6, 0.22, 0.45, Color(0.8, 0.8, 0.82, 0.35))
 	else:

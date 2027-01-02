@@ -1,24 +1,17 @@
 class_name Melee
 extends Node3D
-## What the hero swings on a heavy swing. Looks only: every one of them hits the same, by data/player.json.
+## What the hero swings on a heavy swing. How hard, how wide and how fast is in data/melee.json.
 ## It keeps its own time, tells the figure where the right hand goes, and draws the trail of the blow.
 ## Axes: along the weapon is z, its cutting side is y.
 
 const MODELS := preload("res://assets/weapons/melee.glb")
-## Name, a line for the bench, and how it sounds when it lands.
-const ALL := {
-	"hammer": ["Union Rep", "Always gets its point across.", "clang"],
-	"bat": ["Swing Voter", "Undecided until the very last second.", "crack"],
-	"axe": ["Break Glass", "For emergencies. It has been one for a while.", "chop"],
-	"cleaver": ["Budget Cut", "Straight down the middle, and nobody is happy.", "chop"],
-	"baton": ["Community Outreach", "Reaches the whole community at once.", "crack"],
-	"machete": ["Grass Roots", "A movement that starts at the ankles.", "chop"],
-	"khopesh": ["Pyramid Scheme", "The people below you do all the falling.", "chop"],
-}
 ## What each hero brings along, until the player chooses at the bench.
 const OWN := {"chad": "hammer", "dot": "baton", "mark": "axe", "roxy": "bat", "aleika": "cleaver", "red": "machete"}
-const TIME := 0.46
-## The share of TIME in which the blow goes round.
+## The blow is shown for this much of the time before the next swing, and never for longer than this or shorter.
+const SHOWN := 0.92
+const LONGEST := 0.55
+const SHORTEST := 0.22
+## The share of that time in which the blow goes round.
 const BLOW := 0.42
 ## A fist round the handle, in the weapon's space: the knuckles (-z) lead at half a right angle.
 const FIST := Basis(Vector3(1, 0, 0), Vector3(0, -0.70711, 0.70711), Vector3(0, -0.70711, -0.70711))
@@ -28,6 +21,7 @@ const TRAIL := 14
 const SMOOTH := 4
 
 var id: String
+var stats: Dictionary
 ## 0 with both hands on the gun, 1 with this in the right hand.
 var busy := 0.0
 
@@ -35,8 +29,9 @@ var _model: MeshInstance3D
 var _raise_time := 1.0
 var _raised := -1.0
 var _blow := -1.0
+var _time := 0.46
 var _length := 1.0
-var _reach := float(Db.table("player")["swing"]["range"])
+var _reach := 3.0
 var _ribbon := ImmediateMesh.new()
 var _trail := MeshInstance3D.new()
 var _edges: Array[PackedVector3Array] = []
@@ -44,6 +39,9 @@ var _edges: Array[PackedVector3Array] = []
 
 func _init(which: String) -> void:
 	id = which
+	stats = row(which)
+	_reach = float(stats["range"])
+	_time = clampf(recovery() * SHOWN, SHORTEST, LONGEST)
 	var all := MODELS.instantiate()
 	_model = all.find_child(which, true, false)
 	_model.get_parent().remove_child(_model)
@@ -64,17 +62,39 @@ func _init(which: String) -> void:
 	add_child(_trail)
 
 
+static func ids() -> Array:
+	return Db.table("melee").keys()
+
+
+static func row(which: String) -> Dictionary:
+	return Db.row("melee", which)
+
+
 static func title(which: String) -> String:
-	return ALL[which][0]
+	return row(which)["name"]
+
+
+## Seconds from the key to the blow, and from the blow to the next swing.
+func windup() -> float:
+	return float(stats["windup"])
+
+
+func recovery() -> float:
+	return float(stats["recovery"])
+
+
+## "swing" goes round, "stab" goes straight ahead, and "spin" takes the whole hero along.
+func moves() -> String:
+	return stats["move"]
 
 
 ## Whether it has an edge that takes heads and arms off.
 func cuts() -> bool:
-	return ALL[id][2] == "chop"
+	return stats["sound"] == "chop"
 
 
 func sound() -> String:
-	return "melee_" + ALL[id][2]
+	return "melee_" + str(stats["sound"])
 
 
 func wind_up(seconds: float) -> void:
@@ -98,11 +118,11 @@ func step(delta: float) -> void:
 		if _raised > 2.0:
 			_raised = -1.0  # Knocked out of the swing
 	elif _blow >= 0.0:
-		_blow += delta / TIME
+		_blow += delta / _time
 		wanted = 1.0 if _blow < 0.72 else 0.0
 		if _blow >= 1.0:
 			_blow = -1.0
-	busy = move_toward(busy, wanted, delta * 8.0)
+	busy = move_toward(busy, wanted, delta * 8.0 * maxf(1.0, 0.25 / windup()))
 	_model.visible = busy > 0.3
 	_model.scale = Vector3.ONE * clampf(busy * 1.6, 0.4, 1.0)
 	_draw_trail()
@@ -114,6 +134,8 @@ func hand(arm: float) -> Transform3D:
 	var up := smoothstep(0.0, 0.75, _raised) if _raised >= 0.0 else 1.0
 	var through := smoothstep(0.0, 1.0, clampf(_blow / BLOW, 0.0, 1.0)) if _blow >= 0.0 else (0.0 if _raised >= 0.0 else 1.0)
 	var turned := lerpf(lerpf(-0.5, -1.45, up), 1.15, through)
+	if moves() == "stab":
+		return _thrust(arm, up, through)
 	# The head trails the hand at first and overtakes it at the end: the whip of the wrist.
 	var whip := lerpf(-1.0, 0.55, through)
 	# High behind the shoulder, down through the middle, and a little up again.
@@ -124,6 +146,14 @@ func hand(arm: float) -> Transform3D:
 	var along := Vector3(sin(turned + whip) * cos(steep), sin(steep), cos(turned + whip) * cos(steep))
 	var side := Vector3(cos(turned + whip), 0, -sin(turned + whip))
 	return Transform3D(Basis(side.cross(along), side, along), place)
+
+
+## Back beside the ribs, and straight out at the aim. Forward is z.
+static func _thrust(arm: float, up: float, through: float) -> Transform3D:
+	var place := Vector3(-0.3, -0.12, 0.15).lerp(Vector3(-0.42, -0.3, -0.28), up).lerp(Vector3(0.22, -0.02, 0.97), through)
+	var along := Vector3(0.25, -0.1, 1).lerp(Vector3(0.05, -0.16, 1), through).normalized()
+	var side := Vector3.UP.cross(along).normalized()
+	return Transform3D(Basis(side, along.cross(side), along), place * arm)
 
 
 ## The wrist that holds it, in the same space as hand(). `rest` is how the model's hand points at rest.
