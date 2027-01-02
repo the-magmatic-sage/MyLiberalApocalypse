@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b671lfepdcs74"
-path="res://.godot/imported/red_back_1.png-7f9c78ccbaa3897104fc2947c0770054.ctex"
+uid="uid://dsqgk2mrcfwcb"
+path="res://.godot/imported/red_chest_1.png-323c40d80b124b841f8fdeec20cfaa0c.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "30ef05f1913554a91c85598c5d7ed4be"
+"md5": "766b9e4cdb1e35b504bf3e5a69e7e035"
 }
 
 [deps]
 
-source_file="res://assets/models/red_back_1.png"
-dest_files=["res://.godot/imported/red_back_1.png-7f9c78ccbaa3897104fc2947c0770054.ctex"]
+source_file="res://assets/models/red_chest_1.png"
+dest_files=["res://.godot/imported/red_chest_1.png-323c40d80b124b841f8fdeec20cfaa0c.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=256
-detect_3d/compress_to=0
+detect_3d/compress_to=1

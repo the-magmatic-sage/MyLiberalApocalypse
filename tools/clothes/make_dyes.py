@@ -104,7 +104,7 @@ def make(name):
 if __name__ == "__main__":
     notes = ROOT / "data/dye_shades.json"
     shades = json.loads(notes.read_text()) if notes.exists() else {}
-    for name in sys.argv[1:] or [part for part in PARTS if part != "chad"]:  # Chad's comes with his model, from tools/characters
+    for name in sys.argv[1:] or [part for part in PARTS if not (ROOT / f"assets/models/{part}_fit.tres").exists()]:  # the others come with their models, from tools/characters
         shades[name] = make(name)
         print(name, shades[name], flush=True)
     notes.write_text("{\n" + ",\n".join(f'  "{k}": {json.dumps(shades[k])}' for k in PARTS if k in shades) + "\n}\n")
