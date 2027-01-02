@@ -181,3 +181,41 @@ func test_hero_pictures_stay_small(t: Node) -> void:
 	for hero: String in HeroLook.LOOKS:
 		var bumps: Texture2D = load("res://assets/models/%s_1.png" % hero)
 		t.check(bumps.get_width() <= 512, "%s's bump picture is %d wide, 512 is enough" % [hero, bumps.get_width()])
+
+
+func test_chad_grins_scowls_and_shouts(t: Node) -> void:
+	var body := HeroBody.new()
+	t.add_child(body)
+	var mouth := body.look.faces
+	t.check(mouth != null, "Chad should have a real mouth")
+	for face: Array in [[HeroFace.NEUTRAL, 0.0, 0.0], [HeroFace.SHOUT, 0.0, 1.0], [HeroFace.SHOOT, 0.7, 0.0]]:
+		body.face.show_face(face[0], 9.0)
+		for i in 120:
+			body.face._process(1.0 / 60.0)
+		t.check(absf(mouth.get("blend_shapes/calm") - face[1]) < 0.15, "calm should be near %.1f, got %.2f" % [face[1], mouth.get("blend_shapes/calm")])
+		t.check(absf(mouth.get("blend_shapes/shout") - face[2]) < 0.1, "shout should be near %.1f, got %.2f" % [face[2], mouth.get("blend_shapes/shout")])
+	body.queue_free()
+
+
+func test_tools_on_the_belt_swing_and_hang_down_again(t: Node) -> void:
+	var body := HeroBody.new()
+	t.add_child(body)
+	var springs: Swinging = body.find_children("*", "Swinging", true, false)[0]
+	t.check(springs.setting_count == 3, "the hammer and two pouches should swing, got %d" % springs.setting_count)
+	var belt := springs.get_skeleton()
+	var hammer := belt.find_bone("Phys_Hammer_01")
+	var swing := [0.0]
+	springs.modification_processed.connect(func() -> void:
+		swing[0] = belt.get_bone_pose_rotation(hammer).angle_to(belt.get_bone_rest(hammer).basis.get_rotation_quaternion()))
+	var most := 0.0
+	for i in 90:
+		body.velocity = Vector2(0, 5.5 if i % 40 < 20 else -5.5)
+		body.position.z += body.velocity.y / 60.0
+		await t.get_tree().process_frame
+		most = maxf(most, swing[0])
+	t.check(most > 0.03 and most < 1.6, "the hammer should swing a little, got %.2f" % most)
+	body.velocity = Vector2.ZERO
+	for i in 180:
+		await t.get_tree().process_frame
+	t.check(swing[0] < 0.35, "the hammer should hang down again, got %.2f" % swing[0])
+	body.queue_free()

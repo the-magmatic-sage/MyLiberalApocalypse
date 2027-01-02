@@ -7,8 +7,6 @@ const ROWS := 4
 ## panels: first angle, last angle, columns; 0 is the front, 90 the left. top and length in metres. waist: half width and depth there.
 ## hips, seat and thigh: how thick the body is under it.
 const CUTS := {
-	"chad": {"panels": [Vector3(20, 52, 3), Vector3(308, 340, 3), Vector3(128, 232, 6)], "top": 1.10, "length": 0.25, "waist": Vector2(0.200, 0.160),
-		"hips": 0.150, "seat": 0.130, "thigh": 0.115, "colour": "ff7410", "dye": "main", "reflects": true, "band": "f2f7b8", "band_at": Vector2(0.52, 0.76)},
 	"aleika": {"panels": [Vector3(-58, 58, 7)], "top": 1.005, "length": 0.44, "waist": Vector2(0.186, 0.140),
 		"hips": 0.152, "seat": 0.096, "thigh": 0.114, "colour": "3f86dd", "dye": "second", "band": "2f6cba", "band_at": Vector2(0.0, 0.05)},
 	"roxy": {"panels": [Vector3(3, 88, 5), Vector3(272, 357, 5), Vector3(104, 256, 7)], "top": 1.045, "length": 0.23, "waist": Vector2(0.172, 0.126),

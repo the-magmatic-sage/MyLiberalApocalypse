@@ -17,9 +17,10 @@ const OWN: Array[Array] = [["head", "OwnHead", "Head"], ["back", "OwnBack", "Upp
 const HAT_DYED: Array[String] = ["dot", "aleika"]
 
 ## melanin and blood set the skin. lips: how thick the upper and lower one are. lid: how far the eyelid hangs at rest.
+## ball: middle and half size of a whole eyeball, for heroes built in Blender, whose eyelids are part of the face (see tools/characters).
 ## eye: wider and taller than EYE_SIZE. tilt: degrees the outer corner sits higher. Both as in tools/sculpt/heroes.py.
 const LOOKS := {
-	"chad": {"melanin": 0.20, "iris": "4f7a66", "inner": "a8844a", "lips": Vector2(0.075, 0.12), "width": 0.56, "lid": 0.16, "lashes": 0.1},
+	"chad": {"melanin": 0.20, "iris": "3f74a0", "inner": "9cc3dd", "lips": Vector2(0.075, 0.12), "width": 0.56, "lid": 0.0, "lashes": 0.1, "ball": [Vector3(0.0349, 0.0987, 0.0914), Vector3(0.0188, 0.0174, 0.0200)]},
 	"dot": {"melanin": 0.27, "iris": "5a3a20", "inner": "8a5a2c", "lips": Vector2(0.12, 0.17), "width": 0.50, "lid": 0.10, "lashes": 0.8, "eye": Vector2(1.16, 1.24), "tilt": 3.0},
 	"mark": {"melanin": 0.30, "iris": "3a2416", "inner": "5e3c20", "lips": Vector2(0.09, 0.14), "width": 0.54, "lid": 0.36, "lashes": 0.35, "eye": Vector2(1.0, 0.90), "tilt": -4.0},
 	"roxy": {"melanin": 0.58, "iris": "3a2114", "inner": "5c3820", "lips": Vector2(0.15, 0.20), "width": 0.56, "lid": 0.12, "lashes": 0.8, "eye": Vector2(1.14, 1.0), "tilt": 8.0},
@@ -31,6 +32,8 @@ var skin := ShaderMaterial.new()
 var eye := ShaderMaterial.new()
 var outline := ShaderMaterial.new()
 var _hat: MeshInstance3D
+## The body of a hero whose mouth is a real one, with the faces "calm" and "shout" in it. Null when the mouth is drawn.
+var faces: MeshInstance3D
 var _shades: Array
 
 
@@ -60,10 +63,14 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 			continue
 		skin.set_shader_parameter("colour_map", old.albedo_texture)
 		skin.set_shader_parameter("normal_map", old.normal_texture)
+		if body.find_blend_shape_by_name("shout") >= 0:
+			faces = body
 		body.material_override = skin
 		body.material_overlay = outline
 	var eyes := MeshInstance3D.new()
-	eyes.mesh = _eyes(look.get("eye", Vector2.ONE), deg_to_rad(look.get("tilt", 0.0)))
+	var shape: Vector2 = look.get("eye", Vector2.ONE)
+	var ball: Array = look.get("ball", [EYE_AT, EYE_SIZE * Vector3(shape.x, shape.y, 1.0)])
+	eyes.mesh = _eyes(ball[0], ball[1], EYE_SIZE.y * shape.y, deg_to_rad(look.get("tilt", 0.0)))
 	eyes.material_override = eye
 	eyes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	eyes.visibility_range_end = EYES_TO
@@ -74,7 +81,13 @@ func _init(skeleton: Skeleton3D, path: String) -> void:
 			var model: Node3D = load(file).instantiate()
 			var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
 			mesh.owner = null
-			mesh.reparent(_hold(skeleton, part[2]), false)
+			if mesh.skin:  # with bones of its own, which swing
+				var bones := mesh.get_parent() as Skeleton3D
+				bones.owner = null
+				bones.reparent(_hold(skeleton, part[2]), false)
+				Swinging.attach(bones)
+			else:
+				mesh.reparent(_hold(skeleton, part[2]), false)
 			mesh.name = part[1]
 			mesh.material_overlay = outline
 			if part[0] == "head" and path.get_file() in HAT_DYED:
@@ -115,12 +128,12 @@ func _hold(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:
 
 
 ## The front halves of two eyeballs in one mesh.
-func _eyes(shape: Vector2, tilt: float) -> ArrayMesh:
-	var size := EYE_SIZE * Vector3(shape.x, shape.y, 1.0)
+## `unit` is how far from its middle the drawn eye reaches 1: see hero_eye.gdshader.
+func _eyes(middle: Vector3, size: Vector3, unit: float, tilt: float) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side: float in [1.0, -1.0]:
-		var place := Transform3D(Basis(Vector3.BACK, side * tilt), EYE_AT * Vector3(side, 1, 1))
+		var place := Transform3D(Basis(Vector3.BACK, side * tilt), middle * Vector3(side, 1, 1))
 		for ring in 6:
 			for step in 16:
 				var corners: Array[Vector3] = []
@@ -131,6 +144,6 @@ func _eyes(shape: Vector2, tilt: float) -> ArrayMesh:
 				for index: int in [0, 2, 1, 0, 3, 2]:
 					var at := corners[index]
 					tool.set_normal(place.basis * (at / size).normalized())
-					tool.set_uv(Vector2(at.x * size.x, at.y * size.y) / size.y)
+					tool.set_uv(Vector2(at.x * size.x, at.y * size.y) / unit)
 					tool.add_vertex(place * (at * size))
 	return tool.commit()
