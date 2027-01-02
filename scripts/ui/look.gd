@@ -69,6 +69,31 @@ static func fit(text: String, font: Font, most: int, width: float) -> int:
 	return most if wide <= width else maxi(8, floori(most * width / wide))
 
 
+## The key to press, on a small yellow sticker with its middle at `middle`.
+static func key_cap(on: CanvasItem, text: String, middle: Vector2, tall := 34.0) -> void:
+	var size := roundi(tall * 0.86)
+	var wide := maxf(tall, LOUD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + tall * 0.5)
+	var box := Rect2(middle - Vector2(wide, tall) * 0.5, Vector2(wide, tall))
+	on.draw_style_box(slab(TAPE, 0.12, INK, 3), box)
+	write(on, text, box.position + Vector2(0, (tall - LOUD.get_height(size)) * 0.5), size, INK, LOUD, wide, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+static var _faces: Dictionary[String, Texture2D] = {}
+
+
+## A hero's photo, cut to the head and shoulders, on their own colour.
+static func face(on: CanvasItem, hero: String, colour: Color, box: Rect2, edge := PAPER, width := 5) -> void:
+	if not _faces.has(hero):
+		_faces[hero] = load("res://assets/ui/heroes/%s.png" % hero)
+	on.draw_rect(box.grow(width + 3), INK)
+	on.draw_rect(box.grow(width), edge)
+	on.draw_rect(box, colour)
+	# A lighter corner, as if printed with a flash.
+	on.draw_colored_polygon(PackedVector2Array([box.position, box.position + Vector2(box.size.x, 0), box.position + Vector2(0, box.size.y)]), Color(1, 1, 1, 0.16))
+	var tall := 196.0 * box.size.y / box.size.x
+	on.draw_texture_rect_region(_faces[hero], box, Rect2(30, 6, 196, tall))
+
+
 static func shape(on: CanvasItem, points: PackedVector2Array, colour: Color) -> void:
 	on.draw_colored_polygon(points, colour)
 	var edge := points.duplicate()

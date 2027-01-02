@@ -50,8 +50,6 @@ var _marker := MeshInstance3D.new()
 var _meter := SpeedMeter.new()
 var _shake := 0.0
 var _speed_wait := 0.0
-var _boss_bar := BossBar.new()
-var _pointer := ObjectivePointer.new()
 ## Where a death restarts: the objective, time, kills and everything learned. Empty before the first one.
 var _checkpoint: Dictionary = {}
 
@@ -74,10 +72,6 @@ func _ready() -> void:
 	for node: Node in [swarm, stage, citizens, cells, coins, _fx, _hud, _choice, _roster, _menus, player, _gun_fx, chests, _camera,
 			GameSounds.new(self), GunSounds.new(player, _gun_fx), music, Conductor.new(self)]:
 		add_child(node)
-	_hud.add_child(_boss_bar)
-	_hud.add_child(_pointer)
-	_hud.move_child(_boss_bar, 0)
-	_hud.move_child(_pointer, 0)
 	_camera.fov = 45.0
 	swarm.killed.connect(_on_killed)
 	swarm.popped.connect(_fx.pop)
@@ -91,16 +85,17 @@ func _ready() -> void:
 	stage.burst.connect(func(at: Vector2, radius: float) -> void:
 		_fx.ring(at, radius, Color(1.0, 0.9, 0.7))
 		_fx.pop(Vector3(at.x, 1.0, at.y)))
-	stage.boss_met.connect(func(row: Dictionary) -> void: _boss_bar.open(row["name"], row["line"], int(row["phases"])))
-	stage.boss_hurt.connect(_boss_bar.set_share)
-	stage.boss_left.connect(_boss_bar.close)
+	stage.boss_met.connect(func(row: Dictionary) -> void: _hud.boss.open(row["name"], row["line"], int(row["phases"])))
+	stage.boss_hurt.connect(_hud.boss.set_share)
+	stage.boss_left.connect(_hud.boss.close)
 	player.died.connect(_end.bind(false))
 	player.hurt.connect(_hud.show_hurt)
 	player.hurt.connect(func() -> void: _shake = 0.35)
 	for source: Signal in [_gun_fx.shaken, chests.shaken]:
 		source.connect(func(amount: float) -> void: _shake = maxf(_shake, amount))
 	player.swung.connect(_on_swung)
-	player.crit.connect(func(at: Vector2, amount: float) -> void: _fx.number(at, "%d!" % roundi(amount)))
+	swarm.struck.connect(_hud.marks.struck)
+	player.crit.connect(func(at: Vector2, _amount: float) -> void: _hud.marks.critical(at))
 	player.companion_fired.connect(func(from: Vector2, to: Vector2) -> void: _fx.line(from, to))
 	player.skill_shown.connect(_on_skill_shown)
 	_roster.picked.connect(start)
@@ -211,10 +206,9 @@ func _process(delta: float) -> void:
 	_meter.add(delta)
 	_hud.show_coins(purse, delta)
 	_hud.refresh(player, mission, levels, causes, kills, delta)
-	_hud.show_citizens(citizens, mission, player.flat(), state == State.PLAY)
+	_hud.show_world(self, delta)
 	_lay_shadows()
 	_place_marker()
-	_pointer.refresh(mission.target() if state == State.PLAY and mission.row.has("map") and not mission.fighting else Vector2.INF, player.flat())
 	_speed_wait -= delta
 	if _speed_wait <= 0.0:
 		_speed_wait = 0.5

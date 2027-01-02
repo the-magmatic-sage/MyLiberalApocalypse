@@ -19,6 +19,16 @@ class Seat:
 	var offset := Vector2.ZERO
 	var person := Node3D.new()
 	var paddle := MeshInstance3D.new()
+	var full := 1.0
+
+	func title() -> String:
+		return "SEAT"
+
+	func hint() -> String:
+		return "" if open else "BROKEN"
+
+	func share() -> float:
+		return clampf(health / full, 0.0, 1.0)
 
 
 var move := Move.PAUSE
@@ -212,6 +222,7 @@ func _set_table_open(value: bool) -> void:
 func _return_seat(seat: Seat) -> void:
 	seat.out_for = 0.0
 	seat.health = float(row["seat_health"])
+	seat.full = seat.health
 	seat.open = move not in [Move.TIED, Move.RECESS]
 
 
@@ -250,6 +261,7 @@ func _build() -> void:
 		var seat := Seat.new()
 		seat.radius = 0.95
 		seat.health = float(row["seat_health"])
+		seat.full = seat.health
 		seat.offset = Vector2((i - 1) * SPACING, 0)
 		seat.was_hit.connect(_hit_seat.bind(seat))
 		var body := Mason.new()
@@ -283,3 +295,12 @@ func _build() -> void:
 	_stars.add_child(stars.finish(true))
 	_stars.visible = false
 	add_child(_stars)
+
+
+func hint() -> String:
+	match move:
+		Move.TIED:
+			return "TIED! HIT THE TABLE NOW"
+		Move.RECESS:
+			return "Recess. Hold out against the crowd."
+	return "The table is safe. Break two seats."

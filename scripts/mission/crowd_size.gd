@@ -6,10 +6,11 @@ const LEAST := 40
 const MOST := 300
 ## The crowd every mission number was balanced for.
 const PLANNED := 62.0
-## How much of a bigger crowd is taken back from a zombie's health and its pay. 1 would keep the total the same.
-static var tough_power := 0.0
-static var pay_power := 0.0
-static var harm_power := 0.0
+## How much of the change in size each zombie makes up for: 0 would be nothing, 1 all of it.
+## Found with tools/playbot, which should die about as often in every crowd.
+const TOUGHER := 0.35
+const HURTS_MORE := 0.8
+const PAYS_MORE := 0.7
 
 ## Lowered by Atmosphere while the computer cannot keep up.
 static var eased := 1.0
@@ -26,13 +27,14 @@ static func scaled(planned: int) -> int:
 
 ## Smaller crowds are a little tougher, so that a weak computer does not mean an easy game.
 static func toughness() -> float:
-	return pow(PLANNED / most(), tough_power)
+	return pow(PLANNED / most(), TOUGHER)
 
 
 ## What a kill pays, against the pay in the mission data. Levels come at the same pace in any crowd.
 static func pay() -> float:
-	return pow(PLANNED / most(), pay_power)
+	return minf(2.0, pow(PLANNED / most(), PAYS_MORE))
 
 
+## How hard its touch is, against the mission data. Bosses always hit as hard as they are meant to.
 static func harm() -> float:
-	return pow(PLANNED / most(), harm_power)
+	return pow(PLANNED / most(), HURTS_MORE)

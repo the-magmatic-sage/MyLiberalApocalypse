@@ -36,6 +36,7 @@ func _build() -> void:
 		var i := _tabs.size()
 		var tab := HeroTab.new()
 		tab.number = i + 1
+		tab.id = id
 		tab.row = _rows[id]
 		Look.place(root, tab, Vector2(0.5, 1), Rect2(left + i * (TAB.x + 14), -TAB.y - 36, TAB.x, TAB.y))
 		tab.focus_entered.connect(show_hero.bind(i))

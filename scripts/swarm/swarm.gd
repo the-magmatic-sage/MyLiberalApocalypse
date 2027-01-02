@@ -7,6 +7,8 @@ signal killed(at: Vector2)
 ## With gore off, a knocked-out zombie has finished falling and pops like a toy here.
 signal popped(at: Vector3)
 signal touched_player(damage: float)
+## A zombie took a blow. `left` is the share of its health that remains.
+signal struck(at: Vector2, amount: float, left: float)
 
 const MAX := 400
 const CELL := 1.5
@@ -43,6 +45,7 @@ var _push := PackedVector2Array()
 var _kick := PackedVector2Array()
 var _facing := PackedVector2Array()
 var _hp := PackedFloat32Array()
+var _full := PackedFloat32Array()
 var _speed := PackedFloat32Array()
 var _damage := PackedFloat32Array()
 var _flash := PackedFloat32Array()
@@ -67,7 +70,7 @@ var _rng := RandomNumberGenerator.new()
 func _init(arena_half_size := 30.0) -> void:
 	half_size = arena_half_size
 	nav = Nav.new(half_size)
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts, _next]:
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _full, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts, _next]:
 		column.resize(MAX)
 	_side = ceili(half_size * 2.0 / CELL) + 1
 	_heads.resize(_side * _side)
@@ -90,6 +93,7 @@ func spawn(id: String, at: Vector2, look := -1.0) -> bool:
 		column[count] = Vector2.ZERO
 	_facing[count] = Vector2(0, 1)
 	_hp[count] = float(row["health"]) * CrowdSize.toughness()
+	_full[count] = _hp[count]
 	_speed[count] = float(row["speed"]) * _rng.randf_range(0.85, 1.15)
 	_damage[count] = float(row["damage"]) * CrowdSize.harm()
 	_flash[count] = 0.0
@@ -114,6 +118,24 @@ func clear() -> void:
 
 func position_of(index: int) -> Vector2:
 	return _pos[index]
+
+
+## Stays the same as long as the zombie stands, unlike its row.
+func seed_of(index: int) -> float:
+	return _seed[index]
+
+
+func health_share(index: int) -> float:
+	return clampf(_hp[index] / _full[index], 0.0, 1.0)
+
+
+## The row nearest to a point, or -1.
+func nearest(at: Vector2, radius: float) -> int:
+	var best := -1
+	for i in query_circle(at, radius):
+		if best < 0 or _pos[i].distance_squared_to(at) < _pos[best].distance_squared_to(at):
+			best = i
+	return best
 
 
 ## Whether any zombie that is not switched off has hold of someone standing here.
@@ -276,6 +298,7 @@ func _hit(i: int, amount: float, kick: Vector2, kind: Wounds.Kind, side: float) 
 	_hp[i] -= amount
 	_kick[i] += kick
 	_flash[i] = 1.0
+	struck.emit(_pos[i], amount, health_share(i))
 	_motion.hit(i, kick)
 	_cuts[i] = _casualties.hit(_pos[i], kick, kind, side, _hp[i] <= 0.0, _motion.lost[i], _rng)
 	if _cuts[i] and _hp[i] > 0.0:
@@ -295,7 +318,7 @@ func _remove_dead() -> void:
 
 
 func _copy_row(from: int, to: int) -> void:
-	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts] + _motion.columns():
+	for column: Variant in [_pos, _vel, _push, _kick, _facing, _hp, _full, _speed, _damage, _flash, _phase, _clip, _seed, _hunt, _way, _stun, _cuts] + _motion.columns():
 		column[to] = column[from]
 
 

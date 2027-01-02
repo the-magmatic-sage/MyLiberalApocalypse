@@ -52,3 +52,4 @@ Dated record of the work. Never change the date of an entry.
 ## 2027-01-02
 
 - Engelbert asked for F to pick up, four weapons on 1 to 4, and skills on Q, E and R, with more skills. Built with Claude: twelve new skills, so each hero has three, four weapon slots, and crates that open with F. Reload moved to C.
+- Engelbert asked for a better UI, a better zombie UI, and menu sliders so that slow and fast computers both have options, with 150 zombies as the sweet spot. Built with Claude: presets and sliders for crowd, sharpness and effects, an automatic step down that also thins the crowd, name tags and health for the zombie aimed at, hit numbers, a map of who is near, hints over mascots and bosses, hero photos, and pictures for the skills. The test bot died 0 to 1 times per mission at 40, 62, 150 and 250 zombies. No person has played it yet.
