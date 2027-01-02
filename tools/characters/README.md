@@ -57,3 +57,4 @@ All six together: 353c97aa. All heads: close-ups/2e4d4366. Base bodies: da2bbb85
 - Brows, moustache and beard must lie on the skin. Rows of locks that start at the corner of the mouth look like beads.
 - Warm light in the game turns blue cloth grey, so paint it bluer than the sheet.
 - `portraits.tscn` redraws all six badges. Commit only the one that changed.
+- Arms that are too short cannot reach the front of every gun. After moving shoulders or arms run `tools/test.sh test_weapons` and `tools/test.sh test_figures`.

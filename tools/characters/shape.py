@@ -71,10 +71,10 @@ def bones(hero):
     j=anatomy.joints(hero)
     if hero=='chad':
         for s,m in (('Left',1),('Right',-1)):
-            a=np.array([m*.240,1.490,-.018]); b=a+np.array([m*.215,-.25,-.016])*.92; c=b+np.array([m*.20,-.245,.055])*.92
+            a=np.array([m*.240,1.490,-.018]); b=a+np.array([m*.215,-.25,-.016])*.98; c=b+np.array([m*.20,-.245,.055])*.98
             new={'Shoulder':(m*.075,1.515,-.015),'UpperArm':a,'LowerArm':b,'Hand':c,'LowerArmTwist':(b+c)/2,'UpperLeg':(m*.112,.965,.0),'LowerLeg':(m*.150,.535,.012),'Foot':(m*.168,.10,-.022),'Toes':(m*.186,.04,.11)}
             for k,q in new.items(): j[s+k]=(j[s+k][0],np.array(q,float))
-        j['Weapon']=(j['Weapon'][0],j['Weapon'][1]-[0,.035,0])
+        j['Weapon']=(j['Weapon'][0],j['Weapon'][1]-[0,.035,.045])
     return j
 def lobes(t,a,items,base,k=.0022):
     """Muscles round a limb: the highest of several rounded humps, so that a crease stays between them.
