@@ -10,6 +10,8 @@ const NAIL_GUN := preload("res://assets/models/nail_gun.glb")
 const PALM := Vector3(0.0, -0.095, -0.1)
 ## Long guns sit further out and closer, with the stock beside the ribs.
 const LONG := Vector3(-0.14, 0.05, -0.02)
+## A rocket launcher lies on the shoulder.
+const SHOULDER := Vector3(-0.17, 0.25, -0.02)
 ## The nail gun's own left hand place.
 const NAIL_LEFT := Vector3(0.01, -0.09, 0.17)
 const POUCH := Vector3(0.24, -0.34, -0.2)
@@ -56,7 +58,7 @@ func _init(gun: String, parts := Armoury.parts(gun), paint := Armoury.paint(gun)
 		_marks["left"] = NAIL_LEFT
 	else:
 		_model = (load("res://assets/weapons/%s.glb" % look["model"]) as PackedScene).instantiate()
-		_base = PALM + (Vector3.ZERO if is_short() else LONG)
+		_base = PALM + (Vector3.ZERO if is_short() else (SHOULDER if look.has("shoulder") else LONG))
 		_read_model()
 		_fit(parts)
 		repaint(paint, wrap)

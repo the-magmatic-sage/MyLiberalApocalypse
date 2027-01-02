@@ -4,6 +4,7 @@ extends GameScreen
 ## The hero on screen is the real one, holding the real gun.
 
 const ROW := 66.0
+const SLOTS_FROM := -46.0
 const SLOT_NAMES := {"muzzle": "Muzzle", "sight": "Sight", "under": "Under", "magazine": "Magazine"}
 ## Dragging the picture turns the hero, this much per pixel.
 const DRAG := 0.008
@@ -40,7 +41,7 @@ var _swing_in := 0.0
 func _build() -> void:
 	heading("GEAR UP", Vector2(0, 0), Vector2(70, 40), 84)
 	for id: String in TABS:
-		var button := menu_button(TABS[id], open_tab.bind(id), 21)
+		var button := menu_button(TABS[id], open_tab.bind(id), 19)
 		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		for state: String in ["normal", "hover", "pressed", "focus"]:
 			var box := button.get_theme_stylebox(state)
@@ -58,7 +59,7 @@ func _build() -> void:
 		var button := menu_button("", turn.bind(slot), 29)
 		button.mouse_entered.connect(_explain.bind(slot))
 		button.focus_entered.connect(_explain.bind(slot))
-		Look.place(root, button, Vector2(1, 0.5), Rect2(-700, -46 + _slots.size() * 52, 640, 46))
+		Look.place(root, button, Vector2(1, 0.5), Rect2(-700, SLOTS_FROM, 640, 46))
 		_slots[slot] = button
 	Look.place(root, _hint, Vector2(1, 0.5), Rect2(-690, 164, 630, 34))
 	Look.place(root, _plain, Vector2(1, 0.5), Rect2(-690, -36, 620, 100))
@@ -72,7 +73,7 @@ func _build() -> void:
 		_refresh(false), 28)
 	Look.place(root, _factory, Vector2(1, 0.5), Rect2(-690, 392, 250, 46))
 	_wrap = menu_button("", turn_wrap, 28)
-	Look.place(root, _wrap, Vector2(1, 0.5), Rect2(-430, 392, 390, 46))
+	Look.place(root, _wrap, Vector2(1, 0.5), Rect2(-430, 392, 370, 46))
 	Look.place(root, Look.panel(Color(Look.INK, 0.6)), Vector2(0.5, 1), Rect2(-474, -256, 560, 236))
 	for slot in Armoury.CARRIED:
 		var button := menu_button("KEY %d" % (slot + 1), _carry_as.bind(slot), 32)
@@ -238,6 +239,8 @@ func _refresh(rebuild: bool) -> void:
 	var fits := Armoury.slots(gun) if not swinging else []
 	for slot in _slots:
 		_slots[slot].visible = slot in fits
+		_slots[slot].offset_top = SLOTS_FROM + maxi(0, fits.find(slot)) * 52
+		_slots[slot].offset_bottom = _slots[slot].offset_top + 46
 		var part: String = Armoury.fitted.get(gun, {}).get(slot, "")
 		var row: Dictionary = Db.row("attachments", part) if part != "" else {}
 		_slots[slot].text = "%s:  %s" % [SLOT_NAMES[slot], "%s (%s)" % [row["name"], row["kind"]] if part != "" else "Empty"]

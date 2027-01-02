@@ -31,9 +31,10 @@ func _draw() -> void:
 	picture(self, id, Rect2(28, 6, 132, size.y - 12), Color(ink, 0.5) if locked else ink)
 	var title: String = Melee.title(id) if swung else Db.row("weapons", id)["name"]
 	var kind: String = (Melee.row(id) if swung else Armoury.look(id))["kind"]
-	kind += ", in a crate" if locked else ""
-	Look.write(self, title, Vector2(168, 8), Look.fit(title, Look.SLANT, 30, size.x - 222), ink, Look.SLANT)
-	Look.write(self, kind, Vector2(168, 37), Look.fit(kind, Look.PLAIN, 23, size.x - 222), Color(ink, 0.75))
+	if locked:
+		Look.write(self, "CRATE", Vector2(size.x - 72, size.y * 0.5 - 13), 20, Color(ink, 0.6), Look.SLANT, 56, HORIZONTAL_ALIGNMENT_RIGHT)
+	Look.write(self, title, Vector2(168, 8), Look.fit(title, Look.SLANT, 30, size.x - 236), ink, Look.SLANT)
+	Look.write(self, kind, Vector2(168, 37), Look.fit(kind, Look.PLAIN, 23, size.x - 244), Color(ink, 0.75))
 	var slot := Armoury.carried.find(id)
 	if swung and not locked and Armoury.melee(hero) == id:
 		draw_circle(Vector2(size.x - 34, size.y * 0.5), 12, Look.RED, true, -1, true)

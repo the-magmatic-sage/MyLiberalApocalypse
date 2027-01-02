@@ -277,8 +277,10 @@ def finish(folder, name):
     used = gun.points[np.unique(gun.faces[~np.isin(gun.piece, lost + moving.get("round", []))])]
     size = np.ptp(used[:, 2 if row.get("tall") else 0])
     right = at["right"]
-    unit = 0.0245 / (row["long"] / size)  # How many of this gun's units make one of the long guns'
     pistol = name in more_guns.PISTOLS
+    # Pistols are larger than life, or nobody could tell them apart from the game's camera.
+    long = row["long"] * ((1.32 if row["long"] < 0.3 else 1.1) if pistol else 1.0)
+    unit = 0.0245 / (long / size)  # How many of this gun's units make one of the long guns'
     at.setdefault("left", right + np.array((0.6, 0.9, -0.8)) * unit)
     at.setdefault("sight", np.array((right[0], 0, used[:, 2].max())))
     top = at["sight"][2]
@@ -301,7 +303,7 @@ def finish(folder, name):
         if part in ("mag", "trigger", "slide"):
             pivot[2] = own[:, 2].max()
         parts[part] = (pieces, row.get({"cylinder": "axle", "cover": "hinge"}.get(part), pivot))
-    return gun, {"scale": row["long"] / size, "parts": parts, "main": main, "accent": second, "drop": lost, "at": at,
+    return gun, {"scale": long / size, "parts": parts, "main": main, "accent": second, "drop": lost, "at": at,
                  "most": row.get("most", more_guns.MOST), "drum": row.get("drum"), "loud": 0.1, "own_mag": pistol and "load" not in row}
 
 

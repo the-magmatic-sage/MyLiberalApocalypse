@@ -13,6 +13,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 - [x] Brain Cells, levels, eleven Gains (stat boosts)
 - [x] Character select with all six heroes, as box figures
 - [x] Three skills per hero on Q, E and R, four weapon slots, F to pick up
+- [x] Weapon packs: 90 guns in seven classes, 36 melee weapons, 13 attachments, eight paint wraps
 - [x] Citizens to rescue, paid in Brain Cells
 - [x] Every menu and the fight display in one style: title, hero select, level-up, break, settings, results, credits
 - [x] Zombie display, and presets and sliders for slow and fast computers

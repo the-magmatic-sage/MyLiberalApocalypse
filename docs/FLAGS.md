@@ -38,3 +38,6 @@ Conflicts between the design and the jam rules. Nothing here has been changed in
 | The Occupation shares one pool of health | With separate health the test bot dropped both within a second of each other, so the second half never happened. Now the one who took more hits falls at 50% and the other keeps the rest | Keep it, or go back to separate health |
 | Mission 2's length | The bot finished in 8:01, 8:03 and 9:07 on the mission clock. The design says 12 for a first run and 8 for the fastest | Time a person before changing anything |
 | No music of its own for Tennessee | The University plays the Texas track | The music thread writes one |
+| Swings with their own numbers | `DESIGN.md` has one heavy swing for everyone. Engelbert asked for more weapon types on 2027-01-02, so each of the 36 melee weapons has its own damage, reach and speed in `data/melee.json`. The hammer keeps the old numbers | Engelbert updates the design |
+| 90 guns to find | Up to four crates a run is too few to see them all in a 35-minute game, even with three guns in a crate. The odds are Claude's guess | Play first. Then raise `MORE` in `scripts/loot/finds.gd`, or sell guns in the mall |
+| Balance of the newer weapons | Only sums and tests compared them. No person has fired them, and they may change how long bosses last | Play a few of each class, name the ones that feel wrong |

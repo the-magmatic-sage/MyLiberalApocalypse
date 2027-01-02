@@ -72,21 +72,23 @@ One `Player` script for all. `become(id)` reads a row of `data/characters.json`:
 
 ## Weapons
 
-Two kinds. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The others have a magazine and reload; spare rounds never run out. Every hero can use all of them.
+90 guns and 36 melee weapons. Two kinds of gun. The Nail Gun and Boomstick run hot and jam, as in `DESIGN.md`. The others have a magazine and reload; spare rounds never run out. Every hero can use all of them.
 
-- `data/weapons.json` has the numbers, `data/attachments.json` what bolts on, `data/gun_looks.json` the model, sounds, recoil, colours and slots.
+- `data/weapons.json` has the numbers, `data/attachments.json` what bolts on, `data/gun_looks.json` the model, class (the bench's tabs), sounds, recoil, colours and slots.
+- What makes a gun special is an optional number in its `weapons.json` row: `burst` (shots per pull), `spin` (speeds up while firing), `first` and `last` (times the damage of the first or last round), `crit` and `crit_power`, `bounce` (share of the damage for a second zombie), `refund` (chance that a kill gives a round back), `blast` (metres), `fly` (a round you can see travel: rocket, ball, grenade). Write what it does in `trait` in `gun_looks.json`; the card shows it.
+- New guns have to land near the others: `test_weapons` checks the sustained damage of every gun with a magazine, and that the strongest build stays under the limit.
 - `Armoury` keeps the carried guns (two at first, four at most; the arrays hold no empty slots), attachments and paint in `user://weapons.cfg`. Add up attachments only in `Armoury.stats()`.
-- `GunRig` is the only thing that moves a gun. A figure asks it where the hands go (`grip`), how the gun tips (`gun_offset`) and how the spine turns (`spine`). To change a reload, edit the tables in `reload_moves.gd`; a test checks that no hand is more than 3.5 cm off.
+- `GunRig` is the only thing that moves a gun. A figure asks it where the hands go (`grip`), how the gun tips (`gun_offset`) and how the spine turns (`spine`). Each gun names its reload (`move`): mag, belt, shells, cylinder, break, clip, speed, tube or fresh. To change one, edit the tables in `reload_moves.gd`; a test checks that no hand is more than 3.5 cm off.
 - The player's rigs are replaced whenever the guns change. Listen to `guns_changed` and connect to the new ones, as `GunFx` does.
-- A gun's model has nodes for its moving parts and `at_` markers for the grip, muzzle, sight and so on. Make them with `python3 tools/guns/make_guns.py FOLDER_WITH_THE_PACK`, then `tools/guns/silhouettes.py` for the small pictures. The pack itself stays out of the repo.
-- Paint: the alpha of each corner's colour says who paints it (see `shaders/gun.gdshader`).
-- `Melee` is what the right hand swings on a heavy swing, while the left takes the gun along. It is looks and sound only: all seven hit by the `swing` numbers in `data/player.json`. Its list, and what each hero brings, is at the top of `melee.gd`; `Armoury.swung` keeps the player's choice. Remake the models with `python3 tools/guns/make_melee.py FOLDER_WITH_THE_PACKS`.
+- A gun's model has nodes for its moving parts and `at_` markers for the grip, muzzle, sight and so on. Make them with `python3 tools/guns/make_guns.py FOLDER_WITH_THE_PACK`, then `tools/guns/silhouettes.py` for the small pictures. Where each newer gun sits in the pack, and where it splits, is a row in `tools/guns/more_guns.py`. The pack itself stays out of the repo.
+- Paint: the alpha of each corner's colour says who paints it (see `shaders/gun.gdshader`). A wrap is a pattern in the second colour over the main one; the names are in `Armoury.WRAPS`, the patterns in the shader, in the same order.
+- `Melee` is what the right hand swings on a heavy swing, while the left takes the gun along. Each has its own damage, reach, width, speed and shove in `data/melee.json`, and a `move`: swing, stab or spin. What each hero brings is at the top of `melee.gd`; `Armoury.swung` keeps the player's choice. Remake the models with `python3 tools/guns/make_melee.py FOLDER_WITH_THE_PACKS`; the rows are in `more_melee.py`.
 - Compare the melee models with the packs they came from: `python3 tools/guns/compare.py FOLDER_WITH_THE_PACKS SHEET.png` (needs OpenCV, which stays out of the game).
 - Look at a gun up close with `tools/rigs/gun_room.tscn`.
 
 ## Supply crates
 
-`Chests` drops up to four crates in a run: after 20 kills, after each objective, and every 70 kills more. Going back to a checkpoint does not bring new ones. F opens one from close by (the `interact` action, for anything else to pick up later). `Finds` decides what is inside as the run starts, so that `Chests` can build those guns before the fight. `Progress` keeps what was found and the Aura Coins; always go through it. The two starter guns and each hero's own melee weapon are free, everything else has to be found. Anything can be tried at the bench, but `Armoury.drop_locked()` keeps what was not found from coming along. The crate model comes from `tools/guns/make_crate.py`.
+`Chests` drops up to four crates in a run: after 20 kills, after each objective, and every 70 kills more. Going back to a checkpoint does not bring new ones. F opens one from close by (the `interact` action, for anything else to pick up later). `Finds` decides what is inside as the run starts, so that `Chests` can build those guns before the fight. With so many weapons, a crate with a gun also sends two of the same class to the bench, and one with a melee weapon sends one more (`Finds.MORE`). `Progress` keeps what was found and the Aura Coins; always go through it. The two starter guns and each hero's own melee weapon are free, everything else has to be found. Anything can be tried at the bench, but `Armoury.drop_locked()` keeps what was not found from coming along. The crate model comes from `tools/guns/make_crate.py`.
 
 `Figure.looking` is the place the hero's head turns to. `Gunplay.aim()` sets it to the point under the cursor.
 
