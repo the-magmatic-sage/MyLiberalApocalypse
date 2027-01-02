@@ -17,6 +17,7 @@ Dates are Manila time. Entries close **January 29, 1:59 PM**. Each milestone end
 - [x] Every menu and the fight display in one style: title, hero select, level-up, break, settings, results, credits
 - [x] Zombie display, and presets and sliders for slow and fast computers
 - [x] Aura Coins, the mall, and 28 pieces of clothing
+- [x] A locker for each hero: four outfits, four hair colours and three items only they can wear
 - [ ] Four Bad Ideas, one fusion
 - [x] Sounds: shots, hits, siren, and the rest of the fight. Effects for loot, call-ins and bosses are made and wait for those features
 - [ ] **Gate:** in grey boxes, do you want another round?
