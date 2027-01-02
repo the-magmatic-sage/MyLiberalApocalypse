@@ -1,6 +1,6 @@
 class_name Chests
 extends Node3D
-## Supply crates: dropped from above during a mission, opened by standing next to them.
+## Supply crates: dropped from above during a mission, opened with F next to them.
 ## They are where new guns, attachments and melee weapons come from. What is inside was decided, and its
 ## models made, as the run started, so nothing is built during the fight.
 
@@ -19,7 +19,7 @@ const NEAR := 5.0
 const FAR := 7.0
 const FALL_FROM := 18.0
 const FALL_TIME := 0.8
-const TOUCH := 1.7
+const TOUCH := 2.2
 const LID_OPEN := 1.9
 ## The empty crate stays this long.
 const LEFT_OPEN := 2.5
@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 			_fall()
 		Step.CLOSED:
 			_beam.transparency = 0.25 + 0.12 * sin(_age * 3.0)
-			if _game.player.flat().distance_to(at) < TOUCH:
+			if in_reach() and Input.is_action_just_pressed("interact"):
 				_open()
 		Step.OPEN:
 			_lid.rotation.x = -LID_OPEN * ease(minf(1.0, _age / 0.3), 0.35)
@@ -108,6 +108,11 @@ func _physics_process(delta: float) -> void:
 			_crate.position.y = Ground.height(at) - maxf(0.0, _age - LEFT_OPEN) * 1.6
 			if _age > LEFT_OPEN + 0.7:
 				_show(Step.WAITING)
+
+
+## Whether the hero stands next to a closed crate.
+func in_reach() -> bool:
+	return stage == Step.CLOSED and _game.player.flat().distance_to(at) < TOUCH
 
 
 ## Starts a crate falling towards a place.

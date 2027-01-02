@@ -1,6 +1,6 @@
 class_name FindCard
 extends CanvasLayer
-## Shows what was in a crate, and points to a crate that is out of view.
+## Shows what was in a crate, points to a crate that is out of view, and names the key that opens one.
 
 const TIME := 4.5
 const SIZE := Vector2(660, 150)
@@ -13,6 +13,8 @@ var _went := ""
 var _age := TIME
 var _card := Control.new()
 var _arrow := Control.new()
+var _sign := Control.new()
+var _sign_key := ""
 var _crate := Vector2.INF
 
 
@@ -22,6 +24,8 @@ func _ready() -> void:
 	Look.place(root, _card, Vector2(0.5, 1), Rect2(-SIZE.x * 0.5, -430, SIZE.x, SIZE.y))
 	_arrow.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_arrow)
+	Look.place(root, _sign, Vector2.ZERO, Rect2(0, 0, 148, 52))
+	_sign.draw.connect(_draw_sign)
 	_card.draw.connect(_draw_card)
 	_arrow.draw.connect(_draw_arrow)
 	for item: Control in root.get_children():
@@ -54,6 +58,7 @@ func follow(game: Main, chests: Chests) -> void:
 	_card.modulate.a = shown
 	_card.offset_top = -430 + 60.0 * (1.0 - shown)
 	_card.offset_bottom = _card.offset_top + SIZE.y
+	_hold_sign(game.player, chests)
 	var waiting := chests.stage in [Chests.Step.FALLING, Chests.Step.CLOSED]
 	var now := Vector2.INF
 	var camera := get_viewport().get_camera_3d()
@@ -66,6 +71,26 @@ func follow(game: Main, chests: Chests) -> void:
 	if now != _crate:
 		_crate = now
 		_arrow.queue_redraw()
+
+
+## Over the crate, as long as the hero can reach it.
+func _hold_sign(player: Player, chests: Chests) -> void:
+	var camera := get_viewport().get_camera_3d()
+	_sign.visible = camera != null and chests.in_reach()
+	if not _sign.visible:
+		return
+	_sign.position = camera.unproject_position(Vector3(chests.at.x, Ground.height(chests.at) + 1.9, chests.at.y)) - _sign.size * 0.5
+	var key := "X" if player.by_stick else "F"
+	if key != _sign_key:
+		_sign_key = key
+		_sign.queue_redraw()
+
+
+func _draw_sign() -> void:
+	_sign.draw_style_box(Look.slab(Look.INK, 0.12, Look.TAPE, 4), Rect2(Vector2.ZERO, _sign.size))
+	_sign.draw_style_box(Look.slab(Look.TAPE, 0.12), Rect2(8, 8, 36, 36))
+	Look.write(_sign, _sign_key, Vector2(8, 6), 32, Look.INK, Look.LOUD, 36, HORIZONTAL_ALIGNMENT_CENTER)
+	Look.write(_sign, "OPEN", Vector2(50, 6), 32, Look.TAPE, Look.LOUD, 92, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_card() -> void:

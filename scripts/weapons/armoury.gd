@@ -1,14 +1,15 @@
 class_name Armoury
-## The guns the player carries: which two, what is bolted on, and how they are painted.
+## The guns the player carries: which ones, what is bolted on, and how they are painted.
 ## Kept between visits. Nothing leaves the computer.
 
-const CARRIED := 2
+## The most guns a hero takes along, one for each of the keys 1 to 4.
+const CARRIED := 4
 const PAINTS: Array[Color] = [Color("2b2d33"), Color("8d929a"), Color("f2ead6"), Color("d9a520"), Color("d9741a"), Color("c43a22"),
 	Color("d94f9a"), Color("7a4fd0"), Color("2f6fd0"), Color("2a8f86"), Color("5f8a2c"), Color("7a4a22")]
 
 ## Where the choices are kept. The tests use their own file.
 static var path := "user://weapons.cfg"
-## The ids of the guns in each slot.
+## The ids of the guns taken along, in the order of their keys. Starts with two.
 static var carried: Array[String] = []
 ## Gun id -> slot name -> attachment id. A missing slot is empty.
 static var fitted: Dictionary[String, Dictionary] = {}
@@ -73,9 +74,13 @@ static func factory_paint(id: String) -> void:
 	painted.erase(id)
 
 
-## Puts a gun in a slot. If the other slot holds it, the two swap.
+## Puts a gun in a slot. If another slot holds it, the two swap. Past the last gun means the next empty slot.
 static func carry(slot: int, id: String) -> void:
 	var other := carried.find(id)
+	if slot >= carried.size():
+		if other < 0 and carried.size() < CARRIED:
+			carried.append(id)
+		return
 	if other >= 0 and other != slot:
 		carried[other] = carried[slot]
 	carried[slot] = id
@@ -88,9 +93,13 @@ static func melee(hero: String) -> String:
 ## Anything can be tried at the bench. Only what was found in a crate comes along.
 static func drop_locked() -> void:
 	var starters: Array = Db.table("player")["weapons"]
-	for slot in carried.size():
+	for slot in range(carried.size() - 1, -1, -1):
 		if not Finds.owns("gun", carried[slot]):
-			carried[slot] = starters[0] if starters[0] not in carried else starters[1]
+			var spare := starters.filter(func(id: String) -> bool: return id not in carried)
+			if spare.is_empty():
+				carried.remove_at(slot)
+			else:
+				carried[slot] = spare[0]
 	for id in fitted:
 		for slot: String in fitted[id]:
 			if fitted[id][slot] != "" and not Finds.owns("attachment", fitted[id][slot]):
@@ -132,7 +141,7 @@ static func load_saved() -> void:
 	if file.load(path) != OK:
 		return
 	for slot in CARRIED:
-		var id := str(file.get_value("carried", str(slot), carried[slot]))
+		var id := str(file.get_value("carried", str(slot), carried[slot] if slot < carried.size() else ""))
 		if id in ids():
 			carry(slot, id)
 	for hero: String in Melee.OWN:
