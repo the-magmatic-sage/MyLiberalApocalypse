@@ -83,8 +83,9 @@ func _dress_body(skeleton: Skeleton3D, outfit: Dictionary) -> void:
 	for slot: String in ["head", "back", "waist"]:
 		for own in skeleton.find_children("Own" + slot.capitalize(), "", true, false):
 			(own as Node3D).visible = not (outfit.has(slot) or (slot == "waist" and outfit.has("legs")))
-	for own in skeleton.find_children("OwnChest", "", true, false):
-		(own as Node3D).visible = not outfit.has("top")
+	for name: String in ["OwnChest", "OwnSkirt"]:
+		for own in skeleton.find_children(name, "", true, false):
+			(own as Node3D).visible = not outfit.has("top")
 	for loose in get_parent().find_children("*", "HeroCloth", true, false):
 		(loose as HeroCloth).visible = not outfit.has("top")
 		(loose as HeroCloth).padding = Tailor.LOOSE if outfit.has("legs") else 0.0
